@@ -1,0 +1,1005 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <?php $this->load->view('institution/includes/head', array('page_title' => 'Class Schedule Routine', 'institution' => $institution)); ?>
+    <style>
+        :root {
+            --brand-primary: #f59e0b;
+            --brand-primary-hover: #d97706;
+            --brand-primary-light: #fffbeb;
+            --brand-primary-soft: #fef3c7;
+            --brand-dark: #0f172a;
+            --text-heading: #1e293b;
+            --text-body: #334155;
+            --text-muted: #64748b;
+            --border-soft: #e2e8f0;
+            --bg-page: #f8fafc;
+            --card-bg: #ffffff;
+            --radius-md: 10px;
+            --radius-lg: 16px;
+            --shadow-card: 0 4px 20px -2px rgba(15, 23, 42, 0.05);
+            --shadow-hover: 0 10px 25px -3px rgba(15, 23, 42, 0.08);
+        }
+
+        body.dashboard-body {
+            background-color: var(--bg-page);
+            font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+            color: var(--text-body);
+        }
+
+        /* Top Page Header */
+        .page-header-wrap {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .page-title {
+            font-size: 22px;
+            font-weight: 800;
+            color: var(--brand-dark);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin: 0;
+        }
+
+        .page-subtitle {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin: 4px 0 0 0;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .btn-add-schedule {
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+            color: #ffffff;
+            border: none;
+            padding: 10px 22px;
+            border-radius: var(--radius-md);
+            font-weight: 700;
+            font-size: 13.5px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 4px 14px rgba(245, 158, 11, 0.3);
+            transition: all 0.2s ease;
+        }
+
+        .btn-add-schedule:hover {
+            transform: translateY(-1.5px);
+            box-shadow: 0 6px 18px rgba(245, 158, 11, 0.4);
+            color: #ffffff;
+        }
+
+        .btn-print-routine {
+            background: #ffffff;
+            color: var(--brand-dark);
+            border: 1px solid var(--border-soft);
+            padding: 10px 18px;
+            border-radius: var(--radius-md);
+            font-weight: 700;
+            font-size: 13.5px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s ease;
+        }
+
+        .btn-print-routine:hover {
+            background: #f8fafc;
+            border-color: #cbd5e1;
+        }
+
+        /* KPI Metric Cards */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .stat-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-soft);
+            border-radius: var(--radius-lg);
+            padding: 18px 20px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            box-shadow: var(--shadow-card);
+            transition: all 0.2s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-hover);
+        }
+
+        .stat-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            flex-shrink: 0;
+        }
+
+        .stat-icon-amber { background: #fffbeb; color: #d97706; }
+        .stat-icon-blue { background: #eff6ff; color: #2563eb; }
+        .stat-icon-emerald { background: #ecfdf5; color: #059669; }
+        .stat-icon-purple { background: #faf5ff; color: #7c3aed; }
+
+        .stat-value {
+            font-size: 22px;
+            font-weight: 800;
+            color: var(--brand-dark);
+            line-height: 1.2;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        /* Quick Form Card */
+        .quick-form-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-soft);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-card);
+            padding: 22px 24px;
+            margin-bottom: 24px;
+        }
+
+        .quick-form-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 18px;
+        }
+
+        .quick-form-title {
+            font-size: 16px;
+            font-weight: 800;
+            color: var(--brand-dark);
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 16px;
+            align-items: end;
+        }
+
+        .form-group-custom {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .form-label {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text-heading);
+            margin: 0;
+        }
+
+        .form-control-custom {
+            width: 100%;
+            height: 42px;
+            padding: 8px 14px;
+            border: 1px solid var(--border-soft);
+            border-radius: var(--radius-md);
+            font-size: 13.5px;
+            color: var(--brand-dark);
+            background: #ffffff;
+            transition: all 0.2s ease;
+            box-sizing: border-box;
+        }
+
+        .form-control-custom:focus {
+            outline: none;
+            border-color: var(--brand-primary);
+            box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.15);
+        }
+
+        /* Schedule Content Card */
+        .content-card {
+            background: var(--card-bg);
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border-soft);
+            box-shadow: var(--shadow-card);
+            overflow: hidden;
+            margin-bottom: 24px;
+        }
+
+        .content-card-header {
+            padding: 18px 24px;
+            border-bottom: 1px solid var(--border-soft);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 16px;
+            background: #ffffff;
+        }
+
+        .card-title-group h3 {
+            font-size: 16px;
+            font-weight: 800;
+            color: var(--brand-dark);
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .card-title-group p {
+            font-size: 12.5px;
+            color: var(--text-muted);
+            margin: 3px 0 0 0;
+        }
+
+        .header-filter-tools {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .filter-select {
+            height: 38px;
+            padding: 6px 12px;
+            border: 1px solid var(--border-soft);
+            border-radius: var(--radius-md);
+            font-size: 13px;
+            color: var(--brand-dark);
+            outline: none;
+            background: #ffffff;
+            transition: all 0.2s ease;
+        }
+
+        .filter-select:focus {
+            border-color: var(--brand-primary);
+        }
+
+        .search-box-wrap {
+            position: relative;
+            min-width: 220px;
+        }
+
+        .search-box-wrap i {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #94a3b8;
+            font-size: 13px;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 8px 14px 8px 36px;
+            border: 1px solid var(--border-soft);
+            border-radius: var(--radius-md);
+            font-size: 13px;
+            outline: none;
+            transition: all 0.2s ease;
+            box-sizing: border-box;
+        }
+
+        .search-input:focus {
+            border-color: var(--brand-primary);
+            box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.15);
+        }
+
+        /* Routine Table */
+        .table-responsive {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        .schedule-table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+        }
+
+        .schedule-table th {
+            background: #f8fafc;
+            color: #475569;
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            padding: 14px 20px;
+            border-bottom: 1px solid var(--border-soft);
+            white-space: nowrap;
+        }
+
+        .schedule-table td {
+            padding: 15px 20px;
+            border-bottom: 1px solid #f1f5f9;
+            font-size: 13.5px;
+            color: var(--brand-dark);
+            vertical-align: middle;
+        }
+
+        .schedule-table tr:hover {
+            background-color: #fafbfc;
+        }
+
+        .day-pill {
+            display: inline-block;
+            font-weight: 800;
+            font-size: 12px;
+            padding: 4px 10px;
+            border-radius: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+
+        .day-sunday { background: #fee2e2; color: #b91c1c; border: 1px solid #fecaca; }
+        .day-monday { background: #e0e7ff; color: #4338ca; border: 1px solid #c7d2fe; }
+        .day-tuesday { background: #fef3c7; color: #b45309; border: 1px solid #fde68a; }
+        .day-wednesday { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+        .day-thursday { background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; }
+        .day-friday { background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; }
+        .day-saturday { background: #faf5ff; color: #7e22ce; border: 1px solid #f3e8ff; }
+
+        .time-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: 800;
+            color: #1e293b;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            padding: 4px 10px;
+            border-radius: 8px;
+            font-size: 13px;
+        }
+
+        .class-sec-badge {
+            font-weight: 800;
+            color: var(--brand-dark);
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .subject-tag {
+            font-weight: 800;
+            color: #2563eb;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .room-pill {
+            background: #f1f5f9;
+            color: #475569;
+            border: 1px solid #e2e8f0;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 6px;
+        }
+
+        .teacher-box {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            color: #475569;
+            font-weight: 600;
+            font-size: 13px;
+        }
+
+        .btn-schedule-delete {
+            background: #fef2f2;
+            color: #dc2626;
+            border: 1px solid #fee2e2;
+            padding: 6px 12px;
+            border-radius: var(--radius-md);
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            transition: all 0.2s ease;
+        }
+
+        .btn-schedule-delete:hover {
+            background: #fee2e2;
+            border-color: #fca5a5;
+            color: #b91c1c;
+        }
+
+        /* Modal Dialog Styling */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(4px);
+            z-index: 1050;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+            animation: fadeIn 0.2s ease-out;
+        }
+
+        .modal-box {
+            background: #ffffff;
+            border-radius: var(--radius-lg);
+            width: 100%;
+            max-width: 620px;
+            box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.25);
+            overflow: hidden;
+            animation: slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .modal-header-custom {
+            padding: 20px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border-soft);
+        }
+
+        .modal-title-custom {
+            font-size: 17px;
+            font-weight: 800;
+            color: var(--brand-dark);
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .modal-close-btn {
+            background: #f1f5f9;
+            border: none;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            color: #64748b;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.15s ease;
+        }
+
+        .modal-close-btn:hover {
+            background: #e2e8f0;
+            color: var(--brand-dark);
+        }
+
+        .modal-body-custom {
+            padding: 24px;
+        }
+
+        .modal-footer-custom {
+            padding: 16px 24px;
+            background: #f8fafc;
+            border-top: 1px solid var(--border-soft);
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 12px;
+        }
+
+        .btn-cancel-modal {
+            background: #ffffff;
+            border: 1px solid var(--border-soft);
+            color: var(--text-muted);
+            padding: 9px 18px;
+            border-radius: var(--radius-md);
+            font-size: 13.5px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .btn-cancel-modal:hover {
+            background: #f1f5f9;
+            color: var(--brand-dark);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .empty-state {
+            padding: 50px 20px;
+            text-align: center;
+        }
+
+        .empty-icon {
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            background: #fef3c7;
+            color: #d97706;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 26px;
+            margin-bottom: 16px;
+        }
+
+        @media print {
+            .page-header-wrap, .stats-grid, .quick-form-card, .header-filter-tools, .btn-schedule-delete, #sidebar, .header-container {
+                display: none !important;
+            }
+            .content-card {
+                border: none !important;
+                box-shadow: none !important;
+            }
+            body {
+                background: #ffffff !important;
+            }
+        }
+    </style>
+</head>
+<body class="dashboard-body">
+    <?php $this->load->view('institution/includes/sidebar'); ?>
+    <div class="main-wrapper">
+        <?php $this->load->view('institution/includes/header'); ?>
+        <main class="content-container">
+
+            <!-- Top Header -->
+            <div class="page-header-wrap">
+                <div>
+                    <h1 class="page-title">
+                        <i class="fa-solid fa-calendar-week" style="color: #f59e0b;"></i>
+                        Class Schedule (Routine)
+                    </h1>
+                    <p class="page-subtitle">Configure weekly period routines, time durations, assigned teachers, and classroom allocations per grade division.</p>
+                </div>
+                <div class="header-actions">
+                    <button type="button" class="btn-print-routine" onclick="window.print()">
+                        <i class="fa-solid fa-print"></i> Print Routine
+                    </button>
+                    <button type="button" class="btn-add-schedule" onclick="openScheduleModal()">
+                        <i class="fa-solid fa-plus-circle"></i> Add Routine Slot
+                    </button>
+                </div>
+            </div>
+
+            <!-- Flash Notifications -->
+            <?php if (!empty($success)): ?>
+                <div style="background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; padding: 14px 20px; border-radius: var(--radius-md); margin-bottom: 22px; font-weight: 700; display: flex; align-items: center; gap: 10px; box-shadow: 0 2px 8px rgba(16, 185, 129, 0.1);">
+                    <i class="fa-solid fa-circle-check" style="font-size: 18px; color: #10b981;"></i>
+                    <span><?php echo html_escape($success); ?></span>
+                </div>
+            <?php endif; ?>
+
+            <?php if (!empty($error)): ?>
+                <div style="background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; padding: 14px 20px; border-radius: var(--radius-md); margin-bottom: 22px; font-weight: 700; display: flex; align-items: center; gap: 10px;">
+                    <i class="fa-solid fa-triangle-exclamation" style="font-size: 18px; color: #ef4444;"></i>
+                    <span><?php echo html_escape($error); ?></span>
+                </div>
+            <?php endif; ?>
+
+            <!-- Calculated KPI Metrics -->
+            <?php
+            $total_slots = !empty($schedules) ? count($schedules) : 0;
+            $active_days_set = array();
+            $assigned_teachers_set = array();
+            $rooms_set = array();
+            if (!empty($schedules)) {
+                foreach ($schedules as $sc) {
+                    if (!empty($sc->day)) $active_days_set[$sc->day] = true;
+                    if (!empty($sc->teacher_name)) $assigned_teachers_set[$sc->teacher_name] = true;
+                    if (!empty($sc->room_no)) $rooms_set[$sc->room_no] = true;
+                }
+            }
+            ?>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon stat-icon-amber">
+                        <i class="fa-solid fa-calendar-days"></i>
+                    </div>
+                    <div>
+                        <div class="stat-value"><?php echo number_format($total_slots); ?></div>
+                        <div class="stat-label">Total Routine Slots</div>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon stat-icon-emerald">
+                        <i class="fa-solid fa-calendar-check"></i>
+                    </div>
+                    <div>
+                        <div class="stat-value"><?php echo count($active_days_set); ?> Days</div>
+                        <div class="stat-label">Active School Days</div>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon stat-icon-blue">
+                        <i class="fa-solid fa-chalkboard-user"></i>
+                    </div>
+                    <div>
+                        <div class="stat-value"><?php echo count($assigned_teachers_set); ?></div>
+                        <div class="stat-label">Allocated Teachers</div>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon stat-icon-purple">
+                        <i class="fa-solid fa-door-open"></i>
+                    </div>
+                    <div>
+                        <div class="stat-value"><?php echo count($rooms_set); ?></div>
+                        <div class="stat-label">Classrooms in Use</div>
+                    </div>
+                </div>
+            </div>
+
+
+            <!-- Schedule Overview Table Card -->
+            <div class="content-card">
+                <div class="content-card-header">
+                    <div class="card-title-group">
+                        <h3>
+                            <i class="fa-solid fa-list-check" style="color: #f59e0b;"></i>
+                            Weekly Class Routine Directory
+                        </h3>
+                        <p>Complete schedule filtered by day, grade class, and period timings</p>
+                    </div>
+                    <div class="header-filter-tools">
+                        <select id="dayFilterSelect" class="filter-select" onchange="filterSchedules()">
+                            <option value="">All Days</option>
+                            <option value="sunday">Sunday</option>
+                            <option value="monday">Monday</option>
+                            <option value="tuesday">Tuesday</option>
+                            <option value="wednesday">Wednesday</option>
+                            <option value="thursday">Thursday</option>
+                            <option value="friday">Friday</option>
+                            <option value="saturday">Saturday</option>
+                        </select>
+                        <select id="classFilterSelect" class="filter-select" onchange="filterSchedules()">
+                            <option value="">All Classes</option>
+                            <?php if (!empty($classes)): ?>
+                                <?php foreach ($classes as $c): ?>
+                                    <option value="<?php echo strtolower(html_escape((string)($c->name ?? ''))); ?>"><?php echo html_escape((string)($c->name ?? '')); ?></option>
+                                <?php endforeach; ?>
+                            <?php endif; ?>
+                        </select>
+                        <div class="search-box-wrap">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                            <input type="text" id="scheduleSearchInput" class="search-input" placeholder="Search teacher, room, subject..." onkeyup="filterSchedules()">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="schedule-table" id="scheduleTable">
+                        <thead>
+                            <tr>
+                                <th style="width: 50px; text-align: center;">#</th>
+                                <th style="width: 110px;">Day</th>
+                                <th style="width: 170px;">Period Time</th>
+                                <th>Class & Section</th>
+                                <th>Subject</th>
+                                <th style="text-align: center;">Room</th>
+                                <th>Teacher In-Charge</th>
+                                <th style="text-align: right; width: 110px;">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php if (!empty($schedules)): ?>
+                                <?php foreach ($schedules as $idx => $sc): ?>
+                                    <?php 
+                                    $day_lower = strtolower((string)($sc->day ?? '')); 
+                                    ?>
+                                    <tr class="schedule-row-item" 
+                                        data-day="<?php echo $day_lower; ?>"
+                                        data-class="<?php echo strtolower(html_escape((string)($sc->class_name ?? ''))); ?>"
+                                        data-name="<?php echo strtolower(html_escape($sc->class_name . ' ' . $sc->section_name . ' ' . $sc->subject_name . ' ' . $sc->teacher_name . ' ' . $sc->room_no)); ?>">
+                                        <td style="text-align: center; color: #94a3b8; font-weight: 700;">
+                                            <?php echo $idx + 1; ?>
+                                        </td>
+                                        <td>
+                                            <span class="day-pill day-<?php echo $day_lower; ?>">
+                                                <?php echo html_escape((string)($sc->day ?? '')); ?>
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <div class="time-badge">
+                                                <i class="fa-regular fa-clock" style="color: #64748b;"></i>
+                                                <?php echo date('h:i A', strtotime($sc->start_time)) . ' - ' . date('h:i A', strtotime($sc->end_time)); ?>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <div class="class-sec-badge">
+                                                <i class="fa-solid fa-graduation-cap" style="color: #f59e0b;"></i>
+                                                <span><?php echo html_escape($sc->class_name . ' (' . $sc->section_name . ')'); ?></span>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <div class="subject-tag">
+                                                <i class="fa-solid fa-book-open"></i>
+                                                <span><?php echo html_escape((string)($sc->subject_name ?? '')); ?></span>
+                                            </div>
+                                        </td>
+                                        <td style="text-align: center;">
+                                            <span class="room-pill">
+                                                <?php echo html_escape($sc->room_no ?: 'TBA'); ?>
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <div class="teacher-box">
+                                                <i class="fa-solid fa-user-tie"></i>
+                                                <span><?php echo html_escape($sc->teacher_name ?: 'Not Assigned'); ?></span>
+                                            </div>
+                                        </td>
+                                        <td style="text-align: right;">
+                                            <form action="<?php echo site_url('institution/class_schedule'); ?>" method="POST" style="display:inline;" onsubmit="return confirm('Are you sure you want to delete this routine slot?');">
+                                                <input type="hidden" name="action" value="delete">
+                                                <input type="hidden" name="id" value="<?php echo $sc->id; ?>">
+                                                <button type="submit" class="btn-schedule-delete">
+                                                    <i class="fa-regular fa-trash-can"></i> Delete
+                                                </button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            <?php else: ?>
+                                <tr>
+                                    <td colspan="8">
+                                        <div class="empty-state">
+                                            <div class="empty-icon">
+                                                <i class="fa-solid fa-calendar-xmark"></i>
+                                            </div>
+                                            <h4 style="font-size: 16px; font-weight: 800; color: #1e293b; margin: 0 0 6px 0;">No Schedule Slots Configured Yet</h4>
+                                            <p style="font-size: 13px; color: #64748b; margin: 0 0 16px 0;">Create your first weekly period routine entry above.</p>
+                                            <button type="button" class="btn-add-schedule" onclick="openScheduleModal()">
+                                                <i class="fa-solid fa-plus"></i> Add Routine Slot
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            <?php endif; ?>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- Modal: Add Routine Slot -->
+    <div class="modal-overlay" id="modalSchedule">
+        <div class="modal-box">
+            <div class="modal-header-custom">
+                <h3 class="modal-title-custom">
+                    <i class="fa-solid fa-calendar-plus" style="color: #f59e0b;"></i>
+                    Add Class Routine Slot
+                </h3>
+                <button type="button" class="modal-close-btn" onclick="closeScheduleModal()">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <form action="<?php echo site_url('institution/class_schedule'); ?>" method="POST">
+                <input type="hidden" name="action" value="add">
+                <div class="modal-body-custom">
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px;">
+                        <div>
+                            <label class="form-label">Class *</label>
+                            <select name="class_id" id="modalClassSelect" class="form-control-custom" required onchange="filterSectionOptions('modalClassSelect', 'modalSectionSelect', 'modalSubjectSelect')">
+                                <option value="">-- Choose Class --</option>
+                                <?php if (!empty($classes)): ?>
+                                    <?php foreach ($classes as $c): ?>
+                                        <option value="<?php echo $c->id; ?>"><?php echo html_escape((string)($c->name ?? '')); ?></option>
+                                    <?php endforeach; ?>
+                                <?php endif; ?>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="form-label">Section *</label>
+                            <select name="section_id" id="modalSectionSelect" class="form-control-custom" required>
+                                <option value="">-- Choose Section --</option>
+                                <?php if (!empty($sections)): ?>
+                                    <?php foreach ($sections as $sec): ?>
+                                        <option value="<?php echo $sec->id; ?>" data-class="<?php echo $sec->class_id; ?>">
+                                            <?php echo html_escape($sec->class_name . ' - ' . $sec->name); ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                <?php endif; ?>
+                            </select>
+                        </div>
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px;">
+                        <div>
+                            <label class="form-label">Subject *</label>
+                            <select name="subject_id" id="modalSubjectSelect" class="form-control-custom" required>
+                                <option value="">-- Choose Subject --</option>
+                                <?php if (!empty($subjects)): ?>
+                                    <?php foreach ($subjects as $sb): ?>
+                                        <option value="<?php echo $sb->id; ?>" data-class="<?php echo $sb->class_id; ?>">
+                                            <?php echo html_escape($sb->name . ' (' . $sb->class_name . ')'); ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                <?php endif; ?>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="form-label">Day of Week *</label>
+                            <select name="day" class="form-control-custom" required>
+                                <option value="Sunday">Sunday</option>
+                                <option value="Monday">Monday</option>
+                                <option value="Tuesday">Tuesday</option>
+                                <option value="Wednesday">Wednesday</option>
+                                <option value="Thursday">Thursday</option>
+                                <option value="Saturday">Saturday</option>
+                                <option value="Friday">Friday</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px;">
+                        <div>
+                            <label class="form-label">Start Time *</label>
+                            <input type="time" name="start_time" class="form-control-custom" required value="09:00">
+                        </div>
+                        <div>
+                            <label class="form-label">End Time *</label>
+                            <input type="time" name="end_time" class="form-control-custom" required value="09:45">
+                        </div>
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 6px;">
+                        <div>
+                            <label class="form-label">Room Number</label>
+                            <input type="text" name="room_no" class="form-control-custom" placeholder="e.g. Room 201">
+                        </div>
+                        <div>
+                            <label class="form-label">Assigned Teacher *</label>
+                            <?php if (!empty($teachers)): ?>
+                                <select name="teacher_name" class="form-control-custom" required>
+                                    <option value="">-- Choose Teacher --</option>
+                                    <?php foreach ($teachers as $t): ?>
+                                        <?php $tname = trim($t->first_name . ' ' . $t->last_name); ?>
+                                        <option value="<?php echo html_escape($tname); ?>">
+                                            <?php echo html_escape($tname); ?>
+                                            <?php if (!empty($t->employee_id)): ?> (ID: <?php echo html_escape((string)($t->employee_id ?? '')); ?>)<?php endif; ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                </select>
+                            <?php else: ?>
+                                <input type="text" name="teacher_name" class="form-control-custom" required placeholder="Enter Teacher Name">
+                            <?php endif; ?>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer-custom">
+                    <button type="button" class="btn-cancel-modal" onclick="closeScheduleModal()">Cancel</button>
+                    <button type="submit" class="btn-add-schedule">
+                        <i class="fa-solid fa-check"></i> Create Routine Slot
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <?php $this->load->view('institution/includes/footer'); ?>
+
+    <script>
+        function openScheduleModal() {
+            document.getElementById('modalSchedule').classList.add('active');
+        }
+
+        function closeScheduleModal() {
+            document.getElementById('modalSchedule').classList.remove('active');
+        }
+
+        // Close on escape key
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                closeScheduleModal();
+            }
+        });
+
+        // Close modal on clicking backdrop
+        window.addEventListener('click', function(e) {
+            const ms = document.getElementById('modalSchedule');
+            if (e.target === ms) closeScheduleModal();
+        });
+
+        // Filter sections and subjects according to selected class
+        function filterSectionOptions(classSelectId, sectionSelectId, subjectSelectId) {
+            const classSelect = document.getElementById(classSelectId);
+            const sectionSelect = document.getElementById(sectionSelectId);
+            const subjectSelect = document.getElementById(subjectSelectId);
+            if (!classSelect) return;
+
+            const selectedClassId = classSelect.value;
+
+            if (sectionSelect) {
+                const secOptions = sectionSelect.querySelectorAll('option');
+                secOptions.forEach(opt => {
+                    const cId = opt.getAttribute('data-class');
+                    if (!cId || !selectedClassId || cId === selectedClassId) {
+                        opt.style.display = '';
+                    } else {
+                        opt.style.display = 'none';
+                    }
+                });
+            }
+
+            if (subjectSelect) {
+                const subOptions = subjectSelect.querySelectorAll('option');
+                subOptions.forEach(opt => {
+                    const cId = opt.getAttribute('data-class');
+                    if (!cId || !selectedClassId || cId === selectedClassId) {
+                        opt.style.display = '';
+                    } else {
+                        opt.style.display = 'none';
+                    }
+                });
+            }
+        }
+
+        // Client-side search and filters
+        function filterSchedules() {
+            const query = document.getElementById('scheduleSearchInput').value.toLowerCase().trim();
+            const dayVal = document.getElementById('dayFilterSelect').value.toLowerCase();
+            const classVal = document.getElementById('classFilterSelect').value.toLowerCase();
+            const rows = document.querySelectorAll('#scheduleTable tbody tr.schedule-row-item');
+
+            rows.forEach(row => {
+                const rowDay = (row.getAttribute('data-day') || '').toLowerCase();
+                const rowClass = (row.getAttribute('data-class') || '').toLowerCase();
+                const rowText = row.innerText.toLowerCase();
+
+                const matchesSearch = !query || rowText.includes(query);
+                const matchesDay = !dayVal || rowDay === dayVal;
+                const matchesClass = !classVal || rowClass === classVal;
+
+                if (matchesSearch && matchesDay && matchesClass) {
+                    row.style.display = '';
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+        }
+    </script>
+</body>
+</html>

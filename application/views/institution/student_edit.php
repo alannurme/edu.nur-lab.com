@@ -1,0 +1,1806 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <?php $this->load->view('institution/includes/head', array('page_title' => 'Edit Student - ' . trim(($student->first_name ?? '') . ' ' . ($student->last_name ?? '')), 'institution' => $institution)); ?>
+    <style>
+        :root {
+            --brand-primary: #f59e0b;
+            --brand-primary-hover: #d97706;
+            --brand-primary-light: #fffbeb;
+            --brand-primary-soft: #fef3c7;
+            --brand-dark: #0f172a;
+            --text-heading: #1e293b;
+            --text-body: #334155;
+            --text-muted: #64748b;
+            --border-soft: #e2e8f0;
+            --border-focus: #f59e0b;
+            --bg-page: #f8fafc;
+            --card-bg: #ffffff;
+            --radius-md: 10px;
+            --radius-lg: 14px;
+            --shadow-card: 0 4px 20px -2px rgba(15, 23, 42, 0.05);
+            --shadow-hover: 0 10px 25px -3px rgba(15, 23, 42, 0.08);
+        }
+
+        body.dashboard-body {
+            background-color: var(--bg-page);
+            font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+        }
+
+        /* Top Page Header */
+        .admission-page-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .admission-page-title {
+            font-size: 22px;
+            font-weight: 800;
+            color: var(--brand-dark);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .admission-page-subtitle {
+            font-size: 13.5px;
+            color: var(--text-muted);
+            margin-top: 3px;
+        }
+
+        /* Form Multi-Card Section Container */
+        .admission-form-wrapper {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            margin-bottom: 90px;
+        }
+
+        .form-section-card {
+            background: var(--card-bg);
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border-soft);
+            box-shadow: var(--shadow-card);
+            overflow: hidden;
+            transition: all 0.2s ease;
+        }
+
+        .form-section-card:hover {
+            box-shadow: var(--shadow-hover);
+            border-color: #cbd5e1;
+        }
+
+        .form-section-header {
+            padding: 16px 24px;
+            background: #ffffff;
+            border-bottom: 1px solid #f1f5f9;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: relative;
+        }
+
+        .form-section-header::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 4px;
+            background: linear-gradient(to bottom, #f59e0b, #d97706);
+            border-radius: 0 4px 4px 0;
+        }
+
+        .form-section-title {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 15px;
+            font-weight: 800;
+            color: var(--text-heading);
+            margin: 0;
+        }
+
+        .form-section-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            background: var(--brand-primary-light);
+            color: var(--brand-primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+        }
+
+        .form-section-subtitle {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+
+        .form-section-body {
+            padding: 22px 24px 10px;
+        }
+
+        /* Form Grids */
+        .form-row {
+            display: grid;
+            gap: 18px;
+            margin-bottom: 16px;
+        }
+
+        .grid-col-4 { grid-template-columns: repeat(4, 1fr); }
+        .grid-col-3 { grid-template-columns: repeat(3, 1fr); }
+        .grid-col-2 { grid-template-columns: repeat(2, 1fr); }
+        .grid-col-1 { grid-template-columns: 1fr; }
+
+        @media (max-width: 1024px) {
+            .grid-col-4, .grid-col-3 { grid-template-columns: repeat(2, 1fr); }
+        }
+
+        @media (max-width: 640px) {
+            .grid-col-4, .grid-col-3, .grid-col-2 { grid-template-columns: 1fr; }
+            .form-section-body { padding: 18px 16px 8px; }
+            .form-section-header { padding: 14px 16px; }
+        }
+
+        /* Field Elements */
+        .field-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .field-label {
+            font-size: 12.5px;
+            font-weight: 700;
+            color: #475569;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            margin-bottom: 0;
+        }
+
+        .field-label .req {
+            color: #ef4444;
+            font-weight: 800;
+        }
+
+        .input-group-custom {
+            display: flex;
+            align-items: stretch;
+            width: 100%;
+        }
+
+        .input-group-addon {
+            background: #f8fafc;
+            border: 1.5px solid var(--border-soft);
+            border-right: none;
+            padding: 0 13px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #64748b;
+            font-size: 13.5px;
+            border-radius: var(--radius-md) 0 0 var(--radius-md);
+            transition: all 0.2s;
+        }
+
+        .input-with-addon {
+            border-radius: 0 var(--radius-md) var(--radius-md) 0 !important;
+        }
+
+        .input-group-custom:focus-within .input-group-addon {
+            border-color: var(--brand-primary);
+            color: var(--brand-primary);
+            background: #fffbeb;
+        }
+
+        .form-control-custom {
+            width: 100%;
+            padding: 10px 14px;
+            border: 1.5px solid var(--border-soft);
+            border-radius: var(--radius-md);
+            font-size: 13px;
+            color: var(--brand-dark);
+            background: #ffffff;
+            outline: none;
+            box-sizing: border-box;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .form-control-custom::placeholder {
+            color: #94a3b8;
+            font-size: 12.5px;
+        }
+
+        .form-control-custom:focus {
+            border-color: var(--brand-primary);
+            box-shadow: 0 0 0 3.5px rgba(245, 158, 11, 0.15);
+            background: #ffffff;
+        }
+
+        select.form-control-custom {
+            cursor: pointer;
+        }
+
+        textarea.form-control-custom {
+            min-height: 72px;
+            resize: vertical;
+        }
+
+        /* Avatar / Photo Upload Box */
+        .photo-upload-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 16px 20px 24px;
+            background: #fbfcfe;
+            border: 1.5px dashed #cbd5e1;
+            border-radius: var(--radius-lg);
+            margin: 10px 0 16px;
+            transition: all 0.2s ease;
+        }
+
+        .photo-upload-container:hover {
+            border-color: var(--brand-primary);
+            background: #fffdfa;
+        }
+
+        /* Passport Size Photo Box (35mm x 45mm standard / 4:5 ratio) */
+        .photo-preview-box {
+            width: 140px;
+            height: 175px;
+            background: #ffffff;
+            border: 2px dashed #94a3b8;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            overflow: hidden;
+            position: relative;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            transition: all 0.25s ease;
+        }
+
+        .photo-preview-box:hover {
+            border-color: var(--brand-primary);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 18px rgba(245, 158, 11, 0.25);
+        }
+
+        .photo-preview-box img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        /* Passport Widget for Top-Right in Form */
+        .passport-photo-top-widget {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background: #f8fafc;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 16px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+            text-align: center;
+        }
+
+        .passport-badge {
+            font-size: 11px;
+            font-weight: 800;
+            color: #2563eb;
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            padding: 2px 8px;
+            border-radius: 12px;
+            margin-bottom: 10px;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .photo-placeholder-icon {
+            font-size: 32px;
+            color: #94a3b8;
+            margin-bottom: 2px;
+        }
+
+        .photo-label-text {
+            font-size: 11px;
+            font-weight: 700;
+            color: #64748b;
+        }
+
+        .photo-upload-options {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+
+        .photo-opt-btn {
+            background: #ffffff;
+            border: 1.5px solid #cbd5e1;
+            padding: 7px 16px;
+            border-radius: 20px;
+            font-size: 12.5px;
+            font-weight: 700;
+            color: #475569;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            transition: all 0.2s ease;
+        }
+
+        .photo-opt-btn:hover {
+            border-color: var(--brand-primary);
+            color: var(--brand-primary);
+            background: #fffbeb;
+        }
+
+        .photo-opt-btn.active {
+            background: #0f172a;
+            color: #ffffff;
+            border-color: #0f172a;
+            box-shadow: 0 4px 10px rgba(15, 23, 42, 0.15);
+        }
+
+        .photo-upload-hint {
+            font-size: 12px;
+            color: #64748b;
+            margin-top: 10px;
+            text-align: center;
+        }
+
+        /* File Manager Modal Styles */
+        .fm-modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(15, 23, 42, 0.65);
+            backdrop-filter: blur(4px);
+            z-index: 99999;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .fm-modal-dialog {
+            background: #ffffff;
+            width: 100%;
+            max-width: 720px;
+            max-height: 85vh;
+            border-radius: 18px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.15);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            border: 1px solid #e2e8f0;
+        }
+
+        .fm-modal-header {
+            padding: 16px 22px;
+            border-bottom: 1px solid #f1f5f9;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .fm-modal-header h4 {
+            font-size: 15.5px;
+            font-weight: 800;
+            color: #0f172a;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin: 0;
+        }
+
+        .fm-modal-body {
+            padding: 18px 22px;
+            overflow-y: auto;
+            flex: 1;
+        }
+
+        .fm-modal-footer {
+            padding: 12px 22px;
+            border-top: 1px solid #f1f5f9;
+            background: #f8fafc;
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+
+        .fm-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+            gap: 14px;
+            margin-top: 10px;
+        }
+
+        .fm-grid-item {
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 10px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            background: #ffffff;
+        }
+
+        .fm-grid-item:hover {
+            border-color: #2563eb;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.12);
+        }
+
+        .fm-grid-item img {
+            width: 100%;
+            height: 80px;
+            object-fit: contain;
+            border-radius: 6px;
+            margin-bottom: 8px;
+        }
+
+        .fm-item-name {
+            font-size: 11px;
+            font-weight: 700;
+            color: #475569;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .fm-modal-search-box {
+            position: relative;
+            margin-bottom: 16px;
+            width: 100%;
+        }
+
+        .fm-modal-search-box i {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #94a3b8;
+        }
+
+        .fm-modal-search-box input {
+            width: 100%;
+            padding: 9px 14px 9px 38px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 13px;
+            outline: none;
+            box-sizing: border-box;
+        }
+
+        /* Floating Bottom Action Bar */
+        .floating-action-bar {
+            position: sticky;
+            bottom: 20px;
+            z-index: 40;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--border-soft);
+            border-radius: var(--radius-lg);
+            padding: 14px 28px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 10px 30px -5px rgba(15, 23, 42, 0.12);
+        }
+
+        .btn-save {
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+            border: none;
+            color: #ffffff;
+            font-size: 14.5px;
+            font-weight: 800;
+            padding: 11px 40px;
+            border-radius: var(--radius-md);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            box-shadow: 0 4px 14px rgba(245, 158, 11, 0.35);
+            transition: all 0.2s ease;
+        }
+
+        .btn-save:hover {
+            box-shadow: 0 6px 20px rgba(245, 158, 11, 0.45);
+            transform: translateY(-2px);
+            color: #ffffff;
+        }
+
+        .btn-reset {
+            background: #f1f5f9;
+            border: 1px solid #cbd5e1;
+            color: #475569;
+            font-size: 13.5px;
+            font-weight: 700;
+            padding: 11px 22px;
+            border-radius: var(--radius-md);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            text-decoration: none;
+            transition: all 0.2s;
+        }
+
+        .btn-reset:hover {
+            background: #e2e8f0;
+            color: #0f172a;
+        }
+    </style>
+</head>
+<body class="dashboard-body">
+
+    <!-- Institution Sidebar Navigation -->
+    <?php $this->load->view('institution/includes/sidebar', array('institution' => $institution)); ?>
+
+    <!-- Main Wrapper -->
+    <div class="main-wrapper">
+        <!-- Top Header Bar -->
+        <?php $this->load->view('institution/includes/header', array('institution' => $institution)); ?>
+
+        <!-- Content Body Area -->
+        <main class="main-content">
+            <div class="content-container">
+
+                <?php if (!empty($success)): ?>
+                    <div style="background: #ecfdf5; border: 1px solid #a7f3d0; color: #047857; padding: 14px 18px; border-radius: 10px; font-size: 14px; font-weight: 700; margin-bottom: 24px; display: flex; align-items: center; gap: 10px; box-shadow: 0 2px 4px rgba(4,120,87,0.04);">
+                        <i class="fa-solid fa-circle-check" style="font-size: 18px;"></i> <?php echo htmlspecialchars($success); ?>
+                    </div>
+                <?php endif; ?>
+
+                <?php if (!empty($error)): ?>
+                    <div style="background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; padding: 14px 18px; border-radius: 10px; font-size: 14px; font-weight: 700; margin-bottom: 24px; display: flex; align-items: center; gap: 10px; box-shadow: 0 2px 4px rgba(185,28,28,0.04);">
+                        <i class="fa-solid fa-circle-exclamation" style="font-size: 18px;"></i> <?php echo htmlspecialchars($error); ?>
+                    </div>
+                <?php endif; ?>
+
+                <!-- Page Title / Action Header -->
+                <div class="admission-page-header">
+                    <div>
+                        <div class="admission-page-title">
+                            <span style="width: 40px; height: 40px; border-radius: 10px; background: linear-gradient(135deg, #f59e0b, #d97706); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 18px; box-shadow: 0 4px 12px rgba(245, 158, 11, 0.25);">
+                                <i class="fa-solid fa-user-pen"></i>
+                            </span>
+                            <span>Edit Student: <?php echo htmlspecialchars(trim(($student->first_name ?? '') . ' ' . ($student->last_name ?? ''))); ?></span>
+                        </div>
+                        <div class="admission-page-subtitle">
+                            Update profile details, class placement, roll number, and guardian contact for <strong><?php echo htmlspecialchars(!empty($institution->branch_name) ? $institution->branch_name : ($institution->school_name ?? 'Branch')); ?></strong>
+                        </div>
+                    </div>
+                    <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                        <a href="<?php echo site_url('institution/admission_create?edit_id=' . $student->id); ?>" class="btn-reset" style="padding: 9px 18px; background: #fffbeb; color: #b45309; border: 1.5px solid #fde68a;">
+                            <i class="fa-solid fa-file-signature"></i> Open in Admission Form
+                        </a>
+                        <a href="<?php echo site_url('institution/student_view/' . $student->id); ?>" class="btn-reset" style="padding: 9px 18px;">
+                            <i class="fa-solid fa-eye"></i> View Profile
+                        </a>
+                        <a href="<?php echo site_url('institution/student_list'); ?>" class="btn-reset" style="padding: 9px 18px;">
+                            <i class="fa-solid fa-arrow-left"></i> Back to Student List
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Dedicated Edit Student Form -->
+                <form action="<?php echo site_url('institution/student_edit/' . $student->id); ?>" method="POST" enctype="multipart/form-data" id="studentEditForm">
+                    <input type="hidden" name="action" value="edit">
+                    <input type="hidden" name="id" value="<?php echo $student->id; ?>">
+
+                    <div class="admission-form-wrapper">
+
+                        <!-- CARD 1: ACADEMIC DETAILS -->
+                        <div class="form-section-card">
+                            <div class="form-section-header">
+                                <h3 class="form-section-title">
+                                    <div class="form-section-icon">
+                                        <i class="fa-solid fa-landmark"></i>
+                                    </div>
+                                    <span>Academic Placement</span>
+                                </h3>
+                                <span class="form-section-subtitle">Enrollment session, class, roll & register</span>
+                            </div>
+
+                            <div class="form-section-body">
+                                <div class="form-row grid-col-4">
+                                    <div class="field-group">
+                                        <label class="field-label">Academic Year <span class="req">*</span></label>
+                                        <select name="session_id" class="form-control-custom" required>
+                                            <?php foreach ($sessions as $sess): ?>
+                                                <option value="<?php echo $sess->id; ?>" <?php echo ($student->session_id == $sess->id) ? 'selected' : (!empty($sess->is_current) ? 'selected' : ''); ?>>
+                                                    <?php echo htmlspecialchars((string)($sess->session_name ?? '')); ?>
+                                                </option>
+                                            <?php endforeach; ?>
+                                        </select>
+                                    </div>
+
+                                    <div class="field-group">
+                                        <div style="display: flex; align-items: center; justify-content: space-between;">
+                                            <label class="field-label">Register No <span class="req">*</span></label>
+                                            <span style="font-size: 10.5px; font-weight: 800; color: #059669; background: #ecfdf5; border: 1px solid #a7f3d0; padding: 1px 6px; border-radius: 10px;">ID #<?php echo $student->id; ?></span>
+                                        </div>
+                                        <div class="input-group-custom">
+                                            <span class="input-group-addon"><i class="fa-solid fa-hashtag"></i></span>
+                                            <input type="text" name="register_no" id="field_register_no" class="form-control-custom input-with-addon" value="<?php echo htmlspecialchars(!empty($student->register_no) ? $student->register_no : ('REG-' . $student->id)); ?>" required>
+                                        </div>
+                                    </div>
+
+                                    <div class="field-group">
+                                        <label class="field-label">Roll No <span class="req">*</span></label>
+                                        <div class="input-group-custom">
+                                            <span class="input-group-addon"><i class="fa-solid fa-arrow-down-1-9"></i></span>
+                                            <input type="text" name="roll_no" id="field_roll_no" class="form-control-custom input-with-addon" value="<?php echo htmlspecialchars($student->roll_no ?? ''); ?>" required placeholder="Roll Number">
+                                        </div>
+                                    </div>
+
+                                    <div class="field-group">
+                                        <label class="field-label">Admission Date <span class="req">*</span></label>
+                                        <div class="input-group-custom">
+                                            <span class="input-group-addon"><i class="fa-regular fa-calendar"></i></span>
+                                            <input type="date" name="admission_date" class="form-control-custom input-with-addon" value="<?php echo htmlspecialchars($student->admission_date ? date('Y-m-d', strtotime($student->admission_date)) : date('Y-m-d')); ?>" required>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="form-row grid-col-3">
+                                    <div class="field-group">
+                                        <label class="field-label">Class <span class="req">*</span></label>
+                                        <select name="class_id" id="field_class_id" class="form-control-custom" required onchange="filterSections(this.value)">
+                                            <option value="">Select Class</option>
+                                            <?php foreach ($classes as $c): ?>
+                                                <option value="<?php echo $c->id; ?>" <?php echo ($student->class_id == $c->id) ? 'selected' : ''; ?>>
+                                                    <?php echo htmlspecialchars((string)($c->name ?? '')); ?>
+                                                </option>
+                                            <?php endforeach; ?>
+                                        </select>
+                                    </div>
+
+                                    <div class="field-group">
+                                        <label class="field-label">Section <span class="req">*</span></label>
+                                        <select name="section_id" id="field_section_id" class="form-control-custom" required>
+                                            <option value="">Select Section</option>
+                                            <?php foreach ($sections as $s): ?>
+                                                <option value="<?php echo $s->id; ?>" <?php echo ($student->section_id == $s->id) ? 'selected' : ''; ?>>
+                                                    <?php echo htmlspecialchars((string)($s->name ?? '')); ?>
+                                                </option>
+                                            <?php endforeach; ?>
+                                        </select>
+                                    </div>
+
+                                    <div class="field-group">
+                                        <label class="field-label">Category</label>
+                                        <select name="category_id" class="form-control-custom">
+                                            <option value="">Select Category</option>
+                                            <?php foreach ($categories as $cat): ?>
+                                                <option value="<?php echo $cat->id; ?>" <?php echo ($student->category_id == $cat->id) ? 'selected' : ''; ?>>
+                                                    <?php echo htmlspecialchars((string)($cat->name ?? '')); ?>
+                                                </option>
+                                            <?php endforeach; ?>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- CARD 2: STUDENT PERSONAL DETAILS -->
+                        <div class="form-section-card">
+                            <div class="form-section-header">
+                                <h3 class="form-section-title">
+                                    <div class="form-section-icon">
+                                        <i class="fa-solid fa-user-graduate"></i>
+                                    </div>
+                                    <span>Student Personal Information</span>
+                                </h3>
+                                <span class="form-section-subtitle">Bio, demographics & contact info</span>
+                            </div>
+
+                            <div class="form-section-body">
+                                <!-- Top Row: Left details + Right Top-Right Passport Photo Box -->
+                                <div style="display: grid; grid-template-columns: 1fr 200px; gap: 24px; align-items: start; margin-bottom: 16px;">
+                                    <div>
+                                        <div class="form-row grid-col-2" style="margin-bottom: 14px;">
+                                            <div class="field-group">
+                                                <label class="field-label">First Name (English) <span class="req">*</span></label>
+                                                <div class="input-group-custom">
+                                                    <span class="input-group-addon"><i class="fa-regular fa-user"></i></span>
+                                                    <input type="text" name="first_name" class="form-control-custom input-with-addon" value="<?php echo htmlspecialchars($student->first_name ?? ''); ?>" required placeholder="First Name (e.g. Samiul)">
+                                                </div>
+                                            </div>
+
+                                            <div class="field-group">
+                                                <label class="field-label">Last Name (English) <span style="font-size: 11px; color: #64748b; font-weight: normal;">(Optional)</span></label>
+                                                <div class="input-group-custom">
+                                                    <span class="input-group-addon"><i class="fa-regular fa-user"></i></span>
+                                                    <input type="text" name="last_name" class="form-control-custom input-with-addon" value="<?php echo htmlspecialchars($student->last_name ?? ''); ?>" placeholder="Last Name / Surname (e.g. Islam)">
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div class="form-row grid-col-2" style="margin-bottom: 14px;">
+                                            <div class="field-group">
+                                                <label class="field-label">নাম - প্রথম অংশ (বাংলায়) <span style="font-size: 11px; color: #64748b; font-weight: normal;">(ঐচ্ছিক)</span></label>
+                                                <div class="input-group-custom">
+                                                    <span class="input-group-addon"><i class="fa-solid fa-language text-amber-500"></i></span>
+                                                    <input type="text" name="first_name_bn" class="form-control-custom input-with-addon" value="<?php echo htmlspecialchars($student->first_name_bn ?? ''); ?>" placeholder="বাংলা নাম (যেমন: সামিউল)">
+                                                </div>
+                                            </div>
+
+                                            <div class="field-group">
+                                                <label class="field-label">নাম - শেষ অংশ / বংশপদবী (বাংলায়) <span style="font-size: 11px; color: #64748b; font-weight: normal;">(ঐচ্ছিক)</span></label>
+                                                <div class="input-group-custom">
+                                                    <span class="input-group-addon"><i class="fa-solid fa-language text-amber-500"></i></span>
+                                                    <input type="text" name="last_name_bn" class="form-control-custom input-with-addon" value="<?php echo htmlspecialchars($student->last_name_bn ?? ''); ?>" placeholder="বাংলা পদবী (যেমন: ইসলাম)">
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div class="form-row grid-col-3" style="margin-bottom: 0;">
+                                            <div class="field-group">
+                                                <label class="field-label">Gender <span class="req">*</span></label>
+                                                <select name="gender" class="form-control-custom" required>
+                                                    <option value="Male" <?php echo (strtolower($student->gender ?? '') === 'male') ? 'selected' : ''; ?>>Male</option>
+                                                    <option value="Female" <?php echo (strtolower($student->gender ?? '') === 'female') ? 'selected' : ''; ?>>Female</option>
+                                                    <option value="Other" <?php echo (strtolower($student->gender ?? '') === 'other') ? 'selected' : ''; ?>>Other</option>
+                                                </select>
+                                            </div>
+
+                                            <div class="field-group">
+                                                <label class="field-label">Blood Group</label>
+                                                <select name="blood_group" class="form-control-custom">
+                                                    <option value="">Select Blood Group</option>
+                                                    <?php foreach (array('A+', 'A-', 'B+', 'B-', 'O+', 'O-', 'AB+', 'AB-') as $bg): ?>
+                                                        <option value="<?php echo $bg; ?>" <?php echo ($student->blood_group == $bg) ? 'selected' : ''; ?>><?php echo $bg; ?></option>
+                                                    <?php endforeach; ?>
+                                                </select>
+                                            </div>
+
+                                            <div class="field-group">
+                                                <label class="field-label">Date of Birth</label>
+                                                <div class="input-group-custom">
+                                                    <span class="input-group-addon"><i class="fa-regular fa-calendar-days"></i></span>
+                                                    <input type="date" name="dob" class="form-control-custom input-with-addon" value="<?php echo htmlspecialchars($student->dob ?? ''); ?>">
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Top-Right Passport Size Photo Widget -->
+                                    <div class="passport-photo-top-widget">
+                                        <div class="passport-badge">
+                                            <i class="fa-solid fa-id-badge"></i> Passport Photo
+                                        </div>
+
+                                        <!-- Hidden Inputs -->
+                                        <input type="file" name="photo" id="student_photo_input" accept="image/*" style="display: none;" onchange="previewPhoto(this, 'student_photo_preview', 'student_placeholder')">
+                                        <input type="hidden" name="photo_file_manager" id="student_photo_fm_val" value="">
+
+                                        <!-- Passport Size 35mm x 45mm Preview Box -->
+                                        <div class="photo-preview-box" id="student_photo_box" onclick="triggerStudentPhotoUpload()" title="Click to replace passport photo">
+                                            <?php if (!empty($student->photo) && file_exists(FCPATH . $student->photo)): ?>
+                                                <img id="student_photo_preview" src="<?php echo base_url($student->photo); ?>" alt="Student Photo">
+                                                <i class="fa-regular fa-user photo-placeholder-icon" id="student_placeholder" style="display: none;"></i>
+                                            <?php else: ?>
+                                                <i class="fa-regular fa-user photo-placeholder-icon" id="student_placeholder"></i>
+                                                <img id="student_photo_preview" style="display: none;" alt="Student Photo">
+                                            <?php endif; ?>
+                                            <span class="photo-label-text" id="student_photo_action_label"><?php echo (!empty($student->photo) && file_exists(FCPATH . $student->photo)) ? 'CHANGE' : 'UPLOAD'; ?></span>
+                                        </div>
+
+                                        <div class="photo-upload-options" style="margin-top: 10px; margin-bottom: 0; gap: 6px; flex-wrap: wrap;">
+                                            <button type="button" class="photo-opt-btn active" id="btn_stu_opt_local" onclick="switchStudentPhotoSource('local')" style="padding: 4px 10px; font-size: 11px;">
+                                                <i class="fa-solid fa-upload"></i> Device
+                                            </button>
+                                            <button type="button" class="photo-opt-btn" id="btn_stu_opt_fm" onclick="switchStudentPhotoSource('fm')" style="padding: 4px 10px; font-size: 11px;">
+                                                <i class="fa-solid fa-folder"></i> Gallery
+                                            </button>
+                                        </div>
+                                        <div style="font-size: 11px; color: #94a3b8; margin-top: 6px;">Passport Size (Max 3MB)</div>
+                                    </div>
+                                </div>
+
+                                <div class="form-row grid-col-2">
+                                    <div class="field-group">
+                                        <label class="field-label">Birth Registration No (BRN / জন্ম সনদ)</label>
+                                        <div class="input-group-custom">
+                                            <span class="input-group-addon"><i class="fa-solid fa-id-card"></i></span>
+                                            <input type="text" name="birth_certificate_no" class="form-control-custom input-with-addon" value="<?php echo htmlspecialchars($student->birth_certificate_no ?? ''); ?>" placeholder="17-digit Birth Certificate No">
+                                        </div>
+                                    </div>
+
+                                    <div class="field-group">
+                                        <label class="field-label">Student NID / Smart Card (Optional)</label>
+                                        <div class="input-group-custom">
+                                            <span class="input-group-addon"><i class="fa-solid fa-address-card"></i></span>
+                                            <input type="text" name="national_id_no" class="form-control-custom input-with-addon" value="<?php echo htmlspecialchars($student->national_id_no ?? ''); ?>" placeholder="Student National ID (if available)">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="form-row grid-col-3">
+                                    <div class="field-group">
+                                        <label class="field-label">Mother Tongue</label>
+                                        <input type="text" name="mother_tongue" class="form-control-custom" value="<?php echo htmlspecialchars($student->mother_tongue ?? 'Bengali'); ?>" placeholder="e.g. Bengali / English">
+                                    </div>
+
+                                    <div class="field-group">
+                                        <label class="field-label">Religion</label>
+                                        <input type="text" name="religion" class="form-control-custom" value="<?php echo htmlspecialchars($student->religion ?? 'Islam'); ?>" placeholder="e.g. Islam / Hinduism">
+                                    </div>
+
+                                    <div class="field-group">
+                                        <label class="field-label">Caste</label>
+                                        <input type="text" name="caste" class="form-control-custom" value="<?php echo htmlspecialchars($student->caste ?? ''); ?>" placeholder="Caste (if applicable)">
+                                    </div>
+                                </div>
+
+                                <div class="form-row grid-col-2">
+                                    <div class="field-group">
+                                        <label class="field-label">Student Phone</label>
+                                        <div class="input-group-custom">
+                                            <span class="input-group-addon"><i class="fa-solid fa-phone"></i></span>
+                                            <input type="text" name="phone" class="form-control-custom input-with-addon" value="<?php echo htmlspecialchars($student->phone ?? ''); ?>" placeholder="017xxxxxxxx">
+                                        </div>
+                                    </div>
+
+                                    <div class="field-group">
+                                        <label class="field-label">Student Email</label>
+                                        <div class="input-group-custom">
+                                            <span class="input-group-addon"><i class="fa-regular fa-envelope"></i></span>
+                                            <input type="email" name="email" class="form-control-custom input-with-addon" value="<?php echo htmlspecialchars($student->email ?? ''); ?>" placeholder="student@example.com">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Cascading Location Dropdowns -->
+                                <div class="form-row grid-col-3">
+                                    <div class="field-group">
+                                        <label class="field-label"><i class="fa-solid fa-earth-americas" style="color: #2563eb; margin-right: 4px;"></i> Country</label>
+                                        <select name="country_id" id="edit_country_id" class="form-control-custom" onchange="onEditStudentCountryChange(this.value)">
+                                            <option value="">-- Select Country --</option>
+                                            <?php foreach ($location_data['countries'] as $c): ?>
+                                                <option value="<?php echo $c->id; ?>" <?php echo ($student_country_id == $c->id) ? 'selected' : ''; ?>>
+                                                    <?php echo htmlspecialchars((string)($c->name ?? '')); ?>
+                                                </option>
+                                            <?php endforeach; ?>
+                                        </select>
+                                        <input type="hidden" name="country" id="edit_country_name" value="<?php echo htmlspecialchars($student_country_name ?? 'Bangladesh'); ?>">
+                                    </div>
+
+                                    <div class="field-group">
+                                        <label class="field-label"><i class="fa-solid fa-map" style="color: #ea580c; margin-right: 4px;"></i> State / Division</label>
+                                        <select name="state_id" id="edit_state_id" class="form-control-custom" onchange="onEditStudentStateChange(this.value)">
+                                            <option value="">-- Select State / Division --</option>
+                                            <?php foreach ($student_states as $s): ?>
+                                                <option value="<?php echo $s->id; ?>" <?php echo ($student_state_id == $s->id) ? 'selected' : ''; ?>>
+                                                    <?php echo htmlspecialchars((string)($s->name ?? '')); ?>
+                                                </option>
+                                            <?php endforeach; ?>
+                                        </select>
+                                        <input type="hidden" name="state" id="edit_state_name" value="<?php echo htmlspecialchars($student_state_name ?? ''); ?>">
+                                    </div>
+
+                                    <div class="field-group">
+                                        <label class="field-label"><i class="fa-solid fa-city" style="color: #7c3aed; margin-right: 4px;"></i> City / District</label>
+                                        <select name="city_id" id="edit_city_id" class="form-control-custom" onchange="onEditStudentCityChange(this.value)">
+                                            <option value="">-- Select City / District --</option>
+                                            <?php foreach ($student_cities as $ci): ?>
+                                                <option value="<?php echo $ci->id; ?>" <?php echo ($student_city_id == $ci->id) ? 'selected' : ''; ?>>
+                                                    <?php echo htmlspecialchars((string)($ci->name ?? '')); ?>
+                                                </option>
+                                            <?php endforeach; ?>
+                                        </select>
+                                        <input type="hidden" name="city" id="edit_city_name" value="<?php echo htmlspecialchars($student_city_name ?? ''); ?>">
+                                    </div>
+                                </div>
+
+                                <div class="form-row grid-col-2">
+                                    <div class="field-group">
+                                        <label class="field-label">Present Address</label>
+                                        <textarea name="current_address" class="form-control-custom" placeholder="Present residence address"><?php echo htmlspecialchars($student->current_address ?? ''); ?></textarea>
+                                    </div>
+
+                                    <div class="field-group">
+                                        <label class="field-label">Permanent Address</label>
+                                        <textarea name="permanent_address" class="form-control-custom" placeholder="Permanent home address"><?php echo htmlspecialchars($student->permanent_address ?? ''); ?></textarea>
+                                    </div>
+                                </div>
+
+                                <div class="form-row grid-col-2">
+                                    <div class="field-group">
+                                        <label class="field-label"><i class="fa-solid fa-heart-pulse text-rose-500 mr-1"></i> Medical History / Conditions (Optional)</label>
+                                        <textarea name="medical_conditions" class="form-control-custom" placeholder="Any allergies, asthma or health issues..."><?php echo htmlspecialchars($student->medical_conditions ?? ''); ?></textarea>
+                                    </div>
+
+                                    <div class="field-group">
+                                        <label class="field-label"><i class="fa-solid fa-trophy text-amber-500 mr-1"></i> Extracurricular / Special Talents (Optional)</label>
+                                        <textarea name="extracurricular_activities" class="form-control-custom" placeholder="e.g. Football, Cricket, Debate, Recitation..."><?php echo htmlspecialchars($student->extracurricular_activities ?? ''); ?></textarea>
+                                    </div>
+                                </div>
+
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- CARD 3: GUARDIAN & PARENTS DETAILS -->
+                        <div class="form-section-card">
+                            <div class="form-section-header">
+                                <h3 class="form-section-title">
+                                    <div class="form-section-icon">
+                                        <i class="fa-solid fa-users"></i>
+                                    </div>
+                                    <span>Guardian & Parents Details</span>
+                                </h3>
+                                <span class="form-section-subtitle">Parent contact & billing references</span>
+                            </div>
+
+                            <div class="form-section-body">
+                                <div class="form-row grid-col-2">
+                                    <div class="field-group">
+                                        <label class="field-label">Guardian Name <span class="req">*</span></label>
+                                        <input type="text" name="guardian_name" id="field_guardian_name" class="form-control-custom" value="<?php echo htmlspecialchars($student->guardian_name ?? ''); ?>" required placeholder="Guardian Name">
+                                    </div>
+
+                                    <div class="field-group">
+                                        <label class="field-label">Relation <span class="req">*</span></label>
+                                        <input type="text" name="guardian_relation" id="field_guardian_relation" class="form-control-custom" value="<?php echo htmlspecialchars($student->guardian_relation ?? 'Father'); ?>" required placeholder="e.g. Father / Mother / Uncle">
+                                    </div>
+                                </div>
+
+                                <div class="form-row grid-col-4">
+                                    <div class="field-group">
+                                        <label class="field-label">Father Name</label>
+                                        <input type="text" name="father_name" id="field_father_name" class="form-control-custom" value="<?php echo htmlspecialchars($student->father_name ?? ''); ?>" placeholder="Father Name">
+                                    </div>
+
+                                    <div class="field-group">
+                                        <label class="field-label">Father Phone No</label>
+                                        <div class="input-group-custom">
+                                            <span class="input-group-addon"><i class="fa-solid fa-phone"></i></span>
+                                            <input type="text" name="father_phone" id="field_father_phone" class="form-control-custom input-with-addon" value="<?php echo htmlspecialchars($student->father_phone ?? ''); ?>" placeholder="017xxxxxxxx">
+                                        </div>
+                                    </div>
+
+                                    <div class="field-group">
+                                        <label class="field-label">Father Occupation</label>
+                                        <input type="text" name="father_occupation" id="field_father_occupation" class="form-control-custom" value="<?php echo htmlspecialchars($student->father_occupation ?? ''); ?>" placeholder="e.g. Businessman, Officer">
+                                    </div>
+
+                                    <div class="field-group">
+                                        <label class="field-label">Father National ID (NID)</label>
+                                        <input type="text" name="father_nid" id="field_father_nid" class="form-control-custom" value="<?php echo htmlspecialchars($student->father_nid ?? ''); ?>" placeholder="Father NID No">
+                                    </div>
+                                </div>
+
+                                <div class="form-row grid-col-4">
+                                    <div class="field-group">
+                                        <label class="field-label">Mother Name</label>
+                                        <input type="text" name="mother_name" id="field_mother_name" class="form-control-custom" value="<?php echo htmlspecialchars($student->mother_name ?? ''); ?>" placeholder="Mother Name">
+                                    </div>
+
+                                    <div class="field-group">
+                                        <label class="field-label">Mother Phone No</label>
+                                        <div class="input-group-custom">
+                                            <span class="input-group-addon"><i class="fa-solid fa-phone"></i></span>
+                                            <input type="text" name="mother_phone" id="field_mother_phone" class="form-control-custom input-with-addon" value="<?php echo htmlspecialchars($student->mother_phone ?? ''); ?>" placeholder="018xxxxxxxx">
+                                        </div>
+                                    </div>
+
+                                    <div class="field-group">
+                                        <label class="field-label">Mother Occupation</label>
+                                        <input type="text" name="mother_occupation" id="field_mother_occupation" class="form-control-custom" value="<?php echo htmlspecialchars($student->mother_occupation ?? ''); ?>" placeholder="e.g. Homemaker, Teacher">
+                                    </div>
+
+                                    <div class="field-group">
+                                        <label class="field-label">Mother National ID (NID)</label>
+                                        <input type="text" name="mother_nid" id="field_mother_nid" class="form-control-custom" value="<?php echo htmlspecialchars($student->mother_nid ?? ''); ?>" placeholder="Mother NID No">
+                                    </div>
+                                </div>
+
+                                <hr style="border: none; border-top: 1px dashed #e2e8f0; margin: 16px 0 14px;">
+
+                                <div style="font-size: 13px; font-weight: 800; color: #0f172a; margin-bottom: 12px; display: flex; align-items: center; gap: 6px;">
+                                    <i class="fa-solid fa-phone-volume text-rose-500"></i> Emergency Alternative Contact
+                                </div>
+
+                                <div class="form-row grid-col-3">
+                                    <div class="field-group">
+                                        <label class="field-label">Emergency Contact Person</label>
+                                        <input type="text" name="emergency_contact_name" class="form-control-custom" value="<?php echo htmlspecialchars($student->emergency_contact_name ?? ''); ?>" placeholder="Contact Person Name">
+                                    </div>
+
+                                    <div class="field-group">
+                                        <label class="field-label">Emergency Relation</label>
+                                        <input type="text" name="emergency_contact_relation" class="form-control-custom" value="<?php echo htmlspecialchars($student->emergency_contact_relation ?? ''); ?>" placeholder="e.g. Uncle / Aunt / Brother">
+                                    </div>
+
+                                    <div class="field-group">
+                                        <label class="field-label">Emergency Phone No</label>
+                                        <div class="input-group-custom">
+                                            <span class="input-group-addon"><i class="fa-solid fa-phone"></i></span>
+                                            <input type="text" name="emergency_contact_phone" class="form-control-custom input-with-addon" value="<?php echo htmlspecialchars($student->emergency_contact_phone ?? ''); ?>" placeholder="01xxxxxxxxx">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <hr style="border: none; border-top: 1px dashed #e2e8f0; margin: 16px 0 14px;">
+
+                                <div class="form-row grid-col-3">
+                                    <div class="field-group">
+                                        <label class="field-label">Occupation <span class="req">*</span></label>
+                                        <input type="text" name="guardian_occupation" id="field_guardian_occupation" class="form-control-custom" value="<?php echo htmlspecialchars($student->guardian_occupation ?? ''); ?>" placeholder="Occupation / Business">
+                                    </div>
+
+                                    <div class="field-group">
+                                        <label class="field-label">Income</label>
+                                        <input type="text" name="guardian_income" class="form-control-custom" value="<?php echo htmlspecialchars($student->guardian_income ?? ''); ?>" placeholder="Monthly / Annual Income">
+                                    </div>
+
+                                    <div class="field-group">
+                                        <label class="field-label">Education</label>
+                                        <input type="text" name="guardian_education" class="form-control-custom" value="<?php echo htmlspecialchars($student->guardian_education ?? ''); ?>" placeholder="Education Qualification">
+                                    </div>
+                                </div>
+
+                                <div class="form-row grid-col-4">
+                                    <div class="field-group">
+                                        <label class="field-label">City</label>
+                                        <input type="text" name="guardian_city" class="form-control-custom" value="<?php echo htmlspecialchars($student->guardian_city ?? ''); ?>" placeholder="City">
+                                    </div>
+
+                                    <div class="field-group">
+                                        <label class="field-label">State / Division</label>
+                                        <input type="text" name="guardian_state" class="form-control-custom" value="<?php echo htmlspecialchars($student->guardian_state ?? ''); ?>" placeholder="State">
+                                    </div>
+
+                                    <div class="field-group">
+                                        <label class="field-label">Mobile No <span class="req">*</span></label>
+                                        <div class="input-group-custom">
+                                            <span class="input-group-addon"><i class="fa-solid fa-phone"></i></span>
+                                            <input type="text" name="guardian_phone" id="field_guardian_phone" class="form-control-custom input-with-addon" value="<?php echo htmlspecialchars($student->guardian_phone ?? ''); ?>" required placeholder="017xxxxxxxx">
+                                        </div>
+                                    </div>
+
+                                    <div class="field-group">
+                                        <label class="field-label">Email Address</label>
+                                        <div class="input-group-custom">
+                                            <span class="input-group-addon"><i class="fa-regular fa-envelope"></i></span>
+                                            <input type="email" name="guardian_email" class="form-control-custom input-with-addon" value="<?php echo htmlspecialchars($student->guardian_email ?? ''); ?>" placeholder="guardian@example.com">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="form-row grid-col-1">
+                                    <div class="field-group">
+                                        <label class="field-label">Guardian Address <span class="req">*</span></label>
+                                        <textarea name="guardian_address" class="form-control-custom" placeholder="Full residential / office address"><?php echo htmlspecialchars($student->guardian_address ?? ''); ?></textarea>
+                                    </div>
+                                </div>
+
+                                <!-- Guardian Picture with 2 Options -->
+                                <div class="photo-upload-container">
+                                    <div class="photo-upload-options">
+                                        <button type="button" class="photo-opt-btn active" id="btn_gopt_local" onclick="switchGuardianPhotoSource('local')">
+                                            <i class="fa-solid fa-cloud-arrow-up"></i> Upload from Computer
+                                        </button>
+                                        <button type="button" class="photo-opt-btn" id="btn_gopt_fm" onclick="switchGuardianPhotoSource('fm')">
+                                            <i class="fa-solid fa-folder-open"></i> Choose from File Manager
+                                        </button>
+                                    </div>
+
+                                    <!-- Hidden Inputs -->
+                                    <input type="file" name="guardian_photo" id="guardian_photo_input" accept="image/*" style="display: none;" onchange="previewPhoto(this, 'guardian_photo_preview', 'guardian_placeholder')">
+                                    <input type="hidden" name="guardian_photo_file_manager" id="guardian_photo_fm_val" value="">
+
+                                    <div class="photo-preview-box" id="guardian_photo_box" onclick="triggerGuardianPhotoUpload()">
+                                        <?php if (!empty($student->guardian_photo) && file_exists(FCPATH . $student->guardian_photo)): ?>
+                                            <img id="guardian_photo_preview" src="<?php echo base_url($student->guardian_photo); ?>" alt="Guardian Photo">
+                                            <i class="fa-regular fa-user photo-placeholder-icon" id="guardian_placeholder" style="display: none;"></i>
+                                        <?php else: ?>
+                                            <i class="fa-regular fa-user photo-placeholder-icon" id="guardian_placeholder"></i>
+                                            <img id="guardian_photo_preview" style="display: none;" alt="Guardian Photo">
+                                        <?php endif; ?>
+                                        <span class="photo-label-text" id="guardian_photo_action_label"><?php echo (!empty($student->guardian_photo) && file_exists(FCPATH . $student->guardian_photo)) ? 'CHANGE' : 'UPLOAD'; ?></span>
+                                    </div>
+
+                                    <div class="photo-upload-hint" id="guardian_photo_hint">
+                                        <strong style="color: #0f172a;" id="guardian_photo_title">Guardian Picture</strong><br>
+                                        <span id="guardian_photo_desc"><?php echo (!empty($student->guardian_photo) && file_exists(FCPATH . $student->guardian_photo)) ? 'Click circle to replace guardian photo' : 'Click circle to browse photo (JPG, PNG - Max 3MB)'; ?></span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- CARD 4: TRANSPORT & HOSTEL DETAILS -->
+                        <div class="form-section-card">
+                            <div class="form-section-header">
+                                <h3 class="form-section-title">
+                                    <div class="form-section-icon">
+                                        <i class="fa-solid fa-bus"></i>
+                                    </div>
+                                    <span>Transport & Hostel Facilities</span>
+                                </h3>
+                                <span class="form-section-subtitle">Optional school logistics & accommodation</span>
+                            </div>
+
+                            <div class="form-section-body">
+                                <div style="font-size: 13px; font-weight: 800; color: #0f172a; margin-bottom: 12px; display: flex; align-items: center; gap: 6px;">
+                                    <i class="fa-solid fa-route text-amber-500"></i> Transport Route & Vehicle
+                                </div>
+
+                                <div class="form-row grid-col-4">
+                                    <div class="field-group">
+                                        <label class="field-label">Transport Route</label>
+                                        <select name="transport_route_id" id="field_transport_route" class="form-control-custom" onchange="filterTransport(this.value)">
+                                            <option value="">Select Route</option>
+                                            <?php foreach ($routes as $rt): ?>
+                                                <option value="<?php echo $rt->id; ?>" <?php echo ($student->transport_route_id == $rt->id) ? 'selected' : ''; ?>>
+                                                    <?php echo htmlspecialchars($rt->route_title ?? $rt->name ?? 'Route #' . $rt->id); ?>
+                                                </option>
+                                            <?php endforeach; ?>
+                                        </select>
+                                    </div>
+
+                                    <div class="field-group">
+                                        <label class="field-label">Vehicle No</label>
+                                        <select name="transport_vehicle_id" id="field_transport_vehicle" class="form-control-custom">
+                                            <option value="">Select Vehicle</option>
+                                            <?php foreach ($vehicles as $v): ?>
+                                                <option value="<?php echo $v->id; ?>" <?php echo ($student->transport_vehicle_id == $v->id) ? 'selected' : ''; ?>>
+                                                    <?php echo htmlspecialchars($v->vehicle_no . (!empty($v->vehicle_model) ? ' (' . $v->vehicle_model . ')' : '')); ?>
+                                                </option>
+                                            <?php endforeach; ?>
+                                        </select>
+                                    </div>
+
+                                    <div class="field-group">
+                                        <label class="field-label">Pickup Point</label>
+                                        <select name="pickup_point" id="field_transport_stoppage" class="form-control-custom">
+                                            <option value="">Select Pickup Point</option>
+                                            <?php if (!empty($student->pickup_point)): ?>
+                                                <option value="<?php echo htmlspecialchars((string)($student->pickup_point ?? '')); ?>" selected><?php echo htmlspecialchars((string)($student->pickup_point ?? '')); ?></option>
+                                            <?php endif; ?>
+                                        </select>
+                                    </div>
+
+                                    <div class="field-group">
+                                        <label class="field-label">Fees Allocation Month</label>
+                                        <select name="transport_fees_month" id="field_transport_fees_month" class="form-control-custom">
+                                            <option value="">Select Month</option>
+                                            <?php 
+                                            $months = array('January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December');
+                                            foreach ($months as $m): ?>
+                                                <option value="<?php echo $m; ?>" <?php echo (isset($student->transport_fees_month) && $student->transport_fees_month === $m) ? 'selected' : ''; ?>><?php echo $m; ?></option>
+                                            <?php endforeach; ?>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <hr style="border: none; border-top: 1px dashed #e2e8f0; margin: 18px 0 16px;">
+
+                                <div style="font-size: 13px; font-weight: 800; color: #0f172a; margin-bottom: 12px; display: flex; align-items: center; gap: 6px;">
+                                    <i class="fa-solid fa-hotel text-amber-500"></i> Hostel Accommodation
+                                </div>
+
+                                <div class="form-row grid-col-2">
+                                    <div class="field-group">
+                                        <label class="field-label">Hostel Name</label>
+                                        <select name="hostel_id" id="field_hostel_id" class="form-control-custom" onchange="filterHostelRooms(this.value)">
+                                            <option value="">Select Hostel</option>
+                                            <?php foreach ($hostels as $h): ?>
+                                                <option value="<?php echo $h->id; ?>" <?php echo ($student->hostel_id == $h->id) ? 'selected' : ''; ?>>
+                                                    <?php echo htmlspecialchars($h->hostel_name ?? $h->name ?? 'Hostel #' . $h->id); ?>
+                                                </option>
+                                            <?php endforeach; ?>
+                                        </select>
+                                    </div>
+
+                                    <div class="field-group">
+                                        <label class="field-label">Room Number</label>
+                                        <select name="hostel_room_id" id="field_hostel_room_id" class="form-control-custom">
+                                            <option value="">Select Room</option>
+                                            <?php foreach ($hostel_rooms as $hr): ?>
+                                                <option value="<?php echo $hr->id; ?>" data-hostel="<?php echo $hr->hostel_id ?? ''; ?>" <?php echo ($student->hostel_room_id == $hr->id) ? 'selected' : ''; ?>>
+                                                    <?php echo htmlspecialchars($hr->room_no ?? ('Room #' . $hr->id)); ?>
+                                                </option>
+                                            <?php endforeach; ?>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- CARD 5: PREVIOUS SCHOOL DETAILS -->
+                        <div class="form-section-card">
+                            <div class="form-section-header">
+                                <h3 class="form-section-title">
+                                    <div class="form-section-icon">
+                                        <i class="fa-solid fa-school"></i>
+                                    </div>
+                                    <span>Previous School Information</span>
+                                </h3>
+                                <span class="form-section-subtitle">Previous academic history & transfer notes</span>
+                            </div>
+
+                            <div class="form-section-body">
+                                <div class="form-row grid-col-2">
+                                    <div class="field-group">
+                                        <label class="field-label">Previous School Name</label>
+                                        <input type="text" name="prev_school_name" class="form-control-custom" value="<?php echo htmlspecialchars($student->prev_school_name ?? ''); ?>" placeholder="Name of previously attended school">
+                                    </div>
+
+                                    <div class="field-group">
+                                        <label class="field-label">Qualification / Last Passed Class</label>
+                                        <input type="text" name="prev_qualification" class="form-control-custom" value="<?php echo htmlspecialchars($student->prev_qualification ?? ''); ?>" placeholder="e.g. Class 5 Passed (GPA 5.00)">
+                                    </div>
+                                </div>
+
+                                <div class="form-row grid-col-1">
+                                    <div class="field-group">
+                                        <label class="field-label">Remarks / Special Notes</label>
+                                        <textarea name="prev_remarks" class="form-control-custom" placeholder="Any behavioral notes, medical conditions, or transfer certificates..."><?php echo htmlspecialchars($student->prev_remarks ?? ''); ?></textarea>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- CARD 6: STUDENT DOCUMENT ATTACHMENTS -->
+                        <div class="form-section-card">
+                            <div class="form-section-header">
+                                <h3 class="form-section-title">
+                                    <div class="form-section-icon">
+                                        <i class="fa-solid fa-file-arrow-up"></i>
+                                    </div>
+                                    <span>Student Document Attachments</span>
+                                </h3>
+                                <span class="form-section-subtitle">Digital certificates & previous transcripts (PDF, JPG, PNG - Max 5MB)</span>
+                            </div>
+
+                            <div class="form-section-body">
+                                <div class="form-row grid-col-3">
+                                    <div class="field-group">
+                                        <label class="field-label"><i class="fa-solid fa-file-lines text-amber-500 mr-1"></i> Birth Certificate Copy (জন্ম সনদ)</label>
+                                        <input type="file" name="birth_cert_doc" class="form-control-custom" accept=".pdf,image/*">
+                                        <?php if (!empty($student->birth_cert_doc)): ?>
+                                            <div style="font-size: 11.5px; margin-top: 4px;">
+                                                <a href="<?php echo base_url('uploads/admission_docs/' . $student->birth_cert_doc); ?>" target="_blank" style="color: #2563eb; font-weight: 700;">
+                                                    <i class="fa-solid fa-eye"></i> View Current File (<?php echo htmlspecialchars((string)($student->birth_cert_doc ?? '')); ?>)
+                                                </a>
+                                            </div>
+                                        <?php endif; ?>
+                                    </div>
+
+                                    <div class="field-group">
+                                        <label class="field-label"><i class="fa-solid fa-stamp text-blue-500 mr-1"></i> Transfer Certificate (TC / ছাড়পত্র)</label>
+                                        <input type="file" name="transfer_cert_doc" class="form-control-custom" accept=".pdf,image/*">
+                                        <?php if (!empty($student->transfer_cert_doc)): ?>
+                                            <div style="font-size: 11.5px; margin-top: 4px;">
+                                                <a href="<?php echo base_url('uploads/admission_docs/' . $student->transfer_cert_doc); ?>" target="_blank" style="color: #2563eb; font-weight: 700;">
+                                                    <i class="fa-solid fa-eye"></i> View Current File (<?php echo htmlspecialchars((string)($student->transfer_cert_doc ?? '')); ?>)
+                                                </a>
+                                            </div>
+                                        <?php endif; ?>
+                                    </div>
+
+                                    <div class="field-group">
+                                        <label class="field-label"><i class="fa-solid fa-award text-emerald-500 mr-1"></i> Previous Marksheet / Transcript</label>
+                                        <input type="file" name="prev_marksheet_doc" class="form-control-custom" accept=".pdf,image/*">
+                                        <?php if (!empty($student->prev_marksheet_doc)): ?>
+                                            <div style="font-size: 11.5px; margin-top: 4px;">
+                                                <a href="<?php echo base_url('uploads/admission_docs/' . $student->prev_marksheet_doc); ?>" target="_blank" style="color: #2563eb; font-weight: 700;">
+                                                    <i class="fa-solid fa-eye"></i> View Current File (<?php echo htmlspecialchars((string)($student->prev_marksheet_doc ?? '')); ?>)
+                                                </a>
+                                            </div>
+                                        <?php endif; ?>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <!-- Sticky Floating Save Bar -->
+                    <div class="floating-action-bar">
+                        <div style="display: flex; align-items: center; gap: 10px;">
+                            <a href="<?php echo site_url('institution/student_list'); ?>" class="btn-reset">
+                                <i class="fa-solid fa-arrow-left"></i> Cancel & Back
+                            </a>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 12px;">
+                            <button type="submit" class="btn-save">
+                                <i class="fa-solid fa-cloud-arrow-up"></i> Update Student Profile
+                            </button>
+                        </div>
+                    </div>
+
+                </form>
+
+            </div>
+        </main>
+        <?php $this->load->view('institution/includes/footer'); ?>
+    </div>
+
+    <!-- Campus File Manager Modal for Student & Guardian -->
+    <div id="fmModal" class="fm-modal-overlay">
+        <div class="fm-modal-dialog">
+            <div class="fm-modal-header">
+                <h4 id="fmModalTitle">
+                    <i class="fa-solid fa-folder-open" style="color: #f59e0b;"></i>
+                    Campus File Manager - Select Photo
+                </h4>
+                <button type="button" onclick="closeFmModal()" style="border: none; background: none; font-size: 20px; color: #94a3b8; cursor: pointer;">&times;</button>
+            </div>
+            <div class="fm-modal-body">
+                <div class="fm-modal-search-box">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <input type="text" id="fmSearchInput" onkeyup="filterFmImages()" placeholder="Search images by filename...">
+                </div>
+
+                <div id="fmGridContainer" class="fm-grid">
+                    <?php if (!empty($file_manager_images)): ?>
+                        <?php foreach ($file_manager_images as $img): ?>
+                            <div class="fm-grid-item" data-name="<?php echo strtolower(htmlspecialchars($img['name'])); ?>" data-rel="<?php echo htmlspecialchars($img['rel_path']); ?>" data-url="<?php echo htmlspecialchars($img['url']); ?>" onclick="selectFmImageToTarget(this)">
+                                <img src="<?php echo htmlspecialchars($img['url']); ?>" alt="<?php echo htmlspecialchars($img['name']); ?>">
+                                <div class="fm-item-name" title="<?php echo htmlspecialchars($img['name']); ?>"><?php echo htmlspecialchars($img['name']); ?></div>
+                            </div>
+                        <?php endforeach; ?>
+                    <?php else: ?>
+                        <div style="grid-column: 1 / -1; text-align: center; padding: 40px 20px; color: #94a3b8;">
+                            <i class="fa-regular fa-image" style="font-size: 36px; margin-bottom: 10px; display: block; color: #cbd5e1;"></i>
+                            <p style="font-size: 13px; font-weight: 700; color: #475569; margin: 0 0 4px;">No images found in File Manager</p>
+                            <span style="font-size: 12px; color: #94a3b8;">Upload photos first in <a href="<?php echo site_url('institution/file_manager'); ?>" target="_blank" style="color: #f59e0b; font-weight: 700;">Campus File Manager</a> or use "Upload from Computer".</span>
+                        </div>
+                    <?php endif; ?>
+                </div>
+            </div>
+            <div class="fm-modal-footer">
+                <button type="button" onclick="closeFmModal()" style="padding: 8px 18px; border: 1px solid #cbd5e1; background: #ffffff; border-radius: 8px; font-size: 13px; font-weight: 700; color: #475569; cursor: pointer;">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Store all sections in JavaScript memory
+        const allSections = <?php echo json_encode(array_map(function($s) {
+            return array('id' => $s->id, 'name' => $s->name, 'class_id' => $s->class_id ?? 0);
+        }, $sections)); ?>;
+
+        function filterSections(classId) {
+            const sectionSelect = document.getElementById('field_section_id');
+            const currentSelected = '<?php echo $student->section_id ?? ''; ?>';
+            sectionSelect.innerHTML = '';
+
+            if (!classId) {
+                const defaultOpt = document.createElement('option');
+                defaultOpt.value = '';
+                defaultOpt.text = 'Select Class First';
+                sectionSelect.appendChild(defaultOpt);
+                return;
+            }
+
+            const matching = allSections.filter(s => s.class_id == classId);
+            if (matching.length === 0) {
+                const noOpt = document.createElement('option');
+                noOpt.value = '';
+                noOpt.text = '-- No sections found for this class --';
+                sectionSelect.appendChild(noOpt);
+            } else {
+                const chooseOpt = document.createElement('option');
+                chooseOpt.value = '';
+                chooseOpt.text = 'Select Section';
+                sectionSelect.appendChild(chooseOpt);
+
+                matching.forEach(s => {
+                    const opt = document.createElement('option');
+                    opt.value = s.id;
+                    opt.text = s.name;
+                    if (s.id == currentSelected) {
+                        opt.selected = true;
+                    }
+                    sectionSelect.appendChild(opt);
+                });
+            }
+        }
+
+        // Store transport vehicles & routes in JavaScript memory
+        const allVehicles = <?php echo json_encode(array_map(function($v) {
+            return array('id' => $v->id, 'vehicle_no' => $v->vehicle_no, 'model' => $v->vehicle_model, 'route_id' => $v->route_id ?? 0);
+        }, $vehicles)); ?>;
+
+        const allRoutes = <?php echo json_encode(array_map(function($r) {
+            return array(
+                'id' => $r->id,
+                'title' => $r->route_title,
+                'start_point' => $r->start_point ?? '',
+                'end_point' => $r->end_point ?? ''
+            );
+        }, $routes)); ?>;
+
+        // Store hostel rooms in JavaScript memory
+        const allHostelRooms = <?php echo json_encode(array_map(function($hr) {
+            return array('id' => $hr->id, 'room_no' => $hr->room_no ?? ('Room #' . $hr->id), 'hostel_id' => $hr->hostel_id ?? 0);
+        }, $hostel_rooms)); ?>;
+
+        function filterTransport(routeId) {
+            const vSelect = document.getElementById('field_transport_vehicle');
+            const sSelect = document.getElementById('field_transport_stoppage');
+
+            vSelect.innerHTML = '';
+            sSelect.innerHTML = '';
+
+            if (!routeId) {
+                const optV = document.createElement('option');
+                optV.value = '';
+                optV.text = 'First Select The Route';
+                vSelect.appendChild(optV);
+
+                const optS = document.createElement('option');
+                optS.value = '';
+                optS.text = 'First Select The Route';
+                sSelect.appendChild(optS);
+                return;
+            }
+
+            const matchVehicles = allVehicles.filter(v => v.route_id == routeId);
+            const defV = document.createElement('option');
+            defV.value = '';
+            defV.text = 'Select Vehicle';
+            vSelect.appendChild(defV);
+
+            const vList = (matchVehicles.length > 0) ? matchVehicles : allVehicles;
+            vList.forEach(v => {
+                const opt = document.createElement('option');
+                opt.value = v.id;
+                opt.text = v.vehicle_no + (v.model ? ' (' + v.model + ')' : '');
+                if (v.id == '<?php echo $student->transport_vehicle_id ?? ''; ?>') {
+                    opt.selected = true;
+                }
+                vSelect.appendChild(opt);
+            });
+
+            const rInfo = allRoutes.find(r => r.id == routeId);
+            const defS = document.createElement('option');
+            defS.value = '';
+            defS.text = 'Select Pickup Point';
+            sSelect.appendChild(defS);
+
+            if (rInfo) {
+                if (rInfo.start_point) {
+                    const optStart = document.createElement('option');
+                    optStart.value = rInfo.start_point;
+                    optStart.text = rInfo.start_point + ' (Start Point)';
+                    if ('<?php echo addslashes($student->pickup_point ?? ''); ?>' === rInfo.start_point) {
+                        optStart.selected = true;
+                    }
+                    sSelect.appendChild(optStart);
+                }
+                if (rInfo.end_point && rInfo.end_point !== rInfo.start_point) {
+                    const optEnd = document.createElement('option');
+                    optEnd.value = rInfo.end_point;
+                    optEnd.text = rInfo.end_point + ' (Campus Stop)';
+                    if ('<?php echo addslashes($student->pickup_point ?? ''); ?>' === rInfo.end_point) {
+                        optEnd.selected = true;
+                    }
+                    sSelect.appendChild(optEnd);
+                }
+            }
+        }
+
+        function filterHostelRooms(hostelId) {
+            const hrSelect = document.getElementById('field_hostel_room_id');
+            hrSelect.innerHTML = '';
+
+            if (!hostelId) {
+                const opt = document.createElement('option');
+                opt.value = '';
+                opt.text = 'First Select The Hostel';
+                hrSelect.appendChild(opt);
+                return;
+            }
+
+            const matchRooms = allHostelRooms.filter(r => r.hostel_id == hostelId);
+            if (matchRooms.length === 0) {
+                const opt = document.createElement('option');
+                opt.value = '';
+                opt.text = '-- No rooms in this hostel --';
+                hrSelect.appendChild(opt);
+            } else {
+                const optDef = document.createElement('option');
+                optDef.value = '';
+                optDef.text = 'Select Room';
+                hrSelect.appendChild(optDef);
+
+                matchRooms.forEach(r => {
+                    const opt = document.createElement('option');
+                    opt.value = r.id;
+                    opt.text = r.room_no;
+                    if (r.id == '<?php echo $student->hostel_room_id ?? ''; ?>') {
+                        opt.selected = true;
+                    }
+                    hrSelect.appendChild(opt);
+                });
+            }
+        }
+
+        function previewPhoto(input, previewId, placeholderId) {
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const img = document.getElementById(previewId);
+                    img.src = e.target.result;
+                    img.style.display = 'block';
+                    document.getElementById(placeholderId).style.display = 'none';
+
+                    if (previewId === 'guardian_photo_preview') {
+                        document.getElementById('guardian_photo_action_label').innerText = 'CHANGE';
+                        document.getElementById('guardian_photo_fm_val').value = '';
+                    } else {
+                        document.getElementById('student_photo_action_label').innerText = 'CHANGE';
+                        document.getElementById('student_photo_fm_val').value = '';
+                    }
+                };
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        // --- Cascading Location Dropdowns (Edit Student) ---
+        function onEditStudentCountryChange(countryId) {
+            const countrySelect = document.getElementById('edit_country_id');
+            const stateSelect   = document.getElementById('edit_state_id');
+            const citySelect    = document.getElementById('edit_city_id');
+            const countryNameInput = document.getElementById('edit_country_name');
+            const stateNameInput   = document.getElementById('edit_state_name');
+            const cityNameInput    = document.getElementById('edit_city_name');
+
+            if (countrySelect.selectedIndex > 0) {
+                countryNameInput.value = countrySelect.options[countrySelect.selectedIndex].text.trim();
+            } else {
+                countryNameInput.value = '';
+            }
+
+            stateSelect.innerHTML = '<option value="">Loading states...</option>';
+            citySelect.innerHTML  = '<option value="">-- First Select State / Division --</option>';
+            stateNameInput.value  = '';
+            cityNameInput.value   = '';
+
+            if (!countryId) {
+                stateSelect.innerHTML = '<option value="">-- Select State / Division --</option>';
+                return;
+            }
+
+            fetch('<?php echo site_url("institution/get_states_by_country/"); ?>' + countryId)
+                .then(res => res.json())
+                .then(data => {
+                    stateSelect.innerHTML = '<option value="">-- Select State / Division --</option>';
+                    if (data && data.length > 0) {
+                        data.forEach(s => {
+                            const opt = document.createElement('option');
+                            opt.value = s.id;
+                            opt.textContent = s.name;
+                            stateSelect.appendChild(opt);
+                        });
+                        citySelect.innerHTML = '<option value="">-- First Select State / Division --</option>';
+                    } else {
+                        stateSelect.innerHTML = '<option value="">No states found</option>';
+                        fetch('<?php echo site_url("institution/get_cities_by_country/"); ?>' + countryId)
+                            .then(r => r.json())
+                            .then(cities => {
+                                citySelect.innerHTML = '<option value="">-- Select City / District --</option>';
+                                if (cities && cities.length > 0) {
+                                    cities.forEach(c => {
+                                        const opt = document.createElement('option');
+                                        opt.value = c.id;
+                                        opt.textContent = c.name;
+                                        citySelect.appendChild(opt);
+                                    });
+                                }
+                            });
+                    }
+                })
+                .catch(err => {
+                    console.error('Error fetching states:', err);
+                    stateSelect.innerHTML = '<option value="">-- Select State / Division --</option>';
+                });
+        }
+
+        function onEditStudentStateChange(stateId) {
+            const stateSelect    = document.getElementById('edit_state_id');
+            const citySelect     = document.getElementById('edit_city_id');
+            const stateNameInput = document.getElementById('edit_state_name');
+            const cityNameInput  = document.getElementById('edit_city_name');
+
+            if (stateSelect.selectedIndex > 0) {
+                stateNameInput.value = stateSelect.options[stateSelect.selectedIndex].text.trim();
+            } else {
+                stateNameInput.value = '';
+            }
+
+            citySelect.innerHTML = '<option value="">Loading cities / districts...</option>';
+            cityNameInput.value  = '';
+
+            if (!stateId) {
+                citySelect.innerHTML = '<option value="">-- First Select State / Division --</option>';
+                return;
+            }
+
+            fetch('<?php echo site_url("institution/get_cities_by_state/"); ?>' + stateId)
+                .then(res => res.json())
+                .then(data => {
+                    citySelect.innerHTML = '<option value="">-- Select City / District --</option>';
+                    if (data && data.length > 0) {
+                        data.forEach(c => {
+                            const opt = document.createElement('option');
+                            opt.value = c.id;
+                            opt.textContent = c.name;
+                            citySelect.appendChild(opt);
+                        });
+                    } else {
+                        citySelect.innerHTML = '<option value="">No specific cities found</option>';
+                    }
+                })
+                .catch(err => {
+                    console.error('Error fetching cities:', err);
+                    citySelect.innerHTML = '<option value="">-- Select City / District --</option>';
+                });
+        }
+
+        function onEditStudentCityChange(cityId) {
+            const citySelect    = document.getElementById('edit_city_id');
+            const cityNameInput = document.getElementById('edit_city_name');
+            if (citySelect.selectedIndex > 0) {
+                cityNameInput.value = citySelect.options[citySelect.selectedIndex].text.trim();
+            } else {
+                cityNameInput.value = '';
+            }
+        }
+
+        // --- Photo Source Switcher & File Manager Integration ---
+        let currentStudentPhotoSource = 'local';
+        let currentGuardianPhotoSource = 'local';
+        let activeFmTarget = 'student';
+
+        function switchStudentPhotoSource(mode) {
+            currentStudentPhotoSource = mode;
+            const btnLocal = document.getElementById('btn_stu_opt_local');
+            const btnFm    = document.getElementById('btn_stu_opt_fm');
+            const actionLabel = document.getElementById('student_photo_action_label');
+            const title = document.getElementById('student_photo_title');
+            const desc = document.getElementById('student_photo_desc');
+
+            if (mode === 'local') {
+                if (btnLocal) btnLocal.classList.add('active');
+                if (btnFm) btnFm.classList.remove('active');
+                if (actionLabel) actionLabel.innerText = 'UPLOAD';
+                if (title) title.innerText = 'Student Profile Picture (Computer/Device)';
+                if (desc) desc.innerText = 'Click avatar circle to browse local image (JPG, PNG, WebP - Max 3MB)';
+                const fmVal = document.getElementById('student_photo_fm_val');
+                if (fmVal) fmVal.value = '';
+            } else {
+                if (btnFm) btnFm.classList.add('active');
+                if (btnLocal) btnLocal.classList.remove('active');
+                if (actionLabel) actionLabel.innerText = 'SELECT';
+                if (title) title.innerText = 'Student Profile Picture (File Manager)';
+                if (desc) desc.innerText = 'Click avatar circle to choose image from Campus File Manager';
+                openFmModal('student');
+            }
+        }
+
+        function triggerStudentPhotoUpload() {
+            if (currentStudentPhotoSource === 'local') {
+                document.getElementById('student_photo_input').click();
+            } else {
+                openFmModal('student');
+            }
+        }
+
+        function switchGuardianPhotoSource(mode) {
+            currentGuardianPhotoSource = mode;
+            const btnLocal = document.getElementById('btn_gopt_local');
+            const btnFm    = document.getElementById('btn_gopt_fm');
+            const actionLabel = document.getElementById('guardian_photo_action_label');
+            const title = document.getElementById('guardian_photo_title');
+            const desc = document.getElementById('guardian_photo_desc');
+
+            if (mode === 'local') {
+                btnLocal.classList.add('active');
+                btnFm.classList.remove('active');
+                actionLabel.innerText = 'UPLOAD';
+                title.innerText = 'Guardian Picture (Computer/Device)';
+                desc.innerText = 'Click circle to browse local photograph (JPG, PNG - Max 3MB)';
+                document.getElementById('guardian_photo_fm_val').value = '';
+            } else {
+                btnFm.classList.add('active');
+                btnLocal.classList.remove('active');
+                actionLabel.innerText = 'SELECT';
+                title.innerText = 'Guardian Picture (File Manager)';
+                desc.innerText = 'Click circle to choose photograph from Campus File Manager';
+                openFmModal('guardian');
+            }
+        }
+
+        function triggerGuardianPhotoUpload() {
+            if (currentGuardianPhotoSource === 'local') {
+                document.getElementById('guardian_photo_input').click();
+            } else {
+                openFmModal('guardian');
+            }
+        }
+
+        function openFmModal(target) {
+            activeFmTarget = target || 'student';
+            const modalTitle = document.getElementById('fmModalTitle');
+            if (modalTitle) {
+                modalTitle.innerHTML = '<i class="fa-solid fa-folder-open" style="color: #f59e0b;"></i> Select ' + (activeFmTarget === 'student' ? 'Student' : 'Guardian') + ' Photo';
+            }
+            document.getElementById('fmModal').style.display = 'flex';
+        }
+
+        function closeFmModal() {
+            document.getElementById('fmModal').style.display = 'none';
+        }
+
+        function filterFmImages() {
+            const query = document.getElementById('fmSearchInput').value.toLowerCase();
+            const items = document.querySelectorAll('#fmGridContainer .fm-grid-item');
+            items.forEach(it => {
+                const name = it.getAttribute('data-name') || '';
+                it.style.display = (!query || name.includes(query)) ? '' : 'none';
+            });
+        }
+
+        function selectFmImageToTarget(element) {
+            const relPath = element.getAttribute('data-rel');
+            const imgUrl  = element.getAttribute('data-url');
+            const imgName = element.getAttribute('data-name');
+
+            if (activeFmTarget === 'student') {
+                document.getElementById('student_photo_fm_val').value = relPath;
+                document.getElementById('student_photo_input').value = '';
+                const previewImg = document.getElementById('student_photo_preview');
+                previewImg.src = imgUrl;
+                previewImg.style.display = 'block';
+                const placeholder = document.getElementById('student_placeholder');
+                if (placeholder) placeholder.style.display = 'none';
+
+                const sLabel = document.getElementById('student_photo_action_label');
+                if (sLabel) sLabel.innerText = 'CHANGE';
+                const sDesc = document.getElementById('student_photo_desc');
+                if (sDesc) sDesc.innerText = 'Selected from File Manager: ' + (imgName || '');
+            } else {
+                document.getElementById('guardian_photo_fm_val').value = relPath;
+                document.getElementById('guardian_photo_input').value = '';
+                const previewImg = document.getElementById('guardian_photo_preview');
+                previewImg.src = imgUrl;
+                previewImg.style.display = 'block';
+                const placeholder = document.getElementById('guardian_placeholder');
+                if (placeholder) placeholder.style.display = 'none';
+
+                document.getElementById('guardian_photo_action_label').innerText = 'CHANGE';
+                document.getElementById('guardian_photo_desc').innerText = 'Selected from File Manager: ' + imgName;
+            }
+
+            closeFmModal();
+        }
+    </script>
+</body>
+</html>
