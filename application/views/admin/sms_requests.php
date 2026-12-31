@@ -426,6 +426,75 @@
                 </div>
             </div>
 
+            <!-- SMS Broadcast Requests (from sms_requests table) -->
+            <div id="sectionBroadcastRequests" class="table-card">
+                <div class="table-toolbar">
+                    <div style="font-weight: 800; font-size: 15px; color: #0f172a; display: flex; align-items: center; gap: 8px;">
+                        <i class="fa-solid fa-comment-sms" style="color: #d97706;"></i> SMS Broadcast Requests
+                        <?php if (!empty($metrics['pending_requests'])): ?>
+                            <span class="badge-pending"><?php echo intval($metrics['pending_requests']); ?> Pending</span>
+                        <?php endif; ?>
+                    </div>
+                </div>
+                <div style="width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch;">
+                    <table style="min-width: 780px;">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Phone Number</th>
+                                <th>Message</th>
+                                <th>Gateway</th>
+                                <th>Status</th>
+                                <th style="text-align: center;">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php if (empty($requests)): ?>
+                                <tr>
+                                    <td colspan="6" style="text-align: center; padding: 36px; color: #94a3b8;">
+                                        No SMS broadcast requests found.
+                                    </td>
+                                </tr>
+                            <?php else: ?>
+                                <?php foreach ($requests as $r): ?>
+                                    <?php $req_status = strtolower((string)($r->status ?? 'pending')); ?>
+                                    <tr>
+                                        <td style="font-weight: 700; color: #334155;">#<?php echo intval($r->id); ?></td>
+                                        <td style="font-family: monospace; font-weight: 700; color: #0f172a; white-space: nowrap;"><?php echo htmlspecialchars((string)($r->phone_number ?? '')); ?></td>
+                                        <td style="max-width: 340px; color: #334155; font-size: 13px;"><?php echo htmlspecialchars((string)($r->message ?? '')); ?></td>
+                                        <td style="color: #64748b; font-size: 12.5px;"><?php echo htmlspecialchars((string)($r->gateway_name ?? 'SMS Nur-Lab Official')); ?></td>
+                                        <td>
+                                            <?php if ($req_status === 'pending'): ?>
+                                                <span class="badge-pending">Pending</span>
+                                            <?php elseif ($req_status === 'approved' || $req_status === 'sent'): ?>
+                                                <span class="badge-paid"><?php echo ucfirst($req_status); ?></span>
+                                            <?php else: ?>
+                                                <span style="background: #fee2e2; color: #991b1b; padding: 4px 10px; border-radius: 20px; font-size: 11.5px; font-weight: 700;"><?php echo ucfirst($req_status); ?></span>
+                                            <?php endif; ?>
+                                        </td>
+                                        <td style="text-align: center; white-space: nowrap;">
+                                            <?php if ($req_status === 'pending'): ?>
+                                                <form method="POST" action="<?php echo site_url('admin/sms_requests'); ?>" style="display: inline;">
+                                                    <input type="hidden" name="id" value="<?php echo intval($r->id); ?>">
+                                                    <button type="submit" name="action" value="approve" class="btn-act" style="background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0;">Approve</button>
+                                                    <button type="submit" name="action" value="reject" class="btn-act" style="background: #fef2f2; color: #991b1b; border: 1px solid #fecaca;">Reject</button>
+                                                </form>
+                                            <?php endif; ?>
+                                            <?php if ($req_status === 'pending' || $req_status === 'approved'): ?>
+                                                <form method="POST" action="<?php echo site_url('admin/sms_requests'); ?>" style="display: inline;">
+                                                    <input type="hidden" name="id" value="<?php echo intval($r->id); ?>">
+                                                    <button type="submit" name="action" value="send_now" class="btn-act" style="background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe;">Send Now</button>
+                                                </form>
+                                            <?php endif; ?>
+                                        </td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            <?php endif; ?>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
 
         </main>
         <footer class="admin-footer">&copy; <?php echo date('Y'); ?> Edu Nur-Lab. All rights reserved.</footer>

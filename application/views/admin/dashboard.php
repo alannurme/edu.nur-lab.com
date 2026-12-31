@@ -317,6 +317,11 @@
                                 <i class="fa-solid fa-comment-sms"></i> SMS Requests (<?php echo $pending_sms_requests; ?>)
                             </a>
                         <?php endif; ?>
+                        <?php if(!empty($pending_offline_payments)): ?>
+                            <a href="<?php echo site_url('admin/transactions'); ?>" style="background: #ffffff; border: 1px solid #8b5cf6; color: #6d28d9; padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;">
+                                <i class="fa-solid fa-building-columns"></i> Offline Payments (<?php echo $pending_offline_payments; ?>)
+                            </a>
+                        <?php endif; ?>
                         <?php if(!empty($pending_domain_requests)): ?>
                             <a href="<?php echo site_url('admin/domain_requests'); ?>" style="background: #ffffff; border: 1px solid #3b82f6; color: #1d4ed8; padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;">
                                 <i class="fa-solid fa-globe"></i> Domain Approvals (<?php echo $pending_domain_requests; ?>)

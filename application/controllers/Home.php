@@ -31,6 +31,37 @@ class Home extends CI_Controller {
         }
 
         $data['title'] = "Edu Nur-Lab - Advanced Education Management Platform";
+        $data['hero'] = $this->db->table_exists('cms_hero')
+            ? $this->db->get_where('cms_hero', array('id' => 1))->row()
+            : null;
+        $data['features'] = $this->db->table_exists('cms_features')
+            ? $this->db->where('status', 'active')->order_by('id', 'ASC')->get('cms_features')->result()
+            : array();
+        $data['testimonials'] = $this->db->table_exists('cms_testimonials')
+            ? $this->db->where('status', 'active')->order_by('id', 'DESC')->get('cms_testimonials')->result()
+            : array();
+        $data['faqs'] = $this->db->table_exists('cms_faqs')
+            ? $this->db->where('status', 'active')->order_by('id', 'ASC')->get('cms_faqs')->result()
+            : array();
+        $data['plans'] = $this->db->table_exists('plans')
+            ? $this->db->where('status', 'active')->order_by('price', 'ASC')->get('plans')->result()
+            : array();
+
+        $data['stats'] = array(
+            'institutions' => $this->db->table_exists('institutions') ? $this->db->where('status', 'active')->count_all_results('institutions') : 0,
+            'students'     => $this->db->table_exists('admissions') ? $this->db->count_all_results('admissions') : 0,
+            'employees'    => $this->db->table_exists('employees') ? $this->db->count_all_results('employees') : 0,
+        );
+
+        $data['active_institutions'] = $this->db->table_exists('institutions')
+            ? $this->db->select('school_name, branch_name, alias_url, custom_domain, logo, address')
+                ->where('status', 'active')
+                ->order_by('id', 'DESC')
+                ->limit(6)
+                ->get('institutions')
+                ->result()
+            : array();
+
         $this->load->view('frontend/home', $data);
     }
 
