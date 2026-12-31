@@ -71,6 +71,7 @@
                             <input type="hidden" name="config_id" value="<?php echo intval($edit_config->id ?? 0); ?>">
                             <div class="form-grid">
                                 <div class="form-group"><label>Profile Name *</label><input type="text" name="config_title" required value="<?php echo htmlspecialchars($edit_config->config_title ?? ''); ?>" placeholder="General SEO Profile"></div>
+                                <div class="form-group"><label>Target Page Slug</label><input type="text" name="page_slug" value="<?php echo htmlspecialchars($edit_config->page_slug ?? 'home'); ?>" placeholder="home / login / student / parent"></div>
                                 <div class="form-group"><label>Meta Title</label><input type="text" id="meta_title" name="meta_title" oninput="calcSeoScore()" value="<?php echo htmlspecialchars($edit_config->meta_title ?? ''); ?>" placeholder="Edu Nur-Lab - Smart Education ERP"></div>
                                 <div class="form-group"><label>Meta Keywords</label><input type="text" id="meta_keywords" name="meta_keywords" oninput="calcSeoScore()" value="<?php echo htmlspecialchars($edit_config->meta_keywords ?? ''); ?>" placeholder="school erp, education management"></div>
                                 <div class="form-group"><label>Canonical URL</label><input type="text" id="meta_canonical_url" name="meta_canonical_url" oninput="calcSeoScore()" value="<?php echo htmlspecialchars($edit_config->meta_canonical_url ?? ''); ?>" placeholder="https://edu.nur-lab.com/"></div>
@@ -84,9 +85,9 @@
                                     </select>
                                 </div>
                                 <div class="form-group"><label>Meta Author</label><input type="text" name="meta_author" value="<?php echo htmlspecialchars($edit_config->meta_author ?? 'Edu Nur-Lab'); ?>"></div>
-                                <div class="form-group"><label>OG Image URL</label><input type="text" name="og_image" value="<?php echo htmlspecialchars($edit_config->og_image ?? ''); ?>" placeholder="https://edu.nur-lab.com/uploads/hero_banner.jpg"></div>
-                                <div class="form-group"><label>OG Title</label><input type="text" name="og_title" value="<?php echo htmlspecialchars($edit_config->og_title ?? ''); ?>"></div>
-                                <div class="form-group"><label>OG Description</label><input type="text" name="og_description" value="<?php echo htmlspecialchars($edit_config->og_description ?? ''); ?>"></div>
+                                <div class="form-group"><label>OG Image URL</label><input type="text" id="og_image" name="og_image" oninput="calcSeoScore()" value="<?php echo htmlspecialchars($edit_config->og_image ?? ''); ?>" placeholder="https://edu.nur-lab.com/uploads/hero_banner.jpg"></div>
+                                <div class="form-group"><label>OG Title</label><input type="text" id="og_title" name="og_title" oninput="calcSeoScore()" value="<?php echo htmlspecialchars($edit_config->og_title ?? ''); ?>"></div>
+                                <div class="form-group"><label>OG Description</label><input type="text" id="og_description" name="og_description" oninput="calcSeoScore()" value="<?php echo htmlspecialchars($edit_config->og_description ?? ''); ?>"></div>
                             </div>
                             <div class="form-group"><label>Meta Description</label><textarea id="meta_description" name="meta_description" rows="2" oninput="calcSeoScore()" placeholder="Write 140–160 characters..."><?php echo htmlspecialchars($edit_config->meta_description ?? ''); ?></textarea></div>
                             <div class="form-group">
@@ -136,7 +137,7 @@
                         <div class="card-title"><span><i class="fa-solid fa-shuffle" style="color:#d97706;"></i> 301/302 Redirect Manager</span></div>
                         <form method="POST" action="<?php echo site_url('admin/seo_settings'); ?>" style="margin-bottom:16px;">
                             <div style="display:grid; grid-template-columns:1fr 1fr 90px auto; gap:10px; align-items:end;">
-                                <div class="form-group" style="margin:0;"><label>Source URL</label><input type="text" name="source_url" required placeholder="/old-page"></div>
+                                <div class="form-group" style="margin:0;"><label>Source URL</label><input type="text" id="redirSourceInput" name="source_url" required placeholder="/old-page"></div>
                                 <div class="form-group" style="margin:0;"><label>Target URL</label><input type="text" name="target_url" required placeholder="/new-page"></div>
                                 <div class="form-group" style="margin:0;"><label>Type</label><select name="redirect_type"><option value="301">301</option><option value="302">302</option></select></div>
                                 <button type="submit" name="save_redirect" value="1" class="btn-primary">Add</button>
@@ -156,6 +157,29 @@
                                         <td style="white-space:nowrap;">
                                             <a href="<?php echo site_url('admin/seo_settings?toggle_redir=' . intval($redir->id)); ?>" class="btn-sm" style="background:#fef3c7; color:#b45309;">Toggle</a>
                                             <a href="<?php echo site_url('admin/seo_settings?delete_redir=' . intval($redir->id)); ?>" onclick="return confirm('Delete redirect rule?');" class="btn-sm" style="background:#fef2f2; color:#991b1b;">Delete</a>
+                                        </td>
+                                    </tr>
+                                <?php endforeach; endif; ?>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- 404 Broken Link Monitor -->
+                    <div class="card-panel">
+                        <div class="card-title"><span><i class="fa-solid fa-link-slash" style="color:#dc2626;"></i> 404 Broken Link Monitor</span></div>
+                        <table>
+                            <thead><tr><th>Missing Path</th><th style="text-align:right;">Hits</th><th>Last Seen</th><th>Action</th></tr></thead>
+                            <tbody>
+                                <?php if (empty($logs_404)): ?>
+                                    <tr><td colspan="4" style="text-align:center; padding:20px; color:#94a3b8;">No 404 broken links recorded.</td></tr>
+                                <?php else: foreach ($logs_404 as $b): ?>
+                                    <tr>
+                                        <td style="font-family:monospace; font-size:12px; color:#991b1b;"><?php echo htmlspecialchars($b->path); ?></td>
+                                        <td style="text-align:right; font-weight:700;"><?php echo intval($b->hits); ?></td>
+                                        <td style="font-size:11.5px; color:#64748b; white-space:nowrap;"><?php echo date('d M, H:i', strtotime($b->last_seen)); ?></td>
+                                        <td style="white-space:nowrap;">
+                                            <button type="button" class="btn-sm" style="background:#eff6ff; color:#1d4ed8;" onclick="document.getElementById('redirSourceInput').value='<?php echo htmlspecialchars($b->path, ENT_QUOTES); ?>'; document.getElementById('redirSourceInput').focus();">Redirect</button>
+                                            <a href="<?php echo site_url('admin/seo_settings?clear_404=' . intval($b->id)); ?>" class="btn-sm" style="background:#f1f5f9; color:#334155;">Clear</a>
                                         </td>
                                     </tr>
                                 <?php endforeach; endif; ?>
@@ -183,6 +207,21 @@
                             <div id="serpUrl" style="font-size:12px; color:#15803d; margin-bottom:3px; word-break:break-all;"><?php echo htmlspecialchars(base_url()); ?></div>
                             <div id="serpTitle" style="font-size:17px; color:#1d4ed8; font-weight:600; line-height:1.3; margin-bottom:4px;">Edu Nur-Lab - Smart Education ERP</div>
                             <div id="serpDesc" style="font-size:13px; color:#475569; line-height:1.5;">All-in-one school and institution management solution.</div>
+                        </div>
+                    </div>
+
+                    <!-- Live Social Share Card Preview (OG / WhatsApp / Facebook) -->
+                    <div class="card-panel">
+                        <div class="card-title"><span><i class="fa-solid fa-share-nodes" style="color:#0891b2;"></i> Social Share Card Preview</span></div>
+                        <div style="border:1px solid #e2e8f0; border-radius:12px; overflow:hidden; background:#f8fafc;">
+                            <div style="height:120px; background:linear-gradient(135deg,#0b1120,#0f766e); display:flex; align-items:center; justify-content:center; overflow:hidden;">
+                                <img id="ogPreviewImg" src="<?php echo htmlspecialchars($edit_config->og_image ?? base_url('uploads/hero_banner.jpg')); ?>" alt="OG Preview" style="width:100%; height:100%; object-fit:cover;">
+                            </div>
+                            <div style="padding:12px 14px;">
+                                <div style="font-size:11px; color:#64748b; text-transform:uppercase; font-weight:700;"><?php echo htmlspecialchars($_SERVER['HTTP_HOST'] ?? 'edu.nur-lab.com'); ?></div>
+                                <div id="ogPreviewTitle" style="font-size:14.5px; font-weight:800; color:#0f172a; margin-top:2px;">Edu Nur-Lab - Smart Education ERP</div>
+                                <div id="ogPreviewDesc" style="font-size:12.5px; color:#475569; margin-top:2px;">All-in-one school and institution management solution.</div>
+                            </div>
                         </div>
                     </div>
 
@@ -263,6 +302,12 @@
             document.getElementById('serpTitle').textContent = t || 'Edu Nur-Lab - Smart Education ERP';
             document.getElementById('serpDesc').textContent = d || 'All-in-one school and institution management solution.';
             document.getElementById('serpUrl').textContent = c || '<?php echo rtrim(base_url(), '/'); ?>/';
+            const ot = (document.getElementById('og_title')?.value || '').trim() || t || 'Edu Nur-Lab - Smart Education ERP';
+            const od = (document.getElementById('og_description')?.value || '').trim() || d || 'All-in-one school and institution management solution.';
+            const oi = (document.getElementById('og_image')?.value || '').trim();
+            document.getElementById('ogPreviewTitle').textContent = ot;
+            document.getElementById('ogPreviewDesc').textContent = od;
+            if (oi && oi.startsWith('http')) { document.getElementById('ogPreviewImg').src = oi; }
         }
         calcSeoScore();
     </script>

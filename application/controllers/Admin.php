@@ -3567,10 +3567,24 @@ class Admin extends CI_Controller {
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 
-        // Self-heal robots directive column
+        // Self-heal robots directive & page_slug columns
         if (!$this->db->query("SHOW COLUMNS FROM `seo_configs` LIKE 'robots_meta'")->row()) {
             $this->db->query("ALTER TABLE `seo_configs` ADD COLUMN `robots_meta` VARCHAR(60) DEFAULT 'index, follow'");
         }
+        if (!$this->db->query("SHOW COLUMNS FROM `seo_configs` LIKE 'page_slug'")->row()) {
+            $this->db->query("ALTER TABLE `seo_configs` ADD COLUMN `page_slug` VARCHAR(120) DEFAULT 'home'");
+        }
+
+        // Ensure 404 broken link log table
+        $this->db->query("CREATE TABLE IF NOT EXISTS seo_404_logs (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            path VARCHAR(500) NOT NULL,
+            referrer VARCHAR(500) NULL,
+            ip_address VARCHAR(45) NULL,
+            hits INT UNSIGNED NOT NULL DEFAULT 1,
+            last_seen DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE KEY uniq_404_path (path(191))
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 
         $data = array();
         $data['user'] = array('name' => $user->name, 'email' => $user->email, 'role' => $user->role);
@@ -3595,6 +3609,9 @@ class Admin extends CI_Controller {
         } elseif ($this->input->get('delete_redir')) {
             $this->db->where('id', intval($this->input->get('delete_redir')))->delete('url_redirects');
             $data['success'] = 'Redirect rule deleted.';
+        } elseif ($this->input->get('clear_404')) {
+            $this->db->where('id', intval($this->input->get('clear_404')))->delete('seo_404_logs');
+            $data['success'] = '404 log entry cleared.';
         }
 
         if ($this->input->post('save_redirect')) {
@@ -3657,6 +3674,7 @@ class Admin extends CI_Controller {
                 'og_description'     => trim((string)$this->input->post('og_description')),
                 'og_image'           => trim((string)$this->input->post('og_image')),
                 'robots_meta'        => trim((string)$this->input->post('robots_meta')) ?: 'index, follow',
+                'page_slug'          => trim((string)$this->input->post('page_slug')) ?: 'home',
                 'schema_markup'      => trim((string)$this->input->post('schema_markup')),
                 'is_active'          => $this->input->post('is_active') ? 1 : 0
             );
@@ -3682,6 +3700,7 @@ class Admin extends CI_Controller {
             : "User-agent: *\nAllow: /\nDisallow: /admin/\nSitemap: " . rtrim(base_url(), '/') . "/sitemap.xml\n";
         $data['sitemap_exists'] = is_file(FCPATH . 'sitemap.xml');
         $data['sitemap_updated'] = $data['sitemap_exists'] ? date('d M Y, h:i A', filemtime(FCPATH . 'sitemap.xml')) : 'Never';
+        $data['logs_404'] = $this->db->order_by('hits', 'DESC')->limit(20)->get('seo_404_logs')->result();
         $this->load->view('admin/seo_settings', $data);
     }
 

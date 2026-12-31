@@ -7,8 +7,80 @@ class Home extends CI_Controller {
     public function __construct() {
         parent::__construct();
         $this->load->model('Institution_model');
+        $this->_enforce_seo_redirects();
         $this->load->library('visitor_tracker');
         $this->visitor_tracker->handle_request();
+    }
+
+    private function _enforce_seo_redirects() {
+        try {
+            if (!$this->db->table_exists('url_redirects')) {
+                return;
+            }
+            $uri = isset($_SERVER['REQUEST_URI']) ? (string)$_SERVER['REQUEST_URI'] : '/';
+            $path = '/' . ltrim((string)(parse_url($uri, PHP_URL_PATH) ?: '/'), '/');
+            $trimmed = rtrim($path, '/');
+            if ($trimmed === '') {
+                return;
+            }
+            $rule = $this->db->where('is_active', 1)
+                ->group_start()
+                    ->where('source_url', $path)
+                    ->or_where('source_url', $trimmed)
+                    ->or_where('source_url', ltrim($trimmed, '/'))
+                ->group_end()
+                ->order_by('id', 'DESC')
+                ->limit(1)
+                ->get('url_redirects')
+                ->row();
+            if ($rule && !empty($rule->target_url)) {
+                $target = trim((string)$rule->target_url);
+                if (!preg_match('#^https?://#i', $target)) {
+                    $target = site_url(ltrim($target, '/'));
+                }
+                $code = intval($rule->redirect_type) === 302 ? 302 : 301;
+                redirect($target, 'location', $code);
+                exit;
+            }
+        } catch (Throwable $e) {
+            // Never interrupt normal page rendering
+        }
+    }
+
+    private function _log_404_hit($path) {
+        try {
+            if (!$this->db->table_exists('seo_404_logs')) {
+                $this->db->query("CREATE TABLE IF NOT EXISTS seo_404_logs (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    path VARCHAR(500) NOT NULL,
+                    referrer VARCHAR(500) NULL,
+                    ip_address VARCHAR(45) NULL,
+                    hits INT UNSIGNED NOT NULL DEFAULT 1,
+                    last_seen DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    UNIQUE KEY uniq_404_path (path(191))
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+            }
+            $clean_path = substr('/' . ltrim((string)$path, '/'), 0, 500);
+            $ref = isset($_SERVER['HTTP_REFERER']) ? substr((string)$_SERVER['HTTP_REFERER'], 0, 500) : null;
+            $ip = isset($_SERVER['REMOTE_ADDR']) ? (string)$_SERVER['REMOTE_ADDR'] : null;
+            $existing = $this->db->get_where('seo_404_logs', array('path' => $clean_path))->row();
+            if ($existing) {
+                $this->db->set('hits', 'hits + 1', false)
+                    ->set('last_seen', date('Y-m-d H:i:s'))
+                    ->set('referrer', $ref)
+                    ->set('ip_address', $ip)
+                    ->where('id', $existing->id)
+                    ->update('seo_404_logs');
+            } else {
+                $this->db->insert('seo_404_logs', array(
+                    'path'       => $clean_path,
+                    'referrer'   => $ref,
+                    'ip_address' => $ip,
+                    'hits'       => 1,
+                    'last_seen'  => date('Y-m-d H:i:s')
+                ));
+            }
+        } catch (Throwable $e) {}
     }
 
     private function _is_institution_accessible($inst) {
@@ -108,7 +180,11 @@ class Home extends CI_Controller {
             }
         }
 
-        // 3. Fallback to 404
+        // 3. Log 404 for SEO Broken Link Monitor, then fallback to 404
+        $req_path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+        if (!preg_match('#\.(css|js|png|jpe?g|gif|webp|svg|ico|woff2?|ttf|map)$#i', $req_path)) {
+            $this->_log_404_hit($req_path);
+        }
         show_404();
     }
 
@@ -141,8 +217,75 @@ class Home extends CI_Controller {
         $data['news_list']         = $this->db->where('institution_id', $inst_id)->where('status', 'active')->order_by('id', 'DESC')->get('inst_frontend_news')->result();
         $data['classes']           = $this->db->where('institution_id', $inst_id)->order_by('numeric_name', 'ASC')->get('academic_classes')->result();
         $data['frontend_settings'] = $this->db->get_where('inst_frontend_settings', array('institution_id' => $inst_id))->row();
+        $integrations = array();
+        if ($this->db->table_exists('site_integrations')) {
+            foreach ($this->db->get('site_integrations')->result() as $row) {
+                $integrations[$row->setting_key] = $row->setting_value;
+            }
+        }
+        $data['integrations'] = $integrations;
 
         $this->load->view('frontend/institution_home', $data);
+    }
+
+    public function sitemap() {
+        $base = rtrim(base_url(), '/');
+        $today = date('Y-m-d');
+        $urls = array(
+            array('loc' => $base . '/',        'priority' => '1.0', 'changefreq' => 'daily'),
+            array('loc' => $base . '/login',   'priority' => '0.7', 'changefreq' => 'weekly'),
+            array('loc' => $base . '/student', 'priority' => '0.7', 'changefreq' => 'weekly'),
+            array('loc' => $base . '/parent',  'priority' => '0.7', 'changefreq' => 'weekly'),
+        );
+
+        if ($this->db->table_exists('institutions')) {
+            $insts = $this->db->select('alias_url, custom_domain, status, end_date')
+                ->where('status', 'active')
+                ->get('institutions')
+                ->result();
+            foreach ($insts as $ins) {
+                if (!$this->_is_institution_accessible($ins)) {
+                    continue;
+                }
+                if (!empty($ins->alias_url)) {
+                    $urls[] = array(
+                        'loc'        => $base . '/' . ltrim($ins->alias_url, '/'),
+                        'priority'   => '0.9',
+                        'changefreq' => 'daily'
+                    );
+                }
+                if (!empty($ins->custom_domain)) {
+                    $domain = preg_replace('#^https?://#i', '', trim((string)$ins->custom_domain));
+                    $domain = rtrim($domain, '/');
+                    if ($domain !== '') {
+                        $urls[] = array(
+                            'loc'        => 'https://' . $domain . '/',
+                            'priority'   => '0.9',
+                            'changefreq' => 'daily'
+                        );
+                    }
+                }
+            }
+        }
+
+        $seen = array();
+        $xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n";
+        $xml .= "<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n";
+        foreach ($urls as $u) {
+            if (isset($seen[$u['loc']])) continue;
+            $seen[$u['loc']] = true;
+            $xml .= "  <url>\n";
+            $xml .= "    <loc>" . htmlspecialchars($u['loc'], ENT_XML1, 'UTF-8') . "</loc>\n";
+            $xml .= "    <lastmod>{$today}</lastmod>\n";
+            $xml .= "    <changefreq>{$u['changefreq']}</changefreq>\n";
+            $xml .= "    <priority>{$u['priority']}</priority>\n";
+            $xml .= "  </url>\n";
+        }
+        $xml .= "</urlset>\n";
+
+        $this->output
+            ->set_content_type('application/xml', 'utf-8')
+            ->set_output($xml);
     }
 }
 

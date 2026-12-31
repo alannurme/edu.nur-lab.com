@@ -21,7 +21,62 @@
     }
 
     $theme_primary = !empty($frontend_settings->primary_color) ? $frontend_settings->primary_color : '#dc2626';
+
+    // Automatic SEO for every institution
+    $seo_inst_name = trim((string)($institution->school_name ?? $title ?? 'Institution'));
+    $seo_branch    = trim((string)($institution->branch_name ?? ''));
+    $seo_address   = trim((string)($institution->address ?? ''));
+    $seo_phone     = trim((string)($institution->phone ?? ''));
+    $seo_email     = trim((string)($institution->email ?? ''));
+    $seo_full_title = $seo_inst_name . ($seo_branch !== '' ? ' - ' . $seo_branch : '') . ' | Official Website';
+    $seo_desc = trim((string)($frontend_settings->about_text ?? ''));
+    if ($seo_desc === '') {
+        $seo_desc = $seo_inst_name . ($seo_branch !== '' ? ' (' . $seo_branch . ')' : '') . ' — Official school website, admission portal, notice board, exam results, and online student services' . ($seo_address !== '' ? ' in ' . $seo_address : '') . '.';
+    } else {
+        $seo_desc = mb_substr(trim(strip_tags($seo_desc)), 0, 160);
+    }
+    $seo_keywords = implode(', ', array_filter(array($seo_inst_name, $seo_branch, $seo_address, 'school', 'admission', 'notice board', 'result', 'education portal')));
+    $seo_canonical = !empty($institution->custom_domain)
+        ? 'https://' . rtrim(preg_replace('#^https?://#i', '', trim((string)$institution->custom_domain)), '/') . '/'
+        : (!empty($institution->alias_url) ? site_url(ltrim((string)$institution->alias_url, '/')) : current_url());
+    $seo_og_img = !empty($institution->logo)
+        ? get_inst_img($institution->logo)
+        : (!empty($sliders[0]->image) ? get_inst_img($sliders[0]->image) : base_url('uploads/hero_banner.jpg'));
+    $seo_schema = array(
+        '@context' => 'https://schema.org',
+        '@type'    => 'EducationalOrganization',
+        'name'     => $seo_inst_name,
+        'url'      => $seo_canonical,
+        'description' => $seo_desc
+    );
+    if ($seo_og_img !== '') { $seo_schema['logo'] = $seo_og_img; }
+    if ($seo_phone !== '') { $seo_schema['telephone'] = $seo_phone; }
+    if ($seo_email !== '') { $seo_schema['email'] = $seo_email; }
+    if ($seo_address !== '') { $seo_schema['address'] = array('@type' => 'PostalAddress', 'streetAddress' => $seo_address); }
+    $ga_id    = trim((string)($integrations['seo_google_analytics'] ?? ''));
+    $gsc_code = trim((string)($integrations['seo_search_console'] ?? ''));
+    $bing_code = trim((string)($integrations['seo_bing_webmaster'] ?? ''));
     ?>
+    <meta name="description" content="<?php echo html_escape($seo_desc); ?>">
+    <meta name="keywords" content="<?php echo html_escape($seo_keywords); ?>">
+    <meta name="robots" content="index, follow">
+    <link rel="canonical" href="<?php echo html_escape($seo_canonical); ?>">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="<?php echo html_escape($seo_full_title); ?>">
+    <meta property="og:description" content="<?php echo html_escape($seo_desc); ?>">
+    <meta property="og:url" content="<?php echo html_escape($seo_canonical); ?>">
+    <meta property="og:image" content="<?php echo html_escape($seo_og_img); ?>">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="<?php echo html_escape($seo_full_title); ?>">
+    <meta name="twitter:description" content="<?php echo html_escape($seo_desc); ?>">
+    <meta name="twitter:image" content="<?php echo html_escape($seo_og_img); ?>">
+    <?php if ($gsc_code !== ''): ?><meta name="google-site-verification" content="<?php echo html_escape($gsc_code); ?>"><?php endif; ?>
+    <?php if ($bing_code !== ''): ?><meta name="msvalidate.01" content="<?php echo html_escape($bing_code); ?>"><?php endif; ?>
+    <script type="application/ld+json"><?php echo json_encode($seo_schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE); ?></script>
+    <?php if ($ga_id !== ''): ?>
+    <script async src="https://www.googletagmanager.com/gtag/js?id=<?php echo html_escape($ga_id); ?>"></script>
+    <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','<?php echo html_escape($ga_id); ?>');</script>
+    <?php endif; ?>
 
     <style>
         :root {

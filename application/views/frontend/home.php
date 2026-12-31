@@ -54,6 +54,51 @@
     <?php if (!empty($seo->schema_markup)): ?>
     <script type="application/ld+json"><?php echo $seo->schema_markup; ?></script>
     <?php endif; ?>
+    <?php
+        // Auto-generated Rich Schema: SoftwareApplication + Organization
+        $auto_app_schema = array(
+            '@context'            => 'https://schema.org',
+            '@type'               => 'SoftwareApplication',
+            'name'                => $site_name,
+            'applicationCategory' => 'EducationalApplication',
+            'operatingSystem'     => 'Web',
+            'url'                 => rtrim(base_url(), '/'),
+            'description'         => $meta_desc
+        );
+        if (!empty($plans)) {
+            $offers = array();
+            foreach ($plans as $pl) {
+                $offers[] = array(
+                    '@type'         => 'Offer',
+                    'name'          => (string)($pl->name ?? 'Plan'),
+                    'price'         => (float)($pl->price ?? 0),
+                    'priceCurrency' => 'BDT'
+                );
+            }
+            $auto_app_schema['offers'] = $offers;
+        }
+    ?>
+    <script type="application/ld+json"><?php echo json_encode($auto_app_schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE); ?></script>
+    <?php if (!empty($faqs)):
+        $faq_entities = array();
+        foreach ($faqs as $fq) {
+            $faq_entities[] = array(
+                '@type' => 'Question',
+                'name'  => (string)($fq->question ?? ''),
+                'acceptedAnswer' => array(
+                    '@type' => 'Answer',
+                    'text'  => (string)($fq->answer ?? '')
+                )
+            );
+        }
+        $auto_faq_schema = array(
+            '@context'   => 'https://schema.org',
+            '@type'      => 'FAQPage',
+            'mainEntity' => $faq_entities
+        );
+    ?>
+    <script type="application/ld+json"><?php echo json_encode($auto_faq_schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE); ?></script>
+    <?php endif; ?>
     <?php if ($custom_hdr !== ''): echo $custom_hdr; endif; ?>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -291,6 +336,40 @@
             background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(52, 211, 153, 0.28);
             padding: 4px 12px; border-radius: 999px;
         }
+        .all-modules-wrap { margin-top: 46px; }
+        .all-modules-head {
+            display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+            margin-bottom: 20px;
+        }
+        .all-modules-head h3 { font-size: 20px; font-weight: 800; color: var(--navy-2); }
+        .all-modules-head span {
+            font-size: 12px; font-weight: 700; color: var(--emerald-dark);
+            background: #ecfdf5; border: 1px solid #a7f3d0; padding: 4px 12px; border-radius: 999px;
+        }
+        .all-modules-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+            gap: 12px;
+        }
+        .mod-chip {
+            background: var(--white); border: 1px solid var(--border); border-radius: 12px;
+            padding: 13px 15px; display: flex; align-items: center; gap: 11px;
+            font-size: 13px; font-weight: 700; color: var(--slate);
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.025);
+            transition: all 0.2s ease;
+        }
+        .mod-chip:hover {
+            border-color: #34d399; transform: translateY(-2px);
+            box-shadow: 0 8px 18px rgba(16, 185, 129, 0.1);
+            color: var(--navy-2);
+        }
+        .mod-chip i {
+            width: 30px; height: 30px; border-radius: 8px;
+            background: linear-gradient(135deg, #ecfdf5, #ecfeff);
+            border: 1px solid #a7f3d0; color: var(--emerald-dark);
+            display: inline-flex; align-items: center; justify-content: center;
+            font-size: 13px; flex-shrink: 0;
+        }
 
         /* Active Institutions */
         .inst-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
@@ -346,7 +425,43 @@
         .plan-features { list-style: none; display: flex; flex-direction: column; gap: 10px; margin: 6px 0 12px; flex: 1; }
         .plan-features li { font-size: 13.5px; color: var(--slate); display: flex; align-items: center; gap: 10px; font-weight: 500; }
         .plan-card.popular .plan-features li { color: #e2e8f0; }
-        .plan-features i { color: var(--emerald); font-size: 13px; }
+        .plan-features i { color: var(--emerald); font-size: 13px; flex-shrink: 0; }
+        .plan-limits {
+            display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
+            background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px;
+            font-size: 12px; color: var(--slate); font-weight: 600;
+        }
+        .plan-card.popular .plan-limits { background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.12); color: #e2e8f0; }
+        .billing-toggle-wrap { display: flex; justify-content: center; margin: -24px auto 40px; }
+        .billing-toggle {
+            display: inline-flex; align-items: center; gap: 4px;
+            background: #ffffff; border: 1px solid #e2e8f0; border-radius: 999px;
+            padding: 5px; box-shadow: 0 6px 18px rgba(15,23,42,0.06);
+        }
+        .billing-btn {
+            border: none; background: transparent; color: #475569; font-size: 13.5px; font-weight: 700;
+            padding: 9px 22px; border-radius: 999px; cursor: pointer; transition: all 0.2s ease;
+            display: inline-flex; align-items: center; gap: 6px;
+        }
+        .billing-btn.active {
+            background: linear-gradient(135deg, #10b981, #06b6d4); color: #04211b;
+            box-shadow: 0 4px 14px rgba(16,185,129,0.28);
+        }
+        .save-pill {
+            background: #fef3c7; color: #b45309; font-size: 10.5px; font-weight: 800;
+            padding: 2px 7px; border-radius: 999px;
+        }
+        .plan-discount-tag {
+            display: inline-block; font-size: 11px; font-weight: 800;
+            background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0;
+            padding: 2px 9px; border-radius: 999px; margin-left: 6px;
+        }
+        .plan-card.popular .plan-discount-tag { background: rgba(16,185,129,0.18); color: #6ee7b7; border-color: rgba(52,211,153,0.35); }
+        .plan-modules-title {
+            font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em;
+            color: #64748b; margin-top: 6px; margin-bottom: 4px;
+        }
+        .plan-card.popular .plan-modules-title { color: #94a3b8; }
 
         /* Testimonials */
         .testimonials-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
@@ -588,11 +703,11 @@
                 <p>Instant, secure dashboards designed specifically for super admins, schools, students, and parents.</p>
             </div>
             <div class="portals-grid">
-                <a href="<?php echo site_url('admin/login'); ?>" class="portal-card" style="--card-accent: linear-gradient(90deg, #10b981, #059669);">
-                    <div class="portal-icon" style="background:#ecfdf5; color:#059669;"><i class="fa-solid fa-shield-halved"></i></div>
-                    <h3>Super Admin</h3>
-                    <p>Manage institutions, plans, CMS content, SEO, analytics, SMS gateway, and billing.</p>
-                    <span class="portal-cta"><span>Open Console</span> <i class="fa-solid fa-arrow-right"></i></span>
+                <a href="<?php echo site_url('login'); ?>" class="portal-card" style="--card-accent: linear-gradient(90deg, #10b981, #059669);">
+                    <div class="portal-icon" style="background:#ecfdf5; color:#059669;"><i class="fa-solid fa-chalkboard-user"></i></div>
+                    <h3>Teacher &amp; Staff</h3>
+                    <p>Take daily attendance, publish exam marks, manage classes, and view payroll details.</p>
+                    <span class="portal-cta"><span>Staff Login</span> <i class="fa-solid fa-arrow-right"></i></span>
                 </a>
                 <a href="<?php echo site_url('login'); ?>" class="portal-card" style="--card-accent: linear-gradient(90deg, #06b6d4, #0891b2);">
                     <div class="portal-icon" style="background:#ecfeff; color:#0891b2;"><i class="fa-solid fa-building-columns"></i></div>
@@ -626,9 +741,10 @@
             </div>
             <div class="features-bento">
                 <?php if (!empty($features)): ?>
+                    <?php $is_bento_span = (count($features) !== 3); ?>
                     <?php foreach ($features as $idx => $f): ?>
                         <?php $f_icon = trim((string)($f->icon ?? '')); ?>
-                        <div class="feature-card <?php echo ($idx === 0) ? 'featured' : ''; ?>">
+                        <div class="feature-card <?php echo ($idx === 0 && $is_bento_span) ? 'featured' : ''; ?>">
                             <div>
                                 <div class="feature-icon">
                                     <?php if ($f_icon !== '' && strpos($f_icon, 'fa-') !== false): ?>
@@ -640,7 +756,7 @@
                                 <h3><?php echo htmlspecialchars((string)($f->title ?? ''), ENT_QUOTES, 'UTF-8'); ?></h3>
                                 <p><?php echo htmlspecialchars((string)($f->description ?? ''), ENT_QUOTES, 'UTF-8'); ?></p>
                             </div>
-                            <?php if ($idx === 0): ?>
+                            <?php if ($idx === 0 && $is_bento_span): ?>
                                 <div class="feature-pill-row">
                                     <span class="feature-pill"><i class="fa-solid fa-check"></i> Real-Time Sync</span>
                                     <span class="feature-pill"><i class="fa-solid fa-check"></i> Multi-Branch Ready</span>
@@ -683,6 +799,55 @@
                         <p>Built with role-based security, visitor tracking, IP ban controls, and full SEO tools.</p>
                     </div>
                 <?php endif; ?>
+            </div>
+
+            <?php
+                $all_erp_modules = array(
+                    'Academic' => 'fa-book-open',
+                    'Admission' => 'fa-user-plus',
+                    'Alumni' => 'fa-user-graduate',
+                    'Attachments Book' => 'fa-paperclip',
+                    'Attendance' => 'fa-calendar-check',
+                    'Bulk Sms And Email' => 'fa-comment-sms',
+                    'Card Management' => 'fa-id-card',
+                    'Certificate' => 'fa-certificate',
+                    'Custom Domain' => 'fa-globe',
+                    'Employee' => 'fa-user-tie',
+                    'Events' => 'fa-calendar-days',
+                    'Exam Master' => 'fa-award',
+                    'File Manager' => 'fa-folder-open',
+                    'Homework' => 'fa-pen-to-square',
+                    'Hostel' => 'fa-bed',
+                    'Human Resource' => 'fa-users-gear',
+                    'Inventory' => 'fa-boxes-stacked',
+                    'Library' => 'fa-book',
+                    'Live Class' => 'fa-video',
+                    'Message' => 'fa-envelope',
+                    'Office Accounting' => 'fa-calculator',
+                    'Online Exam' => 'fa-laptop-code',
+                    'Parents' => 'fa-people-roof',
+                    'Reception' => 'fa-bell-concierge',
+                    'Reports' => 'fa-chart-pie',
+                    'Settings' => 'fa-sliders',
+                    'Student Accounting' => 'fa-receipt',
+                    'Student List' => 'fa-list-ul',
+                    'Transport' => 'fa-bus',
+                    'Website' => 'fa-browser'
+                );
+            ?>
+            <div class="all-modules-wrap">
+                <div class="all-modules-head">
+                    <h3>Complete ERP Modules Included</h3>
+                    <span><?php echo count($all_erp_modules); ?> Built-in Modules</span>
+                </div>
+                <div class="all-modules-grid">
+                    <?php foreach ($all_erp_modules as $mod_name => $mod_icon): ?>
+                        <div class="mod-chip">
+                            <i class="fa-solid <?php echo $mod_icon === 'fa-browser' ? 'fa-window-maximize' : $mod_icon; ?>"></i>
+                            <span><?php echo htmlspecialchars($mod_name, ENT_QUOTES, 'UTF-8'); ?></span>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
             </div>
         </div>
     </section>
@@ -728,8 +893,16 @@
     </section>
     <?php endif; ?>
 
-    <!-- Pricing Plans -->
+    <!-- Pricing Plans (Dynamic Monthly/Yearly Toggle + Full Features & Modules) -->
     <?php if (!empty($plans)): ?>
+    <?php
+        $max_discount = 0;
+        foreach ($plans as $pl) {
+            if (!empty($pl->discount_percent) && floatval($pl->discount_percent) > $max_discount) {
+                $max_discount = floatval($pl->discount_percent);
+            }
+        }
+    ?>
     <section id="plans" class="section section-soft">
         <div class="container">
             <div class="section-header">
@@ -737,24 +910,91 @@
                 <h2>Simple, Transparent Plans</h2>
                 <p>Flexible subscription packages managed directly from the Super Admin panel.</p>
             </div>
+
+            <div class="billing-toggle-wrap">
+                <div class="billing-toggle" role="tablist" aria-label="Billing cycle toggle">
+                    <button type="button" class="billing-btn active" id="btnMonthly" onclick="switchBilling('monthly')">Monthly</button>
+                    <button type="button" class="billing-btn" id="btnYearly" onclick="switchBilling('yearly')">
+                        Yearly <?php if ($max_discount > 0): ?><span class="save-pill">Save up to <?php echo rtrim(rtrim(number_format($max_discount, 1), '0'), '.'); ?>%</span><?php endif; ?>
+                    </button>
+                </div>
+            </div>
+
             <div class="plans-grid">
                 <?php foreach ($plans as $idx => $plan): ?>
-                    <?php $is_popular = (count($plans) >= 2 && $idx === 1); ?>
+                    <?php
+                        $is_popular = !empty($plan->is_recommended) || (empty(array_filter($plans, fn($x) => !empty($x->is_recommended))) && count($plans) >= 2 && $idx === 1);
+                        $monthly = floatval($plan->monthly_price ?? $plan->price ?? 0);
+                        $yearly  = floatval($plan->yearly_price ?? ($monthly * 12));
+                        $discount = floatval($plan->discount_percent ?? 0);
+                        $features_list = array();
+                        if (!empty($plan->features)) {
+                            $parts = preg_split('/\r\n|\r|\n|,/', (string)$plan->features);
+                            foreach ($parts as $pt) {
+                                $pt = trim($pt);
+                                if ($pt !== '') { $features_list[] = $pt; }
+                            }
+                        }
+                        $modules_list = array();
+                        if (!empty($plan->modules)) {
+                            $decoded = json_decode((string)$plan->modules, true);
+                            if (is_array($decoded)) {
+                                foreach ($decoded as $mk => $mv) {
+                                    $label = is_string($mv) ? $mv : (is_string($mk) ? $mk : '');
+                                    $label = trim($label);
+                                    if ($label !== '' && $mv !== false && $mv !== 0 && $mv !== '0') {
+                                        $modules_list[] = ucwords(str_replace(array('_', '-'), ' ', $label));
+                                    }
+                                }
+                            }
+                        }
+                        $fmt_limit = function($val) {
+                            $v = intval($val ?? 0);
+                            return $v > 0 ? number_format($v) : 'Unlimited';
+                        };
+                    ?>
                     <div class="plan-card <?php echo $is_popular ? 'popular' : ''; ?>">
                         <?php if ($is_popular): ?><span class="popular-badge">Most Popular</span><?php endif; ?>
-                        <div class="plan-name"><?php echo htmlspecialchars((string)($plan->name ?? 'Plan'), ENT_QUOTES, 'UTF-8'); ?></div>
-                        <div class="plan-price">
-                            ৳<?php echo number_format((float)($plan->price ?? 0)); ?>
-                            <small>/ <?php echo htmlspecialchars((string)($plan->billing_cycle ?? 'period'), ENT_QUOTES, 'UTF-8'); ?></small>
+                        <div class="plan-name">
+                            <?php echo htmlspecialchars((string)($plan->name ?? 'Plan'), ENT_QUOTES, 'UTF-8'); ?>
+                            <?php if ($discount > 0): ?>
+                                <span class="plan-discount-tag yearly-only" style="display:none;">-<?php echo rtrim(rtrim(number_format($discount, 1), '0'), '.'); ?>%</span>
+                            <?php endif; ?>
                         </div>
-                        <div class="plan-desc"><?php echo htmlspecialchars((string)($plan->description ?? 'All core ERP modules included.'), ENT_QUOTES, 'UTF-8'); ?></div>
-                        <ul class="plan-features">
-                            <li><i class="fa-solid fa-circle-check"></i> Student &amp; Teacher Management</li>
-                            <li><i class="fa-solid fa-circle-check"></i> Attendance, Fees &amp; Exams</li>
-                            <li><i class="fa-solid fa-circle-check"></i> Dedicated School Website &amp; Portals</li>
-                            <li><i class="fa-solid fa-circle-check"></i> Automated SMS Integration</li>
-                        </ul>
-                        <a href="<?php echo site_url('login'); ?>" class="btn <?php echo $is_popular ? 'btn-emerald' : 'btn-dark'; ?>" style="width:100%;">
+                        <div class="plan-price">
+                            <span class="price-val" data-monthly="<?php echo number_format($monthly); ?>" data-yearly="<?php echo number_format($yearly); ?>">৳<?php echo number_format($monthly); ?></span>
+                            <small class="price-cycle">/ month</small>
+                        </div>
+
+                        <div class="plan-limits">
+                            <div><i class="fa-solid fa-user-graduate" style="color:var(--emerald);"></i> Students: <?php echo $fmt_limit($plan->student_limit ?? 0); ?></div>
+                            <div><i class="fa-solid fa-chalkboard-user" style="color:var(--emerald);"></i> Teachers: <?php echo $fmt_limit($plan->teacher_limit ?? 0); ?></div>
+                            <div><i class="fa-solid fa-users" style="color:var(--emerald);"></i> Parents: <?php echo $fmt_limit($plan->parents_limit ?? 0); ?></div>
+                            <div><i class="fa-solid fa-user-tie" style="color:var(--emerald);"></i> Staff: <?php echo $fmt_limit($plan->staff_limit ?? 0); ?></div>
+                            <div style="grid-column:span 2;"><i class="fa-solid fa-code-branch" style="color:var(--emerald);"></i> Branches: <?php echo $fmt_limit($plan->branch_limit ?? 0); ?></div>
+                        </div>
+
+                        <?php if (!empty($features_list)): ?>
+                            <div class="plan-modules-title">Included Features</div>
+                            <ul class="plan-features" style="flex:0 0 auto;">
+                                <?php foreach ($features_list as $feat): ?>
+                                    <li><i class="fa-solid fa-circle-check"></i> <span><?php echo htmlspecialchars($feat, ENT_QUOTES, 'UTF-8'); ?></span></li>
+                                <?php endforeach; ?>
+                            </ul>
+                        <?php endif; ?>
+
+                        <?php if (!empty($modules_list)): ?>
+                            <div class="plan-modules-title">Modules (<?php echo count($modules_list); ?>)</div>
+                            <ul class="plan-features">
+                                <?php foreach ($modules_list as $mod): ?>
+                                    <li><i class="fa-solid fa-check"></i> <span><?php echo htmlspecialchars($mod, ENT_QUOTES, 'UTF-8'); ?></span></li>
+                                <?php endforeach; ?>
+                            </ul>
+                        <?php else: ?>
+                            <div style="flex:1;"></div>
+                        <?php endif; ?>
+
+                        <a href="<?php echo site_url('login'); ?>" class="btn <?php echo $is_popular ? 'btn-emerald' : 'btn-dark'; ?>" style="width:100%; margin-top:auto;">
                             Get Started <i class="fa-solid fa-arrow-right"></i>
                         </a>
                     </div>
@@ -762,6 +1002,22 @@
             </div>
         </div>
     </section>
+    <script>
+        function switchBilling(cycle) {
+            const isYearly = cycle === 'yearly';
+            document.getElementById('btnMonthly').classList.toggle('active', !isYearly);
+            document.getElementById('btnYearly').classList.toggle('active', isYearly);
+            document.querySelectorAll('.price-val').forEach(el => {
+                el.textContent = '৳' + (isYearly ? el.dataset.yearly : el.dataset.monthly);
+            });
+            document.querySelectorAll('.price-cycle').forEach(el => {
+                el.textContent = isYearly ? '/ year' : '/ month';
+            });
+            document.querySelectorAll('.yearly-only').forEach(el => {
+                el.style.display = isYearly ? 'inline-block' : 'none';
+            });
+        }
+    </script>
     <?php endif; ?>
 
     <!-- Testimonials -->
