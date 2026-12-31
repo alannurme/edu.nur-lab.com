@@ -557,7 +557,7 @@
         .hero-cta-col { flex: 1; min-width: 260px; }
         .hero-result-card {
             position: relative; z-index: 2; flex-shrink: 0;
-            width: 230px; margin-top: 0;
+            width: 230px; margin-top: -64px;
             background: #fff; border-radius: 16px;
             box-shadow: 0 16px 34px rgba(10, 42, 107, 0.16);
             border: 1px solid #e2e8f0; overflow: hidden;
@@ -1002,7 +1002,7 @@
             .nav-links { display: none; }
             .mobile-menu-toggle { display: inline-flex; }
             .hero-grid { grid-template-columns: 1fr; }
-            .hero-result-card { left: 10px; bottom: 10px; }
+            .hero-result-card { left: 10px; bottom: 10px; margin-top: 0; }
             .program-cards-row { grid-template-columns: 1fr; }
             .feature-strip { grid-template-columns: repeat(2, 1fr); }
             .service-bar { grid-template-columns: repeat(2, 1fr); }
