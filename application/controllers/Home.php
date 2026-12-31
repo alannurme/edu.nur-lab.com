@@ -237,7 +237,7 @@ class Home extends CI_Controller {
         $roll_no  = trim((string)$this->input->post('roll_no'));
 
         if ($inst_id <= 0 || $roll_no === '') {
-            echo json_encode(array('status' => 'error', 'message' => 'দয়া করে রোল নম্বর প্রদান করুন।'));
+            echo json_encode(array('status' => 'error', 'message' => 'Please enter a roll number.'));
             return;
         }
 
@@ -249,7 +249,7 @@ class Home extends CI_Controller {
         $student = $this->db->get('admissions')->row();
 
         if (!$student) {
-            echo json_encode(array('status' => 'error', 'message' => 'এই রোল নম্বরের কোনো শিক্ষার্থী পাওয়া যায়নি।'));
+            echo json_encode(array('status' => 'error', 'message' => 'No student found with this roll number.'));
             return;
         }
 
@@ -267,7 +267,7 @@ class Home extends CI_Controller {
         $rows = $this->db->get()->result();
 
         if (empty($rows)) {
-            echo json_encode(array('status' => 'error', 'message' => 'এই শিক্ষার্থীর কোনো ফলাফল এখনো প্রকাশিত হয়নি।'));
+            echo json_encode(array('status' => 'error', 'message' => 'No published results found for this student yet.'));
             return;
         }
 

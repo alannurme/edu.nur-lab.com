@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="bn">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -95,26 +95,26 @@
     $inst_logo   = !empty($institution->logo) ? get_inst_img($institution->logo) : '';
 
     $hero_title = !empty($frontend_settings->hero_title) ? $frontend_settings->hero_title : $inst_name;
-    $hero_sub   = !empty($frontend_settings->hero_subtitle) ? $frontend_settings->hero_subtitle : 'পরীক্ষামুখী প্রস্তুতি, নিয়মিত মূল্যায়ন আর অভিজ্ঞ শিক্ষকদের গাইডলাইনে গড়ুন শক্ত ভিত্তি।';
-    $hero_btn   = !empty($frontend_settings->hero_button_text) ? $frontend_settings->hero_button_text : 'ভর্তির আবেদন';
+    $hero_sub   = !empty($frontend_settings->hero_subtitle) ? $frontend_settings->hero_subtitle : 'Exam-focused preparation, regular evaluation, and guidance from experienced teachers to build a strong foundation.';
+    $hero_btn   = !empty($frontend_settings->hero_button_text) ? $frontend_settings->hero_button_text : 'Apply Now';
     $hero_img   = !empty($frontend_settings->hero_image) ? get_inst_img($frontend_settings->hero_image) : (!empty($sliders[0]->image) ? get_inst_img($sliders[0]->image) : '');
 
     $nav_login_text       = $exv('nav_login_text', 'Portal Login');
     $hero_pill_text       = $exv('hero_pill_text', $inst_name);
     $hero_ribbon_text     = $exv('hero_ribbon_text', $inst_branch);
-    $hero_call_label      = $exv('hero_call_label', 'কল করুন');
+    $hero_call_label      = $exv('hero_call_label', 'Call Us');
     $hero_explore_btn     = $exv('hero_explore_btn_text', 'Portal Login');
-    $hero_badge_1         = $exv('hero_badge_1', 'পরীক্ষা প্রস্তুতি');
-    $hero_badge_2         = $exv('hero_badge_2', 'নিয়মিত মডেল টেস্ট');
-    $hero_badge_3         = $exv('hero_badge_3', 'ছোট ব্যাচে যত্ন');
-    $hero_float_badge     = $exv('hero_float_badge', !empty($frontend_settings->stat_result) ? $frontend_settings->stat_result . ' সাফল্য' : 'মানসম্মত শিক্ষা');
+    $hero_badge_1         = $exv('hero_badge_1', 'Exam Preparation');
+    $hero_badge_2         = $exv('hero_badge_2', 'Regular Model Tests');
+    $hero_badge_3         = $exv('hero_badge_3', 'Small Batch Care');
+    $hero_float_badge     = $exv('hero_float_badge', !empty($frontend_settings->stat_result) ? $frontend_settings->stat_result . ' Success' : 'Quality Education');
 
-    $res_card_title  = $exv('result_card_title', 'পরীক্ষার ফলাফল');
+    $res_card_title  = $exv('result_card_title', 'Exam Results');
     $res_card_badge  = $exv('result_card_badge', 'A+');
-    $res_card_footer = $exv('result_card_footer', 'অনলাইনে ফলাফল দেখুন');
+    $res_card_footer = $exv('result_card_footer', 'Check Result Online');
     $res_card_url    = $exv('result_card_url', 'institution/login');
     if (!preg_match('~^(https?://|#|\./|/)~i', $res_card_url)) { $res_card_url = site_url($res_card_url); }
-    $res_rows_raw = $exv('result_card_rows', "বাংলা | A+\nইংরেজি | A+\nগণিত | A+\nবিজ্ঞান | A+");
+    $res_rows_raw = $exv('result_card_rows', "Bangla | A+\nEnglish | A+\nMathematics | A+\nScience | A+");
     $res_rows = array();
     foreach (preg_split('/\r\n|\r|\n/', $res_rows_raw) as $rl) {
         $rl = trim($rl);
@@ -124,61 +124,61 @@
     }
 
     $prog1_kicker   = $exv('prog1_kicker', 'Kindergarten & Primary');
-    $prog1_title    = $exv('prog1_title', 'প্লে থেকে পঞ্চম শ্রেণী');
-    $prog1_desc     = $exv('prog1_desc', 'Play to Class 5 • ভিত্তি গড়ার যত্নে শেখা');
-    $prog1_btn_text = $exv('prog1_btn_text', 'বিস্তারিত জানুন');
+    $prog1_title    = $exv('prog1_title', 'Play to Class 5');
+    $prog1_desc     = $exv('prog1_desc', 'Caring foundation-building learning for young minds');
+    $prog1_btn_text = $exv('prog1_btn_text', 'Learn More');
     $prog1_btn_url  = $exv('prog1_btn_url', '#academic-section');
     $prog1_img      = !empty($ex['prog1_image']) ? get_inst_img($ex['prog1_image']) : (!empty($sliders[0]->image) ? get_inst_img($sliders[0]->image) : $hero_img);
 
     $prog2_kicker   = $exv('prog2_kicker', 'Coaching Program');
-    $prog2_title    = $exv('prog2_title', 'কোচিং ক্লাস');
-    $prog2_desc     = $exv('prog2_desc', 'ষষ্ঠ থেকে দশম শ্রেণী • পরীক্ষামুখী প্রস্তুতি');
-    $prog2_btn_text = $exv('prog2_btn_text', 'ভর্তি করুন');
+    $prog2_title    = $exv('prog2_title', 'Class 6 to 10');
+    $prog2_desc     = $exv('prog2_desc', 'Focused academic coaching & exam preparation');
+    $prog2_btn_text = $exv('prog2_btn_text', 'Enroll Now');
     $prog2_btn_url  = $exv('prog2_btn_url', '#admission');
 
-    $about_title        = !empty($frontend_settings->about_title) ? $frontend_settings->about_title : 'শিশুর ভিত্তি গড়ে, ভবিষ্যতের জন্য প্রস্তুতি';
-    $about_desc         = !empty($frontend_settings->about_description) ? $frontend_settings->about_description : 'আমাদের প্রতিষ্ঠানে প্লে থেকে দশম শ্রেণী পর্যন্ত শিক্ষার্থীদের জন্য যত্নশীল, নিরাপদ ও প্রযুক্তিনির্ভর শিক্ষার পরিবেশ নিশ্চিত করা হয়।';
+    $about_title        = !empty($frontend_settings->about_title) ? $frontend_settings->about_title : 'Building Strong Foundations for Bright Futures';
+    $about_desc         = !empty($frontend_settings->about_description) ? $frontend_settings->about_description : 'We provide a caring, safe, and technology-driven learning environment for students from Play to Class 10.';
     $about_img          = !empty($frontend_settings->about_image) ? get_inst_img($frontend_settings->about_image) : '';
     $about_sub_img      = !empty($ex['about_sub_image']) ? get_inst_img($ex['about_sub_image']) : (!empty($galleries[0]->image) ? get_inst_img($galleries[0]->image) : '');
-    $about_badge        = $exv('about_badge', 'আমাদের সম্পর্কে');
-    $about_btn_text     = $exv('about_btn_text', 'আমাদের সম্পর্কে জানুন');
+    $about_badge        = $exv('about_badge', 'About Us');
+    $about_btn_text     = $exv('about_btn_text', 'More About Us');
     $about_btn_url      = $exv('about_btn_url', '#academic-section');
     $about_quote        = $exv('about_quote', '');
     $about_quote_author = $exv('about_quote_author', '');
 
     $prog2_img = !empty($ex['prog2_image']) ? get_inst_img($ex['prog2_image']) : (!empty($sliders[1]->image) ? get_inst_img($sliders[1]->image) : ($about_img !== '' ? $about_img : $hero_img));
 
-    $academic_badge    = $exv('academic_badge', 'আমাদের একাডেমিক');
-    $academic_title    = $exv('academic_title', 'শ্রেণিভিত্তিক শিক্ষা কার্যক্রম');
-    $academic_subtitle = $exv('academic_subtitle', 'প্লে থেকে দশম শ্রেণী পর্যন্ত প্রতিটি ধাপে সাজানো পাঠদান ও মূল্যায়ন।');
+    $academic_badge    = $exv('academic_badge', 'Our Academics');
+    $academic_title    = $exv('academic_title', 'Class-wise Academic Programs');
+    $academic_subtitle = $exv('academic_subtitle', 'Structured teaching and regular assessment at every stage from Play to Class 10.');
     $kg_band_title     = $exv('kg_band_title', 'KINDERGARTEN & PRIMARY');
-    $kg_band_subtitle  = $exv('kg_band_subtitle', 'প্লে থেকে পঞ্চম শ্রেণী');
+    $kg_band_subtitle  = $exv('kg_band_subtitle', 'Play to Class 5');
     $sec_band_title    = $exv('sec_band_title', 'COACHING PROGRAM');
-    $sec_band_subtitle = $exv('sec_band_subtitle', 'কোচিং ক্লাস ষষ্ঠ থেকে দশম শ্রেণী');
-    $kg_card_desc      = $exv('kg_card_desc', 'ভিত্তি গঠন ও নিয়মিত মূল্যায়ন');
-    $sec_card_desc     = $exv('sec_card_desc', 'নিয়মিত টেস্ট, সাজেশন ও রিভিশন');
-    $class_more_text   = $exv('class_more_text', 'বিস্তারিত');
+    $sec_band_subtitle = $exv('sec_band_subtitle', 'Class 6 to Class 10');
+    $kg_card_desc      = $exv('kg_card_desc', 'Strong foundation & regular assessment');
+    $sec_card_desc     = $exv('sec_card_desc', 'Regular tests, suggestions & revision');
+    $class_more_text   = $exv('class_more_text', 'Details');
 
-    $notice_badge     = $exv('notice_badge', 'নোটিশ বোর্ড');
-    $notice_all_text  = $exv('notice_all_text', 'সব নোটিশ দেখুন');
-    $gallery_all_text = $exv('gallery_all_text', 'সব ছবি দেখুন');
+    $notice_badge     = $exv('notice_badge', 'Notice Board');
+    $notice_all_text  = $exv('notice_all_text', 'View All Notices');
+    $gallery_all_text = $exv('gallery_all_text', 'View All Photos');
 
-    $faq_badge         = $exv('faq_badge', 'সাধারণ জিজ্ঞাসা');
-    $faq_title         = $exv('faq_title', 'আপনার প্রশ্নের উত্তর');
-    $faq_subtitle      = $exv('faq_subtitle', 'ভর্তি, ক্লাস, ফলাফল ও পোর্টাল নিয়ে সাধারণ প্রশ্নের উত্তর এখানে পাবেন।');
-    $faq_call_label    = $exv('faq_call_label', 'আরও জানতে কল করুন');
-    $faq_call_btn_text = $exv('faq_call_btn_text', 'সরাসরি যোগাযোগ');
-    $contact_note      = $exv('contact_note', 'আমাদের অফিসে সরাসরি আসুন অথবা ফোন / ইমেইলে যোগাযোগ করুন।');
-    $contact_btn_text  = $exv('contact_btn_text', 'বার্তা পাঠান');
+    $faq_badge         = $exv('faq_badge', 'FAQ');
+    $faq_title         = $exv('faq_title', 'Frequently Asked Questions');
+    $faq_subtitle      = $exv('faq_subtitle', 'Find answers to common questions about admission, classes, results, and the portal.');
+    $faq_call_label    = $exv('faq_call_label', 'Need more help? Call us');
+    $faq_call_btn_text = $exv('faq_call_btn_text', 'Contact Directly');
+    $contact_note      = $exv('contact_note', 'Visit our campus office or reach out by phone or email.');
+    $contact_btn_text  = $exv('contact_btn_text', 'Send Message');
 
-    $footer_col2_title = $exv('footer_col2_title', 'গুরুত্বপূর্ণ লিংক');
-    $footer_col3_title = $exv('footer_col3_title', 'আমাদের সেবা');
-    $footer_col4_title = $exv('footer_col4_title', 'যোগাযোগ');
+    $footer_col2_title = $exv('footer_col2_title', 'Quick Links');
+    $footer_col3_title = $exv('footer_col3_title', 'Our Services');
+    $footer_col4_title = $exv('footer_col4_title', 'Contact Us');
     $office_hours      = $exv('office_hours', '');
-    $footer_copyright  = $exv('footer_copyright', 'সর্বস্বত্ব সংরক্ষিত।');
-    $privacy_text      = $exv('privacy_text', 'প্রাইভেসি পলিসি');
+    $footer_copyright  = $exv('footer_copyright', 'All rights reserved.');
+    $privacy_text      = $exv('privacy_text', 'Privacy Policy');
     $privacy_url       = $exv('privacy_url', '#');
-    $terms_text        = $exv('terms_text', 'শর্তাবলী');
+    $terms_text        = $exv('terms_text', 'Terms of Use');
     $terms_url         = $exv('terms_url', '#');
 
     $map_embed   = trim((string)($frontend_settings->map_embed_url ?? ''));
@@ -1035,7 +1035,7 @@
                         <?php else: ?>
                             <div class="hero-photo-empty">
                                 <i class="fa-solid fa-school"></i>
-                                <span>Institution Panel থেকে Hero Image যুক্ত করুন</span>
+                                <span>Add Hero Image from Institution Panel</span>
                             </div>
                         <?php endif; ?>
                         <div class="hero-float-top"><i class="fa-solid fa-bullseye"></i> <?php echo html_escape($hero_float_badge); ?></div>
@@ -1080,9 +1080,9 @@
                         <h3><?php echo html_escape($prog2_title); ?></h3>
                         <p><?php echo html_escape($prog2_desc); ?></p>
                         <div class="prog-card-chips">
-                            <span class="prog-chip"><i class="fa-solid fa-square-root-variable"></i> গণিত</span>
-                            <span class="prog-chip"><i class="fa-solid fa-flask"></i> বিজ্ঞান</span>
-                            <span class="prog-chip"><i class="fa-solid fa-language"></i> ইংরেজি</span>
+                            <span class="prog-chip"><i class="fa-solid fa-square-root-variable"></i> Math</span>
+                            <span class="prog-chip"><i class="fa-solid fa-flask"></i> Science</span>
+                            <span class="prog-chip"><i class="fa-solid fa-language"></i> English</span>
                         </div>
                         <?php if ($prog2_btn_url === '#admission'): ?>
                             <button type="button" onclick="openAdmissionModal()" class="prog-btn-dark"><?php echo html_escape($prog2_btn_text); ?> &rarr;</button>
@@ -1131,7 +1131,7 @@
 
             <?php if ($notice_text !== ''): ?>
                 <div class="ticker-bar">
-                    <span class="ticker-pill">নোটিশ</span>
+                    <span class="ticker-pill">Notice</span>
                     <marquee behavior="scroll" direction="left" scrollamount="5"><?php echo html_escape($notice_text); ?></marquee>
                 </div>
             <?php endif; ?>
@@ -1189,8 +1189,8 @@
                                 <?php echo strtoupper(substr($lead_t ? (string)($lead_t->name ?? 'A') : $inst_name, 0, 1)); ?>
                             <?php endif; ?>
                         </div>
-                        <p>"<?php echo html_escape($about_quote !== '' ? $about_quote : ($lead_t ? (string)($lead_t->quote ?? '') : 'প্রতিটি শিশুর সম্ভাবনাকে আমরা লালন করি যত্ন ও দায়িত্বের সাথে।')); ?>"</p>
-                        <strong>— <?php echo html_escape($about_quote_author !== '' ? $about_quote_author : ($lead_t ? (string)($lead_t->designation ?: $lead_t->name) : 'প্রতিষ্ঠাতা ও প্রধান শিক্ষক')); ?></strong>
+                        <p>"<?php echo html_escape($about_quote !== '' ? $about_quote : ($lead_t ? (string)($lead_t->quote ?? '') : 'We nurture every child\'s potential with care and responsibility.')); ?>"</p>
+                        <strong>— <?php echo html_escape($about_quote_author !== '' ? $about_quote_author : ($lead_t ? (string)($lead_t->designation ?: $lead_t->name) : 'Founder & Principal')); ?></strong>
                     </div>
                 </div>
             </div>
@@ -1269,7 +1269,7 @@
         <div class="container">
             <div class="sec-head-center" style="margin-bottom:20px;">
                 <span class="sec-pill blue"><?php echo html_escape($notice_badge); ?></span><br>
-                <h2><?php echo html_escape($sec_title_of('notice', 'সাম্প্রতিক নোটিশ ও ঘোষণা')); ?></h2>
+                <h2><?php echo html_escape($sec_title_of('notice', 'Latest Notices & Announcements')); ?></h2>
             </div>
 
             <div class="ng-head-row">
@@ -1286,7 +1286,7 @@
                     <?php foreach (array_slice($news_list, 0, 3) as $news): ?>
                         <div class="notice-card" onclick='openNewsModal(<?php echo htmlspecialchars(json_encode((string)($news->title ?? '')), ENT_QUOTES, "UTF-8"); ?>, <?php echo htmlspecialchars(json_encode((string)($news->category ?? '')), ENT_QUOTES, "UTF-8"); ?>, <?php echo htmlspecialchars(json_encode((string)($news->publish_date ?? '')), ENT_QUOTES, "UTF-8"); ?>, <?php echo htmlspecialchars(json_encode((string)($news->content ?? '')), ENT_QUOTES, "UTF-8"); ?>)'>
                             <div class="n-meta">
-                                <span><?php echo html_escape($news->category ?: 'নোটিশ'); ?></span>
+                                <span><?php echo html_escape($news->category ?: 'Notice'); ?></span>
                                 <span class="n-date">&bull; <?php echo html_escape((string)($news->publish_date ?? '')); ?></span>
                             </div>
                             <h4><?php echo html_escape((string)($news->title ?? '')); ?></h4>
@@ -1327,7 +1327,7 @@
                             <i class="fa-solid fa-phone-volume"></i>
                             <div>
                                 <small><?php echo html_escape($faq_call_label); ?></small>
-                                <strong><?php echo html_escape($inst_phone !== '' ? $inst_phone : 'যোগাযোগ করুন'); ?></strong>
+                                <strong><?php echo html_escape($inst_phone !== '' ? $inst_phone : 'Contact Us'); ?></strong>
                             </div>
                         </div>
                         <a href="<?php echo $inst_phone !== '' ? 'tel:' . html_escape($inst_phone) : '#contact-section'; ?>" class="faq-call-btn"><?php echo html_escape($faq_call_btn_text); ?> &rarr;</a>
@@ -1365,9 +1365,9 @@
                 </div>
                 <div class="contact-form-wrap">
                     <form onsubmit="openAdmissionModal(); return false;">
-                        <input type="text" class="cf-input" placeholder="আপনার নাম" required>
-                        <input type="text" class="cf-input" placeholder="মোবাইল নম্বর" required>
-                        <textarea class="cf-input" rows="2" placeholder="আপনার বার্তা"></textarea>
+                        <input type="text" class="cf-input" placeholder="Your Name" required>
+                        <input type="text" class="cf-input" placeholder="Phone Number" required>
+                        <textarea class="cf-input" rows="2" placeholder="Your Message"></textarea>
                         <button type="submit" class="cf-submit"><?php echo html_escape($contact_btn_text); ?> &rarr;</button>
                     </form>
                     <div class="cf-note">
@@ -1421,10 +1421,10 @@
                 <div>
                     <h4><?php echo html_escape($footer_col3_title); ?></h4>
                     <ul class="f-links">
-                        <li><a href="#" onclick="openAdmissionModal(); return false;">অনলাইন ভর্তি</a></li>
-                        <li><a href="#" onclick="openResultModal(); return false;">অনলাইন ফলাফল</a></li>
+                        <li><a href="#" onclick="openAdmissionModal(); return false;">Online Admission</a></li>
+                        <li><a href="#" onclick="openResultModal(); return false;">Online Result</a></li>
                         <li><a href="<?php echo site_url('institution/login'); ?>">Student / Parent Portal</a></li>
-                        <li><a href="#notice-section">নোটিশ বোর্ড</a></li>
+                        <li><a href="#notice-section">Notice Board</a></li>
                     </ul>
                 </div>
 
@@ -1477,7 +1477,7 @@
                     <i class="fa-solid fa-file-signature"></i>
                 </div>
                 <div>
-                    <h2 style="font-size:19px; color:var(--navy); margin:0;">অনলাইন ভর্তির আবেদন</h2>
+                    <h2 style="font-size:19px; color:var(--navy); margin:0;">Online Admission Application</h2>
                     <p style="font-size:12.5px; color:var(--muted); margin:0;"><?php echo html_escape($inst_name . ($inst_branch !== '' ? ' - ' . $inst_branch : '')); ?></p>
                 </div>
             </div>
@@ -1565,7 +1565,7 @@
                     <i class="fa-solid fa-square-poll-vertical"></i>
                 </div>
                 <div>
-                    <h2 style="font-size:19px; color:var(--navy); margin:0;">অনলাইনে ফলাফল দেখুন</h2>
+                    <h2 style="font-size:19px; color:var(--navy); margin:0;">Check Result Online</h2>
                     <p style="font-size:12.5px; color:var(--muted); margin:0;"><?php echo html_escape($inst_name); ?></p>
                 </div>
             </div>
@@ -1573,18 +1573,18 @@
                 <input type="hidden" name="institution_id" value="<?php echo $institution->id; ?>">
                 <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px;">
                     <div>
-                        <label style="display:block; font-size:12.5px; font-weight:700; margin-bottom:4px;">শ্রেণী (Class)</label>
+                        <label style="display:block; font-size:12.5px; font-weight:700; margin-bottom:4px;">Class</label>
                         <select name="class_id" class="cf-input" style="margin:0; background:#fff;">
-                            <option value="">সকল শ্রেণী</option>
+                            <option value="">All Classes</option>
                             <?php if (!empty($classes)): foreach ($classes as $c): ?>
                                 <option value="<?php echo $c->id; ?>"><?php echo html_escape((string)($c->name ?? '')); ?></option>
                             <?php endforeach; endif; ?>
                         </select>
                     </div>
                     <div>
-                        <label style="display:block; font-size:12.5px; font-weight:700; margin-bottom:4px;">পরীক্ষা (Exam)</label>
+                        <label style="display:block; font-size:12.5px; font-weight:700; margin-bottom:4px;">Exam</label>
                         <select name="exam_id" class="cf-input" style="margin:0; background:#fff;">
-                            <option value="">সর্বশেষ পরীক্ষা</option>
+                            <option value="">Latest Exam</option>
                             <?php if (!empty($exams)): foreach ($exams as $exm): ?>
                                 <option value="<?php echo $exm->id; ?>"><?php echo html_escape((string)($exm->name ?? '')); ?></option>
                             <?php endforeach; endif; ?>
@@ -1592,8 +1592,8 @@
                     </div>
                 </div>
                 <div style="display:flex; gap:10px; margin-bottom:14px;">
-                    <input type="text" name="roll_no" required placeholder="শিক্ষার্থীর রোল নম্বর লিখুন" class="cf-input" style="margin:0; flex:1;">
-                    <button type="submit" id="resultSearchBtn" class="btn-nav-apply" style="flex-shrink:0;"><i class="fa-solid fa-magnifying-glass"></i> খুঁজুন</button>
+                    <input type="text" name="roll_no" required placeholder="Enter Student Roll Number" class="cf-input" style="margin:0; flex:1;">
+                    <button type="submit" id="resultSearchBtn" class="btn-nav-apply" style="flex-shrink:0;"><i class="fa-solid fa-magnifying-glass"></i> Search</button>
                 </div>
             </form>
             <div id="resultOutputBox"></div>
@@ -1611,15 +1611,15 @@
             const btn = document.getElementById('resultSearchBtn');
             const out = document.getElementById('resultOutputBox');
             btn.disabled = true;
-            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> খোঁজা হচ্ছে...';
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Searching...';
             out.innerHTML = '';
             fetch('<?php echo site_url("home/lookup_result"); ?>', { method: 'POST', body: new FormData(form) })
                 .then(r => r.json())
                 .then(d => {
                     btn.disabled = false;
-                    btn.innerHTML = '<i class="fa-solid fa-magnifying-glass"></i> খুঁজুন';
+                    btn.innerHTML = '<i class="fa-solid fa-magnifying-glass"></i> Search';
                     if (d.status !== 'success') {
-                        out.innerHTML = '<div style="background:#fee2e2; color:#b91c1c; border:1px solid #fecaca; padding:12px 14px; border-radius:10px; font-size:13.5px; font-weight:600;">' + (d.message || 'ফলাফল পাওয়া যায়নি।') + '</div>';
+                        out.innerHTML = '<div style="background:#fee2e2; color:#b91c1c; border:1px solid #fecaca; padding:12px 14px; border-radius:10px; font-size:13.5px; font-weight:600;">' + (d.message || 'No result found.') + '</div>';
                         return;
                     }
                     let rowsHtml = '';
@@ -1629,16 +1629,16 @@
                     out.innerHTML =
                         '<div style="border:1px solid #dbeafe; border-radius:12px; overflow:hidden;">' +
                         '<div style="background:#0a2a6b; color:#fff; padding:12px 16px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;">' +
-                        '<div><strong>' + d.student.name + '</strong><br><small style="color:#bfdbfe;">রোল: ' + d.student.roll_no + (d.student.class ? ' • ' + d.student.class : '') + '</small></div>' +
-                        '<div style="text-align:right;"><strong>GPA: ' + d.avg_gpa + '</strong><br><small style="color:#fed7aa;">মোট নম্বর: ' + d.total_marks + '</small></div>' +
+                        '<div><strong>' + d.student.name + '</strong><br><small style="color:#bfdbfe;">Roll: ' + d.student.roll_no + (d.student.class ? ' • ' + d.student.class : '') + '</small></div>' +
+                        '<div style="text-align:right;"><strong>GPA: ' + d.avg_gpa + '</strong><br><small style="color:#fed7aa;">Total Marks: ' + d.total_marks + '</small></div>' +
                         '</div>' +
-                        '<table style="width:100%; border-collapse:collapse; font-size:13.5px;"><thead><tr style="background:#f1f5f9;"><th style="padding:8px 10px; text-align:left;">বিষয়</th><th style="padding:8px 10px;">নম্বর</th><th style="padding:8px 10px;">গ্রেড</th><th style="padding:8px 10px;">GPA</th></tr></thead><tbody>' + rowsHtml + '</tbody></table>' +
+                        '<table style="width:100%; border-collapse:collapse; font-size:13.5px;"><thead><tr style="background:#f1f5f9;"><th style="padding:8px 10px; text-align:left;">Subject</th><th style="padding:8px 10px;">Marks</th><th style="padding:8px 10px;">Grade</th><th style="padding:8px 10px;">GPA</th></tr></thead><tbody>' + rowsHtml + '</tbody></table>' +
                         '</div>';
                 })
                 .catch(() => {
                     btn.disabled = false;
-                    btn.innerHTML = '<i class="fa-solid fa-magnifying-glass"></i> খুঁজুন';
-                    out.innerHTML = '<div style="background:#fee2e2; color:#b91c1c; border:1px solid #fecaca; padding:12px 14px; border-radius:10px; font-size:13.5px; font-weight:600;">সার্ভার ত্রুটি হয়েছে। আবার চেষ্টা করুন।</div>';
+                    btn.innerHTML = '<i class="fa-solid fa-magnifying-glass"></i> Search';
+                    out.innerHTML = '<div style="background:#fee2e2; color:#b91c1c; border:1px solid #fecaca; padding:12px 14px; border-radius:10px; font-size:13.5px; font-weight:600;">Server error. Please try again.</div>';
                 });
         }
         function openAdmissionModal() {
@@ -1664,7 +1664,7 @@
                     box.style.display = 'block';
                     if (d.status === 'success') {
                         box.style.background = '#dcfce7'; box.style.color = '#15803d'; box.style.border = '1px solid #bbf7d0';
-                        box.textContent = d.message || 'আবেদন সফলভাবে জমা হয়েছে।';
+                        box.textContent = d.message || 'Application submitted successfully.';
                         form.reset();
                         setTimeout(() => closeModal('admissionModal'), 3500);
                     } else {
