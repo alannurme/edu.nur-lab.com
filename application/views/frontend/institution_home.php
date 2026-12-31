@@ -252,9 +252,10 @@
         a { color: inherit; text-decoration: none; }
 
         .container {
-            max-width: 1440px;
+            width: 100%;
+            max-width: 100%;
             margin: 0 auto;
-            padding: 0 28px;
+            padding: 0 clamp(16px, 3vw, 48px);
         }
 
         /* ========== TOP BAR ========== */
@@ -345,27 +346,33 @@
         /* ========== HERO ========== */
         .hero-wrap {
             position: relative;
-            background: linear-gradient(160deg, #f3f8ff 0%, #e4efff 55%, #f8fbff 100%);
-            padding: 42px 0 32px;
+            background: linear-gradient(155deg, #f0f6ff 0%, #dceaff 48%, #f7fbff 100%);
+            padding: 36px 0 38px;
             overflow: hidden;
         }
         .hero-wrap::before {
-            content: ''; position: absolute; right: -120px; top: -110px;
-            width: 620px; height: 620px; border-radius: 50%;
-            background: radial-gradient(circle, rgba(16,58,143,0.14), transparent 70%);
+            content: ''; position: absolute; right: -8%; top: -22%;
+            width: 58%; height: 118%; border-radius: 50%;
+            background: radial-gradient(circle, rgba(10,42,107,0.16) 0%, rgba(16,58,143,0.06) 55%, transparent 72%);
+            pointer-events: none;
+        }
+        .hero-wrap::after {
+            content: ''; position: absolute; left: -120px; bottom: -140px;
+            width: 420px; height: 420px; border-radius: 50%;
+            background: radial-gradient(circle, rgba(59,130,246,0.16), transparent 68%);
             pointer-events: none;
         }
         .hero-dots {
-            position: absolute; width: 90px; height: 90px; opacity: 0.45; pointer-events: none;
-            background-image: radial-gradient(var(--orange) 2px, transparent 2px);
+            position: absolute; width: 92px; height: 92px; opacity: 0.55; pointer-events: none;
+            background-image: radial-gradient(var(--orange) 2.2px, transparent 2.2px);
             background-size: 16px 16px;
         }
-        .hero-dots.tl { left: 12px; top: 24px; }
-        .hero-dots.br { right: 16px; bottom: 26px; background-image: radial-gradient(var(--navy) 2px, transparent 2px); }
+        .hero-dots.tl { left: 10px; top: 22px; }
+        .hero-dots.br { right: 14px; bottom: 26px; background-image: radial-gradient(var(--navy) 2.2px, transparent 2.2px); }
 
         .hero-grid {
-            display: grid; grid-template-columns: 1.05fr 0.95fr;
-            gap: 34px; align-items: center; position: relative; z-index: 2;
+            display: grid; grid-template-columns: 1fr 1.05fr;
+            gap: clamp(24px, 3vw, 56px); align-items: center; position: relative; z-index: 2;
         }
         .hero-pill {
             display: inline-flex; align-items: center; gap: 8px;
@@ -436,40 +443,49 @@
         }
         .hero-mini-badge i { color: var(--navy); }
 
-        .hero-visual { position: relative; }
+        .hero-visual { position: relative; padding-left: 28px; }
+        .hero-visual::before {
+            content: ''; position: absolute; left: 6px; top: -14px; bottom: 18px; width: 46%;
+            border-radius: 120px 0 0 140px;
+            border-left: 14px solid var(--navy-mid);
+            border-top: 6px solid rgba(10,42,107,0.3);
+            pointer-events: none; z-index: 0;
+        }
+        .hero-visual::after {
+            content: ''; position: absolute; right: -10px; bottom: -14px; width: 62%; height: 60%;
+            border-radius: 0 0 36px 120px;
+            border-right: 12px solid var(--orange);
+            border-bottom: 12px solid var(--orange);
+            pointer-events: none; z-index: 0;
+        }
         .hero-photo-ring {
-            position: relative;
-            border-radius: 26px 26px 26px 120px;
+            position: relative; z-index: 1;
+            border-radius: 28px 28px 28px 135px;
             overflow: hidden;
-            border: 5px solid #ffffff;
-            box-shadow: 0 22px 50px rgba(10, 42, 107, 0.2);
-            aspect-ratio: 16 / 11;
+            border: 6px solid #ffffff;
+            box-shadow: 0 24px 54px rgba(10, 42, 107, 0.24);
+            aspect-ratio: 16 / 10;
             background: linear-gradient(135deg, #103a8f, #0a2a6b);
             display: flex; align-items: center; justify-content: center;
-        }
-        .hero-photo-ring::before {
-            content: ''; position: absolute; inset: -10px;
-            border-radius: inherit;
-            border: 4px solid var(--orange);
-            z-index: -1;
         }
         .hero-photo-ring img { width: 100%; height: 100%; object-fit: cover; display: block; }
         .hero-photo-empty { color: rgba(255,255,255,0.65); text-align: center; padding: 20px; }
         .hero-photo-empty i { font-size: 48px; margin-bottom: 10px; display: block; color: var(--orange); }
 
         .hero-float-top {
-            position: absolute; top: 14px; right: 14px;
+            position: absolute; top: 16px; right: 16px; z-index: 3;
             background: #fff; border-radius: 999px;
-            padding: 7px 14px; font-size: 12.5px; font-weight: 700; color: var(--navy);
-            box-shadow: 0 10px 24px rgba(10,42,107,0.16);
+            padding: 8px 16px; font-size: 13px; font-weight: 700; color: var(--navy);
+            box-shadow: 0 12px 26px rgba(10,42,107,0.18);
+            border: 1px solid #e2e8f0;
             display: flex; align-items: center; gap: 7px;
         }
         .hero-float-top i { color: var(--orange); }
 
         .hero-result-card {
-            position: absolute; left: -24px; bottom: -22px;
-            width: 215px; background: #fff; border-radius: 14px;
-            box-shadow: 0 18px 40px rgba(10, 42, 107, 0.18);
+            position: absolute; left: -12px; bottom: -26px; z-index: 4;
+            width: 230px; background: #fff; border-radius: 16px;
+            box-shadow: 0 20px 44px rgba(10, 42, 107, 0.22);
             border: 1px solid #e2e8f0; overflow: hidden;
         }
         .hero-result-head {
@@ -501,20 +517,29 @@
         /* ========== DUAL PROGRAM CARDS ========== */
         .program-cards-row {
             display: grid; grid-template-columns: 1fr 1fr; gap: 22px;
-            margin-top: 38px; position: relative; z-index: 3;
+            margin-top: 46px; position: relative; z-index: 3;
         }
         .prog-card {
-            border-radius: 18px; overflow: hidden;
-            display: grid; grid-template-columns: 0.9fr 1.1fr;
-            min-height: 175px;
-            box-shadow: 0 12px 30px rgba(10, 42, 107, 0.1);
+            border-radius: 20px; overflow: hidden;
+            display: grid; grid-template-columns: 0.92fr 1.08fr;
+            min-height: 200px;
+            box-shadow: 0 14px 34px rgba(10, 42, 107, 0.12);
             border: 1px solid #dbeafe;
         }
-        .prog-card.light { background: #ffffff; }
+        .prog-card.light { background: linear-gradient(135deg, #ffffff 0%, #eaf2ff 100%); }
         .prog-card.dark {
-            background: linear-gradient(135deg, var(--navy-dark), var(--navy-mid));
+            background: linear-gradient(135deg, #061c47 0%, #0b2e75 62%, #1344a6 100%);
             color: #fff; border-color: var(--navy);
+            grid-template-columns: 1.08fr 0.92fr;
         }
+        .prog-card-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+        .prog-chip {
+            background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.22);
+            color: #e0f2fe; font-size: 11px; font-weight: 700;
+            padding: 3px 9px; border-radius: 999px;
+            display: inline-flex; align-items: center; gap: 4px;
+        }
+        .prog-chip i { color: #fb923c; font-size: 10px; }
         .prog-card-img { background: #dbeafe; overflow: hidden; position: relative; }
         .prog-card-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
         .prog-card-img .img-ph {
@@ -726,9 +751,14 @@
 
         /* ========== NOTICE & GALLERY ========== */
         .notice-gallery-bg {
-            background: linear-gradient(180deg, #eaf2ff 0%, #f5f9ff 65%, #ffffff 100%);
-            border-radius: 40px 40px 0 0;
+            background: linear-gradient(180deg, #e2eeff 0%, #f3f8ff 52%, #ffffff 100%);
+            border-radius: 56px 56px 0 0;
+            border-top: 3px solid rgba(10,42,107,0.08);
+            position: relative;
         }
+        /* ========== WAVE TOP ========== */
+        .wave-top { line-height: 0; margin-top: 44px; background: #fff; }
+        .wave-top svg { width: 100%; height: 68px; display: block; }
         .ng-head-row {
             display: flex; align-items: flex-end; justify-content: space-between;
             gap: 16px; margin-bottom: 26px; flex-wrap: wrap;
@@ -797,7 +827,7 @@
             background: #fff; border: 1px solid #e2e8f0; border-radius: 12px;
             margin-bottom: 10px; overflow: hidden; transition: all 0.2s;
         }
-        .faq-item.active { border-color: #fdba74; background: #fffaf5; }
+        .faq-item.active { border-color: #fb923c; background: #fff7ed; box-shadow: 0 8px 20px rgba(249,115,22,0.1); }
         .faq-q {
             padding: 14px 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
             cursor: pointer; font-weight: 700; font-size: 14.5px; color: var(--navy); user-select: none;
@@ -841,8 +871,6 @@
         .cf-note { font-size: 13px; color: var(--muted); border-left: 1px solid #e2e8f0; padding-left: 14px; line-height: 1.6; }
 
         /* ========== FOOTER ========== */
-        .wave-top { line-height: 0; margin-top: 40px; }
-        .wave-top svg { width: 100%; height: 54px; display: block; }
         .main-footer { background: var(--navy-dark); color: #cbd5e1; padding: 26px 0 18px; }
         .footer-grid {
             display: grid; grid-template-columns: 1.3fr 1fr 1fr 1.1fr; gap: 28px;
@@ -1050,6 +1078,11 @@
                         <span class="prog-kicker"><?php echo html_escape($prog2_kicker); ?></span>
                         <h3><?php echo html_escape($prog2_title); ?></h3>
                         <p><?php echo html_escape($prog2_desc); ?></p>
+                        <div class="prog-card-chips">
+                            <span class="prog-chip"><i class="fa-solid fa-square-root-variable"></i> গণিত</span>
+                            <span class="prog-chip"><i class="fa-solid fa-flask"></i> বিজ্ঞান</span>
+                            <span class="prog-chip"><i class="fa-solid fa-language"></i> ইংরেজি</span>
+                        </div>
                         <?php if ($prog2_btn_url === '#admission'): ?>
                             <button type="button" onclick="openAdmissionModal()" class="prog-btn-dark"><?php echo html_escape($prog2_btn_text); ?> &rarr;</button>
                         <?php else: ?>
@@ -1351,9 +1384,9 @@
 
     <!-- Wave + Footer -->
     <div class="wave-top">
-        <svg viewBox="0 0 1440 70" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M0,42 C320,8 620,62 980,30 C1180,12 1340,22 1440,36 L1440,70 L0,70 Z" fill="#f97316"/>
-            <path d="M0,50 C340,14 660,68 1020,36 C1220,18 1360,30 1440,42 L1440,70 L0,70 Z" fill="#071e4d"/>
+        <svg viewBox="0 0 1440 80" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M0,48 C300,6 640,74 1020,28 C1220,4 1360,22 1440,38 L1440,80 L0,80 Z" fill="#f97316"/>
+            <path d="M0,58 C340,18 680,78 1060,36 C1250,14 1370,30 1440,46 L1440,80 L0,80 Z" fill="#071e4d"/>
         </svg>
     </div>
     <footer class="main-footer">
