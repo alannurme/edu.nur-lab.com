@@ -315,12 +315,12 @@
             flex-shrink: 0;
         }
         .brand-text strong {
-            display: block; color: var(--navy); font-size: 15px; font-weight: 700; line-height: 1.15;
-            max-width: 210px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+            display: block; color: var(--navy); font-size: 15.5px; font-weight: 700; line-height: 1.2;
+            white-space: normal;
         }
         .brand-text span {
-            display: block; font-size: 11px; color: var(--muted);
-            max-width: 210px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+            display: block; font-size: 11.5px; color: var(--muted);
+            white-space: normal;
         }
 
         .nav-links {
@@ -562,36 +562,45 @@
         .hero-float-top i { color: var(--orange); }
 
         .hero-result-card {
-            position: absolute; left: -12px; bottom: -26px; z-index: 4;
-            width: 230px; background: #fff; border-radius: 16px;
-            box-shadow: 0 20px 44px rgba(10, 42, 107, 0.22);
+            position: relative; left: auto; bottom: auto; z-index: 4;
+            width: 100%; margin-top: 14px;
+            background: #fff; border-radius: 14px;
+            box-shadow: 0 12px 28px rgba(10, 42, 107, 0.14);
             border: 1px solid #e2e8f0; overflow: hidden;
+            display: flex; align-items: center; justify-content: space-between;
+            flex-wrap: wrap; gap: 0;
         }
         .hero-result-head {
             background: var(--navy); color: #fff;
-            padding: 9px 12px; display: flex; align-items: center; justify-content: space-between;
-            font-size: 12px; font-weight: 700;
+            padding: 12px 16px; display: flex; align-items: center; gap: 8px;
+            font-size: 13px; font-weight: 700; white-space: nowrap;
         }
         .hero-result-head .gpa-chip {
-            background: #10b981; color: #fff; font-size: 10px; font-weight: 800;
-            padding: 2px 7px; border-radius: 999px;
+            background: #10b981; color: #fff; font-size: 10.5px; font-weight: 800;
+            padding: 2px 8px; border-radius: 999px;
         }
-        .hero-result-body { padding: 8px 12px; }
+        .hero-result-body {
+            padding: 8px 14px; flex: 1;
+            display: flex; align-items: center; justify-content: center;
+            flex-wrap: wrap; gap: 10px 16px;
+        }
         .res-row {
-            display: flex; align-items: center; justify-content: space-between;
-            padding: 4px 0; border-bottom: 1px dashed #eef2f7; font-size: 12px; font-weight: 600;
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 2px 0; border-bottom: none; font-size: 13px; font-weight: 700;
+            color: var(--navy);
         }
-        .res-row:last-child { border-bottom: none; }
         .res-grade {
-            background: var(--orange); color: #fff; font-size: 10px; font-weight: 800;
-            width: 22px; height: 18px; border-radius: 4px;
+            background: var(--orange); color: #fff; font-size: 10.5px; font-weight: 800;
+            padding: 1px 6px; min-width: 24px; height: 19px; border-radius: 5px;
             display: inline-flex; align-items: center; justify-content: center;
         }
         .hero-result-foot {
-            display: block; text-align: center; background: #f1f5f9;
-            padding: 7px; font-size: 11.5px; font-weight: 700; color: var(--navy);
+            display: inline-flex; align-items: center; justify-content: center;
+            background: #fff7ed; color: var(--orange-dark);
+            border-left: 1px solid #fed7aa;
+            padding: 12px 16px; font-size: 13px; font-weight: 700; white-space: nowrap;
         }
-        .hero-result-foot:hover { background: #e2e8f0; }
+        .hero-result-foot:hover { background: #ffedd5; }
 
         /* ========== DUAL PROGRAM CARDS ========== */
         .program-cards-row {
