@@ -1661,9 +1661,35 @@ $can_view_module = function($module_keys) use ($is_super_or_inst_admin, $user_em
             </div>
             <ul class="submenu" style="<?php echo (strpos($current_page, 'frontend') === 0) ? 'display: block;' : ''; ?> padding-left: 20px; margin-top: 6px;">
                 <?php if ($can_view_module('frontend_setting')): ?>
+                <?php $fe_tab = (string)$this->input->get('tab'); ?>
                 <li>
-                    <a href="<?php echo site_url('institution/frontend_setting'); ?>" class="submenu-link <?php echo ($current_page == 'frontend_setting') ? 'active' : ''; ?>" style="display: flex; align-items: center; gap: 8px; font-weight: 700; color: #1e293b; padding: 6px 10px;">
-                        <i class="fa-solid fa-play" style="font-size: 9px; color: #f59e0b;"></i> Setting
+                    <a href="<?php echo site_url('institution/frontend_setting'); ?>" class="submenu-link <?php echo ($current_page == 'frontend_setting' && ($fe_tab === '' || $fe_tab === 'hero')) ? 'active' : ''; ?>" style="display: flex; align-items: center; gap: 8px; font-weight: 700; color: #1e293b; padding: 6px 10px;">
+                        <i class="fa-solid fa-play" style="font-size: 9px; color: #f59e0b;"></i> Hero &amp; Setting
+                    </a>
+                </li>
+                <li>
+                    <a href="<?php echo site_url('institution/frontend_setting?tab=programs'); ?>" class="submenu-link <?php echo ($current_page == 'frontend_setting' && $fe_tab === 'programs') ? 'active' : ''; ?>" style="display: flex; align-items: center; gap: 8px; font-weight: 700; color: #1e293b; padding: 6px 10px;">
+                        <i class="fa-solid fa-play" style="font-size: 9px; color: #f59e0b;"></i> Program Cards
+                    </a>
+                </li>
+                <li>
+                    <a href="<?php echo site_url('institution/frontend_setting?tab=about'); ?>" class="submenu-link <?php echo ($current_page == 'frontend_setting' && $fe_tab === 'about') ? 'active' : ''; ?>" style="display: flex; align-items: center; gap: 8px; font-weight: 700; color: #1e293b; padding: 6px 10px;">
+                        <i class="fa-solid fa-play" style="font-size: 9px; color: #f59e0b;"></i> About Us
+                    </a>
+                </li>
+                <li>
+                    <a href="<?php echo site_url('institution/frontend_setting?tab=academic'); ?>" class="submenu-link <?php echo ($current_page == 'frontend_setting' && $fe_tab === 'academic') ? 'active' : ''; ?>" style="display: flex; align-items: center; gap: 8px; font-weight: 700; color: #1e293b; padding: 6px 10px;">
+                        <i class="fa-solid fa-play" style="font-size: 9px; color: #f59e0b;"></i> Academic Labels
+                    </a>
+                </li>
+                <li>
+                    <a href="<?php echo site_url('institution/frontend_setting?tab=contact'); ?>" class="submenu-link <?php echo ($current_page == 'frontend_setting' && $fe_tab === 'contact') ? 'active' : ''; ?>" style="display: flex; align-items: center; gap: 8px; font-weight: 700; color: #1e293b; padding: 6px 10px;">
+                        <i class="fa-solid fa-play" style="font-size: 9px; color: #f59e0b;"></i> Notice &amp; Contact
+                    </a>
+                </li>
+                <li>
+                    <a href="<?php echo site_url('institution/frontend_setting?tab=footer'); ?>" class="submenu-link <?php echo ($current_page == 'frontend_setting' && $fe_tab === 'footer') ? 'active' : ''; ?>" style="display: flex; align-items: center; gap: 8px; font-weight: 700; color: #1e293b; padding: 6px 10px;">
+                        <i class="fa-solid fa-play" style="font-size: 9px; color: #f59e0b;"></i> Stats &amp; Footer
                     </a>
                 </li>
                 <?php endif; ?>

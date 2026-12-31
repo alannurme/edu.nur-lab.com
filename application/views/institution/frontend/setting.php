@@ -283,9 +283,39 @@
                     </div>
                 <?php endif; ?>
 
+                <?php
+                $active_fe_tab = strtolower(trim((string)$this->input->get('tab')));
+                $valid_tabs = array('hero', 'programs', 'about', 'academic', 'contact', 'footer', 'all');
+                if (!in_array($active_fe_tab, $valid_tabs, true)) { $active_fe_tab = 'hero'; }
+                $fe_tabs = array(
+                    'hero'     => array('label' => 'Hero & Result Card', 'icon' => 'fa-flag'),
+                    'programs' => array('label' => 'Program Cards',      'icon' => 'fa-layer-group'),
+                    'about'    => array('label' => 'About Us',           'icon' => 'fa-building-columns'),
+                    'academic' => array('label' => 'Academic Labels',    'icon' => 'fa-graduation-cap'),
+                    'contact'  => array('label' => 'Notice & Contact',   'icon' => 'fa-bullhorn'),
+                    'footer'   => array('label' => 'Stats & Footer',     'icon' => 'fa-chart-simple'),
+                    'all'      => array('label' => 'View All',           'icon' => 'fa-list'),
+                );
+                ?>
+                <style>
+                    .fe-tab-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; background: #fff; padding: 10px; border-radius: 14px; border: 1px solid #e2e8f0; }
+                    .fe-tab-pill { display: inline-flex; align-items: center; gap: 7px; padding: 8px 14px; border-radius: 10px; font-size: 13px; font-weight: 700; color: #475569; text-decoration: none; border: 1px solid transparent; transition: all 0.15s; cursor: pointer; background: transparent; }
+                    .fe-tab-pill:hover { background: #f1f5f9; color: #0f172a; }
+                    .fe-tab-pill.active { background: #2563eb; color: #fff; box-shadow: 0 4px 10px rgba(37,99,235,0.22); }
+                    .settings-card[data-fe-tab] { display: none; }
+                    .settings-card[data-fe-tab].fe-show { display: block; }
+                </style>
+                <div class="fe-tab-bar" id="feTabBar">
+                    <?php foreach ($fe_tabs as $tk => $tv): ?>
+                        <button type="button" class="fe-tab-pill <?php echo ($active_fe_tab === $tk) ? 'active' : ''; ?>" onclick="switchFeTab('<?php echo $tk; ?>')" data-tab-btn="<?php echo $tk; ?>">
+                            <i class="fa-solid <?php echo $tv['icon']; ?>"></i> <?php echo $tv['label']; ?>
+                        </button>
+                    <?php endforeach; ?>
+                </div>
+
                 <form action="<?php echo site_url('institution/frontend_setting'); ?>" method="POST" enctype="multipart/form-data">
                     <!-- Hero Section Card -->
-                    <div class="settings-card">
+                    <div class="settings-card" data-fe-tab="hero">
                         <div class="settings-header">
                             <h3><i class="fa-solid fa-flag" style="color:#2563eb;"></i> Hero Banner Section</h3>
                         </div>
@@ -354,7 +384,7 @@
                     </div>
 
                     <!-- About Campus Card -->
-                    <div class="settings-card">
+                    <div class="settings-card" data-fe-tab="about">
                         <div class="settings-header">
                             <h3><i class="fa-solid fa-building-columns" style="color:#059669;"></i> About Campus Section</h3>
                         </div>
@@ -412,7 +442,7 @@
                     </div>
 
                     <!-- Notice Ticker & Social Links -->
-                    <div class="settings-card">
+                    <div class="settings-card" data-fe-tab="contact">
                         <div class="settings-header">
                             <h3><i class="fa-solid fa-bullhorn" style="color:#d97706;"></i> Notice Ticker & Social Profiles</h3>
                         </div>
@@ -443,7 +473,7 @@
                     </div>
 
                     <!-- Homepage Stats & Location Card -->
-                    <div class="settings-card">
+                    <div class="settings-card" data-fe-tab="footer">
                         <div class="settings-header">
                             <h3><i class="fa-solid fa-chart-simple" style="color:#7c3aed;"></i> Homepage Stats &amp; Location</h3>
                         </div>
@@ -512,7 +542,7 @@
                     ?>
 
                     <!-- Hero Extra Controls -->
-                    <div class="settings-card">
+                    <div class="settings-card" data-fe-tab="hero">
                         <div class="settings-header">
                             <h3><i class="fa-solid fa-sliders" style="color:#0a2a6b;"></i> Hero Extra Texts, Badges &amp; Result Card</h3>
                         </div>
@@ -584,7 +614,7 @@
                     </div>
 
                     <!-- Dual Program Cards -->
-                    <div class="settings-card">
+                    <div class="settings-card" data-fe-tab="programs">
                         <div class="settings-header">
                             <h3><i class="fa-solid fa-layer-group" style="color:#f97316;"></i> Dual Program Cards (Hero নিচের ২টি কার্ড)</h3>
                         </div>
@@ -649,7 +679,7 @@
                     </div>
 
                     <!-- About Extra Controls -->
-                    <div class="settings-card">
+                    <div class="settings-card" data-fe-tab="about">
                         <div class="settings-header">
                             <h3><i class="fa-solid fa-quote-left" style="color:#059669;"></i> About Extra (Badge, Quote &amp; 2nd Image)</h3>
                         </div>
@@ -681,7 +711,7 @@
                     </div>
 
                     <!-- Academic & Section Headings -->
-                    <div class="settings-card">
+                    <div class="settings-card" data-fe-tab="academic">
                         <div class="settings-header">
                             <h3><i class="fa-solid fa-graduation-cap" style="color:#2563eb;"></i> Academic, Notice, Gallery &amp; FAQ Headings</h3>
                         </div>
@@ -785,7 +815,7 @@
                     </div>
 
                     <!-- Footer Labels & Hours -->
-                    <div class="settings-card">
+                    <div class="settings-card" data-fe-tab="footer">
                         <div class="settings-header">
                             <h3><i class="fa-solid fa-shoe-prints" style="color:#0a2a6b;"></i> Footer Headings, Office Hours &amp; Legal Links</h3>
                         </div>
@@ -835,6 +865,12 @@
                                 <i class="fa-solid fa-floppy-disk"></i> Save All Frontend Settings
                             </button>
                         </div>
+                    </div>
+
+                    <div style="position: sticky; bottom: 16px; z-index: 40; display: flex; justify-content: flex-end; margin-top: 12px;">
+                        <button type="submit" class="btn-submit" style="box-shadow: 0 10px 24px rgba(37,99,235,0.32);">
+                            <i class="fa-solid fa-floppy-disk"></i> Save Settings
+                        </button>
                     </div>
                 </form>
             </main>
@@ -942,6 +978,21 @@
                 }
             });
         }
+
+        function switchFeTab(tab) {
+            document.querySelectorAll('#feTabBar .fe-tab-pill').forEach(b => {
+                b.classList.toggle('active', b.getAttribute('data-tab-btn') === tab);
+            });
+            document.querySelectorAll('.settings-card[data-fe-tab]').forEach(c => {
+                c.classList.toggle('fe-show', tab === 'all' || c.getAttribute('data-fe-tab') === tab);
+            });
+            if (window.history && window.history.replaceState) {
+                const u = new URL(window.location.href);
+                u.searchParams.set('tab', tab);
+                window.history.replaceState({}, '', u.toString());
+            }
+        }
+        switchFeTab('<?php echo $active_fe_tab; ?>');
     </script>
 
     <?php $this->load->view('institution/includes/footer'); ?>
