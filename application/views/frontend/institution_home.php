@@ -252,9 +252,9 @@
         a { color: inherit; text-decoration: none; }
 
         .container {
-            max-width: 1220px;
+            max-width: 1440px;
             margin: 0 auto;
-            padding: 0 22px;
+            padding: 0 28px;
         }
 
         /* ========== TOP BAR ========== */
