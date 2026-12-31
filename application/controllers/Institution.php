@@ -2494,6 +2494,7 @@ class Institution extends CI_Controller {
         $data['galleries']         = $this->db->where('institution_id', $inst_id)->where('status', 'active')->order_by('id', 'DESC')->get('inst_frontend_galleries')->result();
         $data['news_list']         = $this->db->where('institution_id', $inst_id)->where('status', 'active')->order_by('id', 'DESC')->get('inst_frontend_news')->result();
         $data['classes']           = $this->db->where('institution_id', $inst_id)->order_by('numeric_name', 'ASC')->get('academic_classes')->result();
+        $data['exams']             = $this->db->table_exists('exam_masters') ? $this->db->where('institution_id', $inst_id)->order_by('id', 'DESC')->get('exam_masters')->result() : array();
         $data['frontend_settings'] = $this->db->get_where('inst_frontend_settings', array('institution_id' => $inst_id))->row();
 
         $this->load->view('frontend/institution_home', $data);

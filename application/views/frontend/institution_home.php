@@ -240,6 +240,7 @@
 
         html { scroll-behavior: smooth; }
         * { margin: 0; padding: 0; box-sizing: border-box; }
+        [id$="-section"] { scroll-margin-top: 86px; }
 
         body {
             font-family: 'Hind Siliguri', 'Plus Jakarta Sans', sans-serif;
@@ -1050,7 +1051,7 @@
                                 <div class="res-row"><span><?php echo html_escape($rr[0]); ?></span><span class="res-grade"><?php echo html_escape($rr[1]); ?></span></div>
                             <?php endforeach; ?>
                         </div>
-                        <a href="<?php echo html_escape($res_card_url); ?>" class="hero-result-foot"><?php echo html_escape($res_card_footer); ?> &rarr;</a>
+                        <a href="<?php echo html_escape($res_card_url); ?>" class="hero-result-foot" <?php if (empty($ex['result_card_url']) || $ex['result_card_url'] === 'institution/login' || $ex['result_card_url'] === '#result'): ?>onclick="openResultModal(); return false;"<?php endif; ?>><?php echo html_escape($res_card_footer); ?> &rarr;</a>
                     </div>
                 </div>
             </div>
@@ -1100,37 +1101,33 @@
             </div>
 
             <!-- 4 Feature Tiles -->
-            <?php if ($has_sec('features') && !empty($features)): ?>
-                <div class="feature-strip" id="features-section">
-                    <?php foreach (array_slice($features, 0, 4) as $fi => $feat): ?>
-                        <div class="feat-tile">
-                            <div class="feat-ico" style="background: <?php echo $feature_icon_colors[$fi % 4]; ?>;"><i class="<?php echo html_escape($feat->icon ?: 'fa-solid fa-star'); ?>"></i></div>
-                            <div>
-                                <strong><?php echo html_escape((string)($feat->title ?? '')); ?></strong>
-                                <span><?php echo html_escape(mb_substr((string)($feat->description ?? ''), 0, 42)); ?></span>
-                            </div>
+            <div class="feature-strip" id="features-section" <?php if (empty($features)): ?>style="display:block; height:1px; margin:0; padding:0;"<?php endif; ?>>
+                <?php if (!empty($features)): foreach (array_slice($features, 0, 4) as $fi => $feat): ?>
+                    <div class="feat-tile">
+                        <div class="feat-ico" style="background: <?php echo $feature_icon_colors[$fi % 4]; ?>;"><i class="<?php echo html_escape($feat->icon ?: 'fa-solid fa-star'); ?>"></i></div>
+                        <div>
+                            <strong><?php echo html_escape((string)($feat->title ?? '')); ?></strong>
+                            <span><?php echo html_escape(mb_substr((string)($feat->description ?? ''), 0, 42)); ?></span>
                         </div>
-                    <?php endforeach; ?>
-                </div>
-            <?php endif; ?>
+                    </div>
+                <?php endforeach; endif; ?>
+            </div>
 
             <!-- Dark Navy Service Bar -->
-            <?php if ($has_sec('services') && !empty($services)): ?>
-                <div class="service-bar" id="services-section">
-                    <?php foreach (array_slice($services, 0, 4) as $si => $srv): ?>
-                        <a href="<?php echo site_url('institution/login'); ?>" class="srv-item">
-                            <div class="srv-left">
-                                <div class="srv-ico" style="background: <?php echo $service_icon_colors[$si % 4]; ?>;"><i class="<?php echo html_escape($srv->icon ?: 'fa-solid fa-bolt'); ?>"></i></div>
-                                <div>
-                                    <strong><?php echo html_escape((string)($srv->title ?? '')); ?></strong>
-                                    <small><?php echo html_escape(mb_substr((string)($srv->description ?? ''), 0, 32)); ?></small>
-                                </div>
+            <div class="service-bar" id="services-section" <?php if (empty($services)): ?>style="display:block; height:1px; margin:0; padding:0; background:none; box-shadow:none;"<?php endif; ?>>
+                <?php if (!empty($services)): foreach (array_slice($services, 0, 4) as $si => $srv): ?>
+                    <a href="<?php echo site_url('institution/login'); ?>" class="srv-item">
+                        <div class="srv-left">
+                            <div class="srv-ico" style="background: <?php echo $service_icon_colors[$si % 4]; ?>;"><i class="<?php echo html_escape($srv->icon ?: 'fa-solid fa-bolt'); ?>"></i></div>
+                            <div>
+                                <strong><?php echo html_escape((string)($srv->title ?? '')); ?></strong>
+                                <small><?php echo html_escape(mb_substr((string)($srv->description ?? ''), 0, 32)); ?></small>
                             </div>
-                            <i class="fa-solid fa-chevron-right"></i>
-                        </a>
-                    <?php endforeach; ?>
-                </div>
-            <?php endif; ?>
+                        </div>
+                        <i class="fa-solid fa-chevron-right"></i>
+                    </a>
+                <?php endforeach; endif; ?>
+            </div>
 
             <?php if ($notice_text !== ''): ?>
                 <div class="ticker-bar">
@@ -1184,7 +1181,7 @@
                         <a href="<?php echo html_escape($about_btn_url); ?>" class="btn-cta-orange"><?php echo html_escape($about_btn_text); ?> <i class="fa-solid fa-arrow-right"></i></a>
                     </div>
                     <?php $lead_t = !empty($testimonials[0]) ? $testimonials[0] : null; ?>
-                    <div class="quote-card">
+                    <div class="quote-card" id="testimonials-section">
                         <div class="q-avatar">
                             <?php if ($lead_t && !empty($lead_t->avatar)): ?>
                                 <img src="<?php echo get_inst_img($lead_t->avatar); ?>" alt="">
@@ -1238,7 +1235,7 @@
             <?php endif; ?>
 
             <?php if (!empty($sec_classes)): ?>
-                <div class="class-band-head dark">
+                <div class="class-band-head dark" id="coaching-section">
                     <span><?php echo html_escape($sec_band_title); ?> <small style="font-weight:400; color:#bfdbfe;"><?php echo html_escape($sec_band_subtitle); ?></small></span>
                 </div>
                 <div class="class-grid-5">
@@ -1283,7 +1280,8 @@
                 </div>
             </div>
 
-            <?php if ($has_sec('notice') && !empty($news_list)): ?>
+            <div id="news-section">
+            <?php if (!empty($news_list)): ?>
                 <div class="notice-cards-row">
                     <?php foreach (array_slice($news_list, 0, 3) as $news): ?>
                         <div class="notice-card" onclick='openNewsModal(<?php echo htmlspecialchars(json_encode((string)($news->title ?? '')), ENT_QUOTES, "UTF-8"); ?>, <?php echo htmlspecialchars(json_encode((string)($news->category ?? '')), ENT_QUOTES, "UTF-8"); ?>, <?php echo htmlspecialchars(json_encode((string)($news->publish_date ?? '')), ENT_QUOTES, "UTF-8"); ?>, <?php echo htmlspecialchars(json_encode((string)($news->content ?? '')), ENT_QUOTES, "UTF-8"); ?>)'>
@@ -1297,21 +1295,20 @@
                     <?php endforeach; ?>
                 </div>
             <?php endif; ?>
+            </div>
 
-            <?php if ($has_sec('gallery') && !empty($galleries)): ?>
-                <div class="gallery-grid-3" id="gallery-section">
-                    <?php foreach (array_slice($galleries, 0, 6) as $g): ?>
-                        <div class="gal-tile" onclick="openLightbox('<?php echo get_inst_img($g->image); ?>', '<?php echo html_escape(addslashes((string)($g->title ?? ''))); ?>')">
-                            <?php if (!empty($g->image)): ?>
-                                <img src="<?php echo get_inst_img($g->image); ?>" alt="<?php echo html_escape((string)($g->title ?? 'Gallery')); ?>" loading="lazy">
-                            <?php endif; ?>
-                            <?php if (!empty($g->title)): ?>
-                                <span class="gal-cap"><?php echo html_escape((string)$g->title); ?></span>
-                            <?php endif; ?>
-                        </div>
-                    <?php endforeach; ?>
-                </div>
-            <?php endif; ?>
+            <div class="gallery-grid-3" id="gallery-section" <?php if (empty($galleries)): ?>style="display:block; height:1px;"<?php endif; ?>>
+                <?php if (!empty($galleries)): foreach (array_slice($galleries, 0, 6) as $g): ?>
+                    <div class="gal-tile" onclick="openLightbox('<?php echo get_inst_img($g->image); ?>', '<?php echo html_escape(addslashes((string)($g->title ?? ''))); ?>')">
+                        <?php if (!empty($g->image)): ?>
+                            <img src="<?php echo get_inst_img($g->image); ?>" alt="<?php echo html_escape((string)($g->title ?? 'Gallery')); ?>" loading="lazy">
+                        <?php endif; ?>
+                        <?php if (!empty($g->title)): ?>
+                            <span class="gal-cap"><?php echo html_escape((string)$g->title); ?></span>
+                        <?php endif; ?>
+                    </div>
+                <?php endforeach; endif; ?>
+            </div>
         </div>
     </section>
     <?php endif; ?>
@@ -1425,7 +1422,7 @@
                     <h4><?php echo html_escape($footer_col3_title); ?></h4>
                     <ul class="f-links">
                         <li><a href="#" onclick="openAdmissionModal(); return false;">অনলাইন ভর্তি</a></li>
-                        <li><a href="<?php echo site_url('institution/login'); ?>">অনলাইন ফলাফল</a></li>
+                        <li><a href="#" onclick="openResultModal(); return false;">অনলাইন ফলাফল</a></li>
                         <li><a href="<?php echo site_url('institution/login'); ?>">Student / Parent Portal</a></li>
                         <li><a href="#notice-section">নোটিশ বোর্ড</a></li>
                     </ul>
@@ -1559,7 +1556,91 @@
         </div>
     </div>
 
+    <!-- Online Result Lookup Modal -->
+    <div id="resultModal" class="modal-backdrop" onclick="closeModal('resultModal')">
+        <div class="modal-box" onclick="event.stopPropagation()" style="max-width:620px;">
+            <button type="button" class="modal-close" onclick="closeModal('resultModal')"><i class="fa-solid fa-xmark"></i></button>
+            <div style="display:flex; align-items:center; gap:12px; margin-bottom:16px;">
+                <div style="width:44px; height:44px; border-radius:12px; background:#eff6ff; color:var(--navy); display:flex; align-items:center; justify-content:center; font-size:20px;">
+                    <i class="fa-solid fa-square-poll-vertical"></i>
+                </div>
+                <div>
+                    <h2 style="font-size:19px; color:var(--navy); margin:0;">অনলাইনে ফলাফল দেখুন</h2>
+                    <p style="font-size:12.5px; color:var(--muted); margin:0;"><?php echo html_escape($inst_name); ?></p>
+                </div>
+            </div>
+            <form id="onlineResultForm" onsubmit="handleResultLookup(event)">
+                <input type="hidden" name="institution_id" value="<?php echo $institution->id; ?>">
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px;">
+                    <div>
+                        <label style="display:block; font-size:12.5px; font-weight:700; margin-bottom:4px;">শ্রেণী (Class)</label>
+                        <select name="class_id" class="cf-input" style="margin:0; background:#fff;">
+                            <option value="">সকল শ্রেণী</option>
+                            <?php if (!empty($classes)): foreach ($classes as $c): ?>
+                                <option value="<?php echo $c->id; ?>"><?php echo html_escape((string)($c->name ?? '')); ?></option>
+                            <?php endforeach; endif; ?>
+                        </select>
+                    </div>
+                    <div>
+                        <label style="display:block; font-size:12.5px; font-weight:700; margin-bottom:4px;">পরীক্ষা (Exam)</label>
+                        <select name="exam_id" class="cf-input" style="margin:0; background:#fff;">
+                            <option value="">সর্বশেষ পরীক্ষা</option>
+                            <?php if (!empty($exams)): foreach ($exams as $exm): ?>
+                                <option value="<?php echo $exm->id; ?>"><?php echo html_escape((string)($exm->name ?? '')); ?></option>
+                            <?php endforeach; endif; ?>
+                        </select>
+                    </div>
+                </div>
+                <div style="display:flex; gap:10px; margin-bottom:14px;">
+                    <input type="text" name="roll_no" required placeholder="শিক্ষার্থীর রোল নম্বর লিখুন" class="cf-input" style="margin:0; flex:1;">
+                    <button type="submit" id="resultSearchBtn" class="btn-nav-apply" style="flex-shrink:0;"><i class="fa-solid fa-magnifying-glass"></i> খুঁজুন</button>
+                </div>
+            </form>
+            <div id="resultOutputBox"></div>
+        </div>
+    </div>
+
     <script>
+        function openResultModal() {
+            const m = document.getElementById('resultModal');
+            if (m) { m.style.display = 'flex'; }
+        }
+        function handleResultLookup(e) {
+            e.preventDefault();
+            const form = document.getElementById('onlineResultForm');
+            const btn = document.getElementById('resultSearchBtn');
+            const out = document.getElementById('resultOutputBox');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> খোঁজা হচ্ছে...';
+            out.innerHTML = '';
+            fetch('<?php echo site_url("home/lookup_result"); ?>', { method: 'POST', body: new FormData(form) })
+                .then(r => r.json())
+                .then(d => {
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="fa-solid fa-magnifying-glass"></i> খুঁজুন';
+                    if (d.status !== 'success') {
+                        out.innerHTML = '<div style="background:#fee2e2; color:#b91c1c; border:1px solid #fecaca; padding:12px 14px; border-radius:10px; font-size:13.5px; font-weight:600;">' + (d.message || 'ফলাফল পাওয়া যায়নি।') + '</div>';
+                        return;
+                    }
+                    let rowsHtml = '';
+                    (d.marks || []).forEach(m => {
+                        rowsHtml += '<tr><td style="padding:8px 10px; border-bottom:1px solid #e2e8f0;">' + m.subject + '</td><td style="padding:8px 10px; border-bottom:1px solid #e2e8f0; text-align:center;">' + m.marks + '</td><td style="padding:8px 10px; border-bottom:1px solid #e2e8f0; text-align:center; font-weight:700; color:#f97316;">' + m.grade + '</td><td style="padding:8px 10px; border-bottom:1px solid #e2e8f0; text-align:center;">' + m.gpa + '</td></tr>';
+                    });
+                    out.innerHTML =
+                        '<div style="border:1px solid #dbeafe; border-radius:12px; overflow:hidden;">' +
+                        '<div style="background:#0a2a6b; color:#fff; padding:12px 16px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;">' +
+                        '<div><strong>' + d.student.name + '</strong><br><small style="color:#bfdbfe;">রোল: ' + d.student.roll_no + (d.student.class ? ' • ' + d.student.class : '') + '</small></div>' +
+                        '<div style="text-align:right;"><strong>GPA: ' + d.avg_gpa + '</strong><br><small style="color:#fed7aa;">মোট নম্বর: ' + d.total_marks + '</small></div>' +
+                        '</div>' +
+                        '<table style="width:100%; border-collapse:collapse; font-size:13.5px;"><thead><tr style="background:#f1f5f9;"><th style="padding:8px 10px; text-align:left;">বিষয়</th><th style="padding:8px 10px;">নম্বর</th><th style="padding:8px 10px;">গ্রেড</th><th style="padding:8px 10px;">GPA</th></tr></thead><tbody>' + rowsHtml + '</tbody></table>' +
+                        '</div>';
+                })
+                .catch(() => {
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="fa-solid fa-magnifying-glass"></i> খুঁজুন';
+                    out.innerHTML = '<div style="background:#fee2e2; color:#b91c1c; border:1px solid #fecaca; padding:12px 14px; border-radius:10px; font-size:13.5px; font-weight:600;">সার্ভার ত্রুটি হয়েছে। আবার চেষ্টা করুন।</div>';
+                });
+        }
         function openAdmissionModal() {
             const m = document.getElementById('admissionModal');
             if (m) {

@@ -216,6 +216,7 @@ class Home extends CI_Controller {
         $data['galleries']         = $this->db->where('institution_id', $inst_id)->where('status', 'active')->order_by('id', 'DESC')->get('inst_frontend_galleries')->result();
         $data['news_list']         = $this->db->where('institution_id', $inst_id)->where('status', 'active')->order_by('id', 'DESC')->get('inst_frontend_news')->result();
         $data['classes']           = $this->db->where('institution_id', $inst_id)->order_by('numeric_name', 'ASC')->get('academic_classes')->result();
+        $data['exams']             = $this->db->table_exists('exam_masters') ? $this->db->where('institution_id', $inst_id)->order_by('id', 'DESC')->get('exam_masters')->result() : array();
         $data['frontend_settings'] = $this->db->get_where('inst_frontend_settings', array('institution_id' => $inst_id))->row();
         $integrations = array();
         if ($this->db->table_exists('site_integrations')) {
@@ -226,6 +227,79 @@ class Home extends CI_Controller {
         $data['integrations'] = $integrations;
 
         $this->load->view('frontend/institution_home', $data);
+    }
+
+    public function lookup_result() {
+        header('Content-Type: application/json; charset=utf-8');
+        $inst_id  = intval($this->input->post('institution_id'));
+        $class_id = intval($this->input->post('class_id'));
+        $exam_id  = intval($this->input->post('exam_id'));
+        $roll_no  = trim((string)$this->input->post('roll_no'));
+
+        if ($inst_id <= 0 || $roll_no === '') {
+            echo json_encode(array('status' => 'error', 'message' => 'দয়া করে রোল নম্বর প্রদান করুন।'));
+            return;
+        }
+
+        $this->db->where('institution_id', $inst_id);
+        $this->db->where('roll_no', $roll_no);
+        if ($class_id > 0) {
+            $this->db->where('class_id', $class_id);
+        }
+        $student = $this->db->get('admissions')->row();
+
+        if (!$student) {
+            echo json_encode(array('status' => 'error', 'message' => 'এই রোল নম্বরের কোনো শিক্ষার্থী পাওয়া যায়নি।'));
+            return;
+        }
+
+        $this->db->select('em.obtained_marks, em.grade, em.gpa, em.remarks, sub.name as subject_name, ex.name as exam_name');
+        $this->db->from('exam_marks em');
+        $this->db->join('academic_subjects sub', 'sub.id = em.subject_id', 'left');
+        $this->db->join('exam_masters ex', 'ex.id = em.exam_id', 'left');
+        $this->db->where('em.institution_id', $inst_id);
+        $this->db->where('em.student_id', $student->id);
+        if ($exam_id > 0) {
+            $this->db->where('em.exam_id', $exam_id);
+        }
+        $this->db->order_by('em.exam_id', 'DESC');
+        $this->db->order_by('sub.name', 'ASC');
+        $rows = $this->db->get()->result();
+
+        if (empty($rows)) {
+            echo json_encode(array('status' => 'error', 'message' => 'এই শিক্ষার্থীর কোনো ফলাফল এখনো প্রকাশিত হয়নি।'));
+            return;
+        }
+
+        $class_row = !empty($student->class_id) ? $this->db->get_where('academic_classes', array('id' => $student->class_id))->row() : null;
+        $total_marks = 0;
+        $total_gpa   = 0;
+        $marks = array();
+        foreach ($rows as $r) {
+            $total_marks += floatval($r->obtained_marks);
+            $total_gpa   += floatval($r->gpa);
+            $marks[] = array(
+                'subject' => (string)($r->subject_name ?: 'Subject'),
+                'exam'    => (string)($r->exam_name ?: ''),
+                'marks'   => $r->obtained_marks,
+                'grade'   => (string)($r->grade ?: '-'),
+                'gpa'     => number_format(floatval($r->gpa), 2)
+            );
+        }
+        $avg_gpa = count($marks) > 0 ? number_format($total_gpa / count($marks), 2) : '0.00';
+
+        echo json_encode(array(
+            'status' => 'success',
+            'student' => array(
+                'name'    => trim((string)$student->first_name . ' ' . (string)$student->last_name),
+                'roll_no' => (string)$student->roll_no,
+                'class'   => $class_row ? (string)$class_row->name : ''
+            ),
+            'exam_name'   => (string)($rows[0]->exam_name ?: 'Exam Result'),
+            'total_marks' => $total_marks,
+            'avg_gpa'     => $avg_gpa,
+            'marks'       => $marks
+        ));
     }
 
     public function sitemap() {
