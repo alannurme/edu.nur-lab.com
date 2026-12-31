@@ -4514,15 +4514,15 @@ class Institution extends CI_Controller {
                 'hero_explore_btn_text', 'hero_badge_1', 'hero_badge_2', 'hero_badge_3', 'hero_float_badge',
                 'result_card_title', 'result_card_badge', 'result_card_rows', 'result_card_footer', 'result_card_url',
                 'prog1_kicker', 'prog1_title', 'prog1_desc', 'prog1_btn_text', 'prog1_btn_url',
-                'prog2_kicker', 'prog2_title', 'prog2_desc', 'prog2_btn_text', 'prog2_btn_url',
+                'prog2_kicker', 'prog2_title', 'prog2_desc', 'prog2_btn_text', 'prog2_btn_url', 'prog2_chips',
                 'about_badge', 'about_btn_text', 'about_btn_url', 'about_quote', 'about_quote_author',
-                'academic_badge', 'academic_title', 'academic_subtitle',
+                'academic_visible', 'academic_badge', 'academic_title', 'academic_subtitle',
                 'kg_band_title', 'kg_band_subtitle', 'sec_band_title', 'sec_band_subtitle',
                 'kg_card_desc', 'sec_card_desc', 'class_more_text',
                 'notice_badge', 'notice_all_text', 'gallery_all_text',
                 'faq_badge', 'faq_title', 'faq_subtitle', 'faq_call_label', 'faq_call_btn_text',
                 'contact_note', 'contact_btn_text',
-                'footer_col2_title', 'footer_col3_title', 'footer_col4_title',
+                'footer_col2_title', 'footer_col3_title', 'footer_col3_links', 'footer_col4_title',
                 'office_hours', 'footer_copyright', 'privacy_text', 'privacy_url', 'terms_text', 'terms_url'
             );
             $new_extra = $existing_extra;

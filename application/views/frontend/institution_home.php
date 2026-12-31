@@ -135,6 +135,17 @@
     $prog2_desc     = $exv('prog2_desc', 'Focused academic coaching & exam preparation');
     $prog2_btn_text = $exv('prog2_btn_text', 'Enroll Now');
     $prog2_btn_url  = $exv('prog2_btn_url', '#admission');
+    $prog2_chips_raw = $exv('prog2_chips', 'Math, Science, English');
+    $prog2_chips     = array_values(array_filter(array_map('trim', explode(',', $prog2_chips_raw))));
+    $academic_visible = ($exv('academic_visible', '1') !== '0');
+    $footer_col3_raw = $exv('footer_col3_links', "Online Admission | #admission\nOnline Result | #result\nStudent / Parent Portal | institution/login\nNotice Board | #notice-section");
+    $footer_col3_links = array();
+    foreach (preg_split('/\r\n|\r|\n/', $footer_col3_raw) as $fl) {
+        $fl = trim($fl);
+        if ($fl === '') continue;
+        $parts = array_map('trim', explode('|', $fl, 2));
+        $footer_col3_links[] = array($parts[0], isset($parts[1]) ? $parts[1] : '#');
+    }
 
     $about_title        = !empty($frontend_settings->about_title) ? $frontend_settings->about_title : 'Building Strong Foundations for Bright Futures';
     $about_desc         = !empty($frontend_settings->about_description) ? $frontend_settings->about_description : 'We provide a caring, safe, and technology-driven learning environment for students from Play to Class 10.';
@@ -470,6 +481,52 @@
             display: flex; align-items: center; justify-content: center;
         }
         .hero-photo-ring img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .hero-slide-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.6s ease; pointer-events: none; }
+        .hero-slide-img.active { opacity: 1; }
+        .hero-slider-btn {
+            position: absolute; top: 50%; transform: translateY(-50%); z-index: 4;
+            width: 36px; height: 36px; border-radius: 50%; border: none; cursor: pointer;
+            background: rgba(10,42,107,0.72); color: #fff; font-size: 13px;
+            display: flex; align-items: center; justify-content: center;
+            transition: background 0.2s;
+        }
+        .hero-slider-btn:hover { background: var(--orange); }
+        .hero-slider-btn.prev { left: 12px; }
+        .hero-slider-btn.next { right: 12px; }
+        .hero-slider-dots {
+            position: absolute; bottom: 12px; right: 18px; z-index: 4;
+            display: flex; gap: 6px;
+        }
+        .hero-slider-dot {
+            width: 9px; height: 9px; border-radius: 999px; border: none; cursor: pointer;
+            background: rgba(255,255,255,0.6); transition: all 0.2s;
+        }
+        .hero-slider-dot.active { width: 22px; background: var(--orange); }
+
+        /* ========== TESTIMONIALS ========== */
+        .testi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+        .testi-card {
+            background: #fff; border: 1px solid #e2e8f0; border-radius: 16px;
+            padding: 20px; box-shadow: 0 8px 22px rgba(10,42,107,0.06);
+            display: flex; flex-direction: column; justify-content: space-between;
+            transition: transform 0.2s, border-color 0.2s;
+        }
+        .testi-card:hover { transform: translateY(-3px); border-color: #fdba74; }
+        .testi-stars { color: #f59e0b; font-size: 12.5px; margin-bottom: 10px; letter-spacing: 2px; }
+        .testi-quote { font-size: 14px; color: #334155; line-height: 1.65; margin-bottom: 16px; font-style: italic; }
+        .testi-person { display: flex; align-items: center; gap: 11px; border-top: 1px solid #f1f5f9; padding-top: 12px; }
+        .testi-avatar {
+            width: 42px; height: 42px; border-radius: 50%; flex-shrink: 0;
+            background: linear-gradient(135deg, var(--navy), var(--navy-mid));
+            color: #fff; font-weight: 800; font-size: 16px;
+            display: flex; align-items: center; justify-content: center;
+            overflow: hidden; border: 2px solid #fed7aa;
+        }
+        .testi-avatar img { width: 100%; height: 100%; object-fit: cover; }
+        .testi-person strong { display: block; font-size: 14px; color: var(--navy); line-height: 1.2; }
+        .testi-person span { display: block; font-size: 12px; color: var(--muted); }
+        @media (max-width: 1024px) { .testi-grid { grid-template-columns: repeat(2, 1fr); } }
+        @media (max-width: 640px) { .testi-grid { grid-template-columns: 1fr; } }
         .hero-photo-empty { color: rgba(255,255,255,0.65); text-align: center; padding: 20px; }
         .hero-photo-empty i { font-size: 48px; margin-bottom: 10px; display: block; color: var(--orange); }
 
@@ -1006,11 +1063,11 @@
                         <span class="pill-ico"><i class="fa-solid fa-book-open"></i></span>
                         <span><?php echo html_escape($hero_pill_text); ?></span>
                     </div>
-                    <h1 class="hero-title"><?php echo html_escape($hero_title); ?></h1>
+                    <h1 class="hero-title" id="heroSlideTitle"><?php echo html_escape($hero_title); ?></h1>
                     <?php if ($hero_ribbon_text !== ''): ?>
                         <div class="hero-ribbon"><span><?php echo html_escape($hero_ribbon_text); ?></span></div>
                     <?php endif; ?>
-                    <p class="hero-sub"><?php echo html_escape($hero_sub); ?></p>
+                    <p class="hero-sub" id="heroSlideSub"><?php echo html_escape($hero_sub); ?></p>
                     <div class="hero-ctas">
                         <button type="button" onclick="openAdmissionModal()" class="btn-cta-orange"><?php echo html_escape($hero_btn); ?> <i class="fa-solid fa-arrow-right"></i></button>
                         <a href="<?php echo site_url('institution/login'); ?>" class="btn-cta-outline"><i class="fa-solid fa-graduation-cap"></i> <?php echo html_escape($hero_explore_btn); ?></a>
@@ -1029,8 +1086,36 @@
                 </div>
 
                 <div class="hero-visual">
-                    <div class="hero-photo-ring">
-                        <?php if ($hero_img !== ''): ?>
+                    <div class="hero-photo-ring" id="heroCarousel">
+                        <?php
+                        $hero_slides_data = array();
+                        if (!empty($sliders)) {
+                            foreach ($sliders as $sl) {
+                                $s_img = !empty($sl->image) ? get_inst_img($sl->image) : $hero_img;
+                                $hero_slides_data[] = array(
+                                    'image'    => $s_img,
+                                    'title'    => !empty($sl->title) ? (string)$sl->title : $hero_title,
+                                    'subtitle' => !empty($sl->subtitle) ? (string)$sl->subtitle : $hero_sub
+                                );
+                            }
+                        }
+                        ?>
+                        <?php if (!empty($hero_slides_data)): ?>
+                            <?php foreach ($hero_slides_data as $si => $hs): ?>
+                                <?php if (!empty($hs['image'])): ?>
+                                    <img src="<?php echo $hs['image']; ?>" alt="<?php echo html_escape($hs['title']); ?>" class="hero-slide-img <?php echo $si === 0 ? 'active' : ''; ?>" data-title="<?php echo html_escape($hs['title']); ?>" data-sub="<?php echo html_escape($hs['subtitle']); ?>">
+                                <?php endif; ?>
+                            <?php endforeach; ?>
+                            <?php if (count($hero_slides_data) > 1): ?>
+                                <button type="button" class="hero-slider-btn prev" onclick="stepHeroSlide(-1)" aria-label="Previous"><i class="fa-solid fa-chevron-left"></i></button>
+                                <button type="button" class="hero-slider-btn next" onclick="stepHeroSlide(1)" aria-label="Next"><i class="fa-solid fa-chevron-right"></i></button>
+                                <div class="hero-slider-dots">
+                                    <?php foreach ($hero_slides_data as $si => $hs): ?>
+                                        <button type="button" class="hero-slider-dot <?php echo $si === 0 ? 'active' : ''; ?>" onclick="goHeroSlide(<?php echo $si; ?>)" aria-label="Slide <?php echo $si + 1; ?>"></button>
+                                    <?php endforeach; ?>
+                                </div>
+                            <?php endif; ?>
+                        <?php elseif ($hero_img !== ''): ?>
                             <img src="<?php echo $hero_img; ?>" alt="<?php echo html_escape($inst_name); ?>">
                         <?php else: ?>
                             <div class="hero-photo-empty">
@@ -1079,11 +1164,13 @@
                         <span class="prog-kicker"><?php echo html_escape($prog2_kicker); ?></span>
                         <h3><?php echo html_escape($prog2_title); ?></h3>
                         <p><?php echo html_escape($prog2_desc); ?></p>
+                        <?php if (!empty($prog2_chips)): $chip_icons = array('fa-solid fa-square-root-variable', 'fa-solid fa-flask', 'fa-solid fa-language', 'fa-solid fa-book'); ?>
                         <div class="prog-card-chips">
-                            <span class="prog-chip"><i class="fa-solid fa-square-root-variable"></i> Math</span>
-                            <span class="prog-chip"><i class="fa-solid fa-flask"></i> Science</span>
-                            <span class="prog-chip"><i class="fa-solid fa-language"></i> English</span>
+                            <?php foreach ($prog2_chips as $ci => $chip_label): ?>
+                                <span class="prog-chip"><i class="<?php echo $chip_icons[$ci % count($chip_icons)]; ?>"></i> <?php echo html_escape($chip_label); ?></span>
+                            <?php endforeach; ?>
                         </div>
+                        <?php endif; ?>
                         <?php if ($prog2_btn_url === '#admission'): ?>
                             <button type="button" onclick="openAdmissionModal()" class="prog-btn-dark"><?php echo html_escape($prog2_btn_text); ?> &rarr;</button>
                         <?php else: ?>
@@ -1181,7 +1268,7 @@
                         <a href="<?php echo html_escape($about_btn_url); ?>" class="btn-cta-orange"><?php echo html_escape($about_btn_text); ?> <i class="fa-solid fa-arrow-right"></i></a>
                     </div>
                     <?php $lead_t = !empty($testimonials[0]) ? $testimonials[0] : null; ?>
-                    <div class="quote-card" id="testimonials-section">
+                    <div class="quote-card">
                         <div class="q-avatar">
                             <?php if ($lead_t && !empty($lead_t->avatar)): ?>
                                 <img src="<?php echo get_inst_img($lead_t->avatar); ?>" alt="">
@@ -1199,7 +1286,7 @@
     <?php endif; ?>
 
     <!-- ACADEMIC CLASSES -->
-    <?php if (!empty($classes)): ?>
+    <?php if ($academic_visible && !empty($classes)): ?>
     <section class="section-pad" id="academic-section">
         <div class="container">
             <div class="sec-head-center">
@@ -1313,6 +1400,41 @@
     </section>
     <?php endif; ?>
 
+    <!-- TESTIMONIALS SECTION -->
+    <?php if ($has_sec('testimonials') && !empty($testimonials)): ?>
+    <section class="section-pad" id="testimonials-section" style="background: #f8fbff;">
+        <div class="container">
+            <div class="sec-head-center">
+                <span class="sec-pill blue">Testimonials</span><br>
+                <h2><?php echo html_escape($sec_title_of('testimonials', 'What Parents & Students Say')); ?></h2>
+            </div>
+            <div class="testi-grid">
+                <?php foreach ($testimonials as $t): ?>
+                    <div class="testi-card">
+                        <div>
+                            <div class="testi-stars"><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i></div>
+                            <p class="testi-quote">"<?php echo html_escape((string)($t->quote ?? '')); ?>"</p>
+                        </div>
+                        <div class="testi-person">
+                            <div class="testi-avatar">
+                                <?php if (!empty($t->avatar)): ?>
+                                    <img src="<?php echo get_inst_img($t->avatar); ?>" alt="<?php echo html_escape((string)($t->name ?? '')); ?>">
+                                <?php else: ?>
+                                    <?php echo strtoupper(substr((string)($t->name ?? 'A'), 0, 1)); ?>
+                                <?php endif; ?>
+                            </div>
+                            <div>
+                                <strong><?php echo html_escape((string)($t->name ?? '')); ?></strong>
+                                <span><?php echo html_escape((string)($t->designation ?? '')); ?></span>
+                            </div>
+                        </div>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+        </div>
+    </section>
+    <?php endif; ?>
+
     <!-- FAQ + MAP/CONTACT -->
     <section class="section-pad" id="faq-section">
         <div class="container">
@@ -1421,10 +1543,18 @@
                 <div>
                     <h4><?php echo html_escape($footer_col3_title); ?></h4>
                     <ul class="f-links">
-                        <li><a href="#" onclick="openAdmissionModal(); return false;">Online Admission</a></li>
-                        <li><a href="#" onclick="openResultModal(); return false;">Online Result</a></li>
-                        <li><a href="<?php echo site_url('institution/login'); ?>">Student / Parent Portal</a></li>
-                        <li><a href="#notice-section">Notice Board</a></li>
+                        <?php foreach ($footer_col3_links as $fl):
+                            $fl_label = $fl[0];
+                            $fl_url   = $fl[1];
+                            if ($fl_url === '#admission'): ?>
+                                <li><a href="#" onclick="openAdmissionModal(); return false;"><?php echo html_escape($fl_label); ?></a></li>
+                            <?php elseif ($fl_url === '#result'): ?>
+                                <li><a href="#" onclick="openResultModal(); return false;"><?php echo html_escape($fl_label); ?></a></li>
+                            <?php else:
+                                $fl_href = preg_match('~^(https?://|#|\./|/)~i', $fl_url) ? $fl_url : site_url($fl_url); ?>
+                                <li><a href="<?php echo html_escape($fl_href); ?>"><?php echo html_escape($fl_label); ?></a></li>
+                            <?php endif;
+                        endforeach; ?>
                     </ul>
                 </div>
 
@@ -1699,6 +1829,27 @@
             document.getElementById('newsModal').style.display = 'flex';
         }
         function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+
+        // Hero Carousel Auto-Slider
+        (function () {
+            const imgs = document.querySelectorAll('#heroCarousel .hero-slide-img');
+            const dots = document.querySelectorAll('#heroCarousel .hero-slider-dot');
+            const titleEl = document.getElementById('heroSlideTitle');
+            const subEl = document.getElementById('heroSlideSub');
+            let idx = 0;
+            window.goHeroSlide = function (n) {
+                if (!imgs.length) return;
+                idx = (n + imgs.length) % imgs.length;
+                imgs.forEach((im, i) => im.classList.toggle('active', i === idx));
+                dots.forEach((dt, i) => dt.classList.toggle('active', i === idx));
+                if (titleEl && imgs[idx].dataset.title) titleEl.textContent = imgs[idx].dataset.title;
+                if (subEl && imgs[idx].dataset.sub) subEl.textContent = imgs[idx].dataset.sub;
+            };
+            window.stepHeroSlide = function (d) { window.goHeroSlide(idx + d); };
+            if (imgs.length > 1) {
+                setInterval(() => window.stepHeroSlide(1), 5000);
+            }
+        })();
     </script>
 </body>
 </html>

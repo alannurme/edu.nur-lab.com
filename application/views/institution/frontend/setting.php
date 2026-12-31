@@ -638,6 +638,10 @@
                                 </div>
                             </div>
                             <div class="form-group">
+                                <label>Card 2 Subject Chips (comma-separated)</label>
+                                <input type="text" name="extra_prog2_chips" class="form-control" value="<?php echo $ev('prog2_chips'); ?>" placeholder="Math, Science, English">
+                            </div>
+                            <div class="form-group">
                                 <label>Card 2 Image <?php if (!empty($ex['prog2_image'])): ?><small style="color:#16a34a;">(Uploaded)</small><?php endif; ?></label>
                                 <input type="file" name="prog2_image" accept="image/*" class="form-control" style="font-size:13px;">
                             </div>
@@ -683,13 +687,20 @@
                         </div>
                         <div class="form-grid-2">
                             <div class="form-group">
-                                <label>Academic Badge</label>
-                                <input type="text" name="extra_academic_badge" class="form-control" value="<?php echo $ev('academic_badge'); ?>" placeholder="আমাদের একাডেমিক">
+                                <label>Show Academic Section</label>
+                                <select name="extra_academic_visible" class="form-control">
+                                    <option value="1" <?php echo ($ev('academic_visible', '1') !== '0') ? 'selected' : ''; ?>>Visible (Show)</option>
+                                    <option value="0" <?php echo ($ev('academic_visible', '1') === '0') ? 'selected' : ''; ?>>Hidden (Hide)</option>
+                                </select>
                             </div>
                             <div class="form-group">
-                                <label>Academic Heading</label>
-                                <input type="text" name="extra_academic_title" class="form-control" value="<?php echo $ev('academic_title'); ?>" placeholder="শ্রেণিভিত্তিক শিক্ষা কার্যক্রম">
+                                <label>Academic Badge</label>
+                                <input type="text" name="extra_academic_badge" class="form-control" value="<?php echo $ev('academic_badge'); ?>" placeholder="Our Academics">
                             </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Academic Heading</label>
+                            <input type="text" name="extra_academic_title" class="form-control" value="<?php echo $ev('academic_title'); ?>" placeholder="Class-wise Academic Programs">
                         </div>
                         <div class="form-group">
                             <label>Academic Subtitle</label>
@@ -809,10 +820,14 @@
                             <div class="form-group">
                                 <label>Terms Text &amp; URL</label>
                                 <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-                                    <input type="text" name="extra_terms_text" class="form-control" value="<?php echo $ev('terms_text'); ?>" placeholder="শর্তাবলী">
+                                    <input type="text" name="extra_terms_text" class="form-control" value="<?php echo $ev('terms_text'); ?>" placeholder="Terms of Use">
                                     <input type="text" name="extra_terms_url" class="form-control" value="<?php echo $ev('terms_url'); ?>" placeholder="#">
                                 </div>
                             </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Footer Column 3 Links (one per line: <code>Label | URL</code> — use <code>#admission</code> or <code>#result</code> for popups)</label>
+                            <textarea name="extra_footer_col3_links" class="form-control" rows="4" placeholder="Online Admission | #admission&#10;Online Result | #result&#10;Student / Parent Portal | institution/login&#10;Notice Board | #notice-section"><?php echo $ev('footer_col3_links'); ?></textarea>
                         </div>
 
                         <div style="margin-top: 24px;">
