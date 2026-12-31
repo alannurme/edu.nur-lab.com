@@ -33,6 +33,8 @@ class Visitor_tracker {
             session_key VARCHAR(64) NULL,
             is_bot TINYINT(1) NOT NULL DEFAULT 0,
             status_code SMALLINT NOT NULL DEFAULT 200,
+            country_code VARCHAR(10) NULL DEFAULT NULL,
+            country_name VARCHAR(100) NULL DEFAULT NULL,
             visited_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
             PRIMARY KEY (id),
             KEY idx_vl_ip (ip_address),
@@ -53,11 +55,21 @@ class Visitor_tracker {
             os VARCHAR(80) NOT NULL DEFAULT 'Unknown',
             device_type VARCHAR(30) NOT NULL DEFAULT 'Desktop',
             is_bot TINYINT(1) NOT NULL DEFAULT 0,
+            country_code VARCHAR(10) NULL DEFAULT NULL,
+            country_name VARCHAR(100) NULL DEFAULT NULL,
             PRIMARY KEY (id),
             UNIQUE KEY uniq_vi_ip (ip_address),
             KEY idx_vi_last_seen (last_seen),
             KEY idx_vi_visits (total_visits)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+
+        // Self-heal country columns on older installs
+        foreach (array('visitor_logs', 'visitor_ips') as $tbl) {
+            $chk = $db->query("SHOW COLUMNS FROM `$tbl` LIKE 'country_code'")->row();
+            if (!$chk) {
+                $db->query("ALTER TABLE `$tbl` ADD COLUMN country_code VARCHAR(10) NULL DEFAULT NULL, ADD COLUMN country_name VARCHAR(100) NULL DEFAULT NULL");
+            }
+        }
 
         $db->query("CREATE TABLE IF NOT EXISTS banned_ips (
             id INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -208,6 +220,12 @@ class Visitor_tracker {
                 ? substr((string)session_id(), 0, 64)
                 : null;
 
+        $country_code = strtoupper(trim((string)($_SERVER['HTTP_CF_IPCOUNTRY'] ?? $_SERVER['GEOIP_COUNTRY_CODE'] ?? '')));
+            if ($country_code === '' || strlen($country_code) > 8) {
+                $country_code = 'UNKNOWN';
+            }
+            $country_name = $country_code === 'BD' ? 'Bangladesh' : ($country_code === 'UNKNOWN' ? 'Unknown' : $country_code);
+
             $db->insert('visitor_logs', array(
                 'ip_address'   => $ip,
                 'user_agent'   => $ua,
@@ -221,6 +239,8 @@ class Visitor_tracker {
                 'session_key'  => $sess_id,
                 'is_bot'       => $parsed['is_bot'],
                 'status_code'  => 200,
+                'country_code' => $country_code,
+                'country_name' => $country_name,
                 'visited_at'   => $now
             ));
 

@@ -77,6 +77,46 @@
                     </form>
                 </div>
             </div>
+
+            <!-- Setup Guide (matching nur-lab.com) -->
+            <div class="card-panel" style="margin-top: 24px;">
+                <h3><i class="fa-solid fa-circle-info" style="color:#2563eb;"></i> Guide — Where to Get These IDs</h3>
+                <p style="font-size:13px; color:#64748b; margin-bottom:16px;">Follow the steps below to find each value, paste it above and click Save. You can paste either the ID/code or the full meta/script tag — it will be extracted automatically.</p>
+                <div class="grid-2">
+                    <div style="border:1px solid #e2e8f0; border-radius:12px; padding:16px; background:#f8fafc;">
+                        <h4 style="font-size:14px; font-weight:800; color:#0f172a; margin:0 0 8px;">Google Analytics ID (<code>G-XXXXXXXXXX</code>)</h4>
+                        <ol style="font-size:12.5px; color:#475569; padding-left:18px; line-height:1.7; margin:0;">
+                            <li>Open <a href="https://analytics.google.com/" target="_blank" rel="noopener">analytics.google.com</a> and select your property.</li>
+                            <li>Go to <strong>Admin → Data streams → Web</strong>.</li>
+                            <li>Copy the <strong>Measurement ID</strong> (<code>G-...</code>) and paste above.</li>
+                        </ol>
+                    </div>
+                    <div style="border:1px solid #e2e8f0; border-radius:12px; padding:16px; background:#f8fafc;">
+                        <h4 style="font-size:14px; font-weight:800; color:#0f172a; margin:0 0 8px;">Search Console Tag</h4>
+                        <ol style="font-size:12.5px; color:#475569; padding-left:18px; line-height:1.7; margin:0;">
+                            <li>Open <a href="https://search.google.com/search-console/" target="_blank" rel="noopener">search.google.com/search-console</a> and add your property.</li>
+                            <li>Choose the <strong>HTML tag</strong> verification method.</li>
+                            <li>Paste the <code>content</code> value or full <code>&lt;meta&gt;</code> tag and click Save.</li>
+                        </ol>
+                    </div>
+                    <div style="border:1px solid #e2e8f0; border-radius:12px; padding:16px; background:#f8fafc;">
+                        <h4 style="font-size:14px; font-weight:800; color:#0f172a; margin:0 0 8px;">Bing Webmaster Code</h4>
+                        <ol style="font-size:12.5px; color:#475569; padding-left:18px; line-height:1.7; margin:0;">
+                            <li>Open <a href="https://www.bing.com/webmasters" target="_blank" rel="noopener">bing.com/webmasters</a> and add your site.</li>
+                            <li>Choose <strong>HTML Meta Tag</strong> verification.</li>
+                            <li>Paste the <code>content</code> value or full <code>&lt;meta&gt;</code> tag above and save.</li>
+                        </ol>
+                    </div>
+                    <div style="border:1px solid #e2e8f0; border-radius:12px; padding:16px; background:#f8fafc;">
+                        <h4 style="font-size:14px; font-weight:800; color:#0f172a; margin:0 0 8px;">Custom Header Scripts</h4>
+                        <ol style="font-size:12.5px; color:#475569; padding-left:18px; line-height:1.7; margin:0;">
+                            <li>Paste Facebook Pixel, TikTok Pixel, GTM or other trusted <code>&lt;script&gt;</code> tags.</li>
+                            <li>Automatically output inside <code>&lt;head&gt;</code> on the frontend.</li>
+                            <li>Only paste trusted code.</li>
+                        </ol>
+                    </div>
+                </div>
+            </div>
         </main>
         <footer class="admin-footer">&copy; <?php echo date('Y'); ?> Edu Nur-Lab. All rights reserved.</footer>
     </div>

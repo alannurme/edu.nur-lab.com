@@ -3395,6 +3395,61 @@ class Admin extends CI_Controller {
         }
     }
 
+    public function visitor_ips() {
+        if (!$this->_is_logged_in()) { redirect('admin/login'); }
+        $user = $this->_require_admin_user();
+        $this->load->library('visitor_tracker');
+        $this->visitor_tracker->ensure_tables();
+        $data = array(
+            'user' => array('name' => $user->name, 'email' => $user->email, 'role' => $user->role),
+            'ips'  => $this->db->order_by('last_seen', 'DESC')->limit(200)->get('visitor_ips')->result()
+        );
+        $this->load->view('admin/visitor_ips', $data);
+    }
+
+    public function visitor_pages() {
+        if (!$this->_is_logged_in()) { redirect('admin/login'); }
+        $user = $this->_require_admin_user();
+        $this->load->library('visitor_tracker');
+        $this->visitor_tracker->ensure_tables();
+        $data = array(
+            'user'  => array('name' => $user->name, 'email' => $user->email, 'role' => $user->role),
+            'pages' => $this->db->query("SELECT request_path, COUNT(*) AS hits, COUNT(DISTINCT ip_address) AS unique_ips, MAX(visited_at) AS last_visit FROM visitor_logs GROUP BY request_path ORDER BY hits DESC LIMIT 100")->result()
+        );
+        $this->load->view('admin/visitor_pages', $data);
+    }
+
+    public function visitor_countries() {
+        if (!$this->_is_logged_in()) { redirect('admin/login'); }
+        $user = $this->_require_admin_user();
+        $this->load->library('visitor_tracker');
+        $this->visitor_tracker->ensure_tables();
+        $data = array(
+            'user'      => array('name' => $user->name, 'email' => $user->email, 'role' => $user->role),
+            'countries' => $this->db->query("SELECT COALESCE(NULLIF(country_code,''), 'UNKNOWN') AS country_code, COALESCE(NULLIF(country_name,''), 'Unknown') AS country_name, COUNT(*) AS visits, COUNT(DISTINCT ip_address) AS unique_ips FROM visitor_logs GROUP BY country_code, country_name ORDER BY visits DESC")->result()
+        );
+        $this->load->view('admin/visitor_countries', $data);
+    }
+
+    public function visitor_details() {
+        if (!$this->_is_logged_in()) { redirect('admin/login'); }
+        $user = $this->_require_admin_user();
+        $this->load->library('visitor_tracker');
+        $this->visitor_tracker->ensure_tables();
+        $filter_ip   = trim((string)$this->input->get('ip'));
+        $filter_type = trim((string)$this->input->get('type'));
+        if ($filter_ip !== '') { $this->db->where('ip_address', $filter_ip); }
+        if ($filter_type === 'human') { $this->db->where('is_bot', 0); }
+        elseif ($filter_type === 'bot') { $this->db->where('is_bot', 1); }
+        $data = array(
+            'user'        => array('name' => $user->name, 'email' => $user->email, 'role' => $user->role),
+            'filter_ip'   => $filter_ip,
+            'filter_type' => $filter_type,
+            'logs'        => $this->db->order_by('id', 'DESC')->limit(150)->get('visitor_logs')->result()
+        );
+        $this->load->view('admin/visitor_details', $data);
+    }
+
     public function visitor_report() {
         if (!$this->_is_logged_in()) {
             redirect('admin/login');
@@ -3503,6 +3558,20 @@ class Admin extends CI_Controller {
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 
+        $this->db->query("CREATE TABLE IF NOT EXISTS url_redirects (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            source_url VARCHAR(500) NOT NULL,
+            target_url VARCHAR(500) NOT NULL,
+            redirect_type SMALLINT NOT NULL DEFAULT 301,
+            is_active TINYINT(1) DEFAULT 1,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+
+        // Self-heal robots directive column
+        if (!$this->db->query("SHOW COLUMNS FROM `seo_configs` LIKE 'robots_meta'")->row()) {
+            $this->db->query("ALTER TABLE `seo_configs` ADD COLUMN `robots_meta` VARCHAR(60) DEFAULT 'index, follow'");
+        }
+
         $data = array();
         $data['user'] = array('name' => $user->name, 'email' => $user->email, 'role' => $user->role);
 
@@ -3516,6 +3585,63 @@ class Admin extends CI_Controller {
         } elseif ($this->input->get('delete')) {
             $this->db->where('id', intval($this->input->get('delete')))->delete('seo_configs');
             $data['success'] = 'SEO profile deleted.';
+        } elseif ($this->input->get('toggle_redir')) {
+            $id = intval($this->input->get('toggle_redir'));
+            $row = $this->db->get_where('url_redirects', array('id' => $id))->row();
+            if ($row) {
+                $this->db->where('id', $id)->update('url_redirects', array('is_active' => $row->is_active ? 0 : 1));
+                $data['success'] = 'Redirect rule status updated.';
+            }
+        } elseif ($this->input->get('delete_redir')) {
+            $this->db->where('id', intval($this->input->get('delete_redir')))->delete('url_redirects');
+            $data['success'] = 'Redirect rule deleted.';
+        }
+
+        if ($this->input->post('save_redirect')) {
+            $src = trim((string)$this->input->post('source_url'));
+            $tgt = trim((string)$this->input->post('target_url'));
+            $rtype = intval($this->input->post('redirect_type')) === 302 ? 302 : 301;
+            if ($src !== '' && $tgt !== '') {
+                $this->db->insert('url_redirects', array(
+                    'source_url'    => $src,
+                    'target_url'    => $tgt,
+                    'redirect_type' => $rtype,
+                    'is_active'     => 1
+                ));
+                $data['success'] = 'Redirect rule created.';
+            }
+        }
+
+        if ($this->input->post('save_robots')) {
+            $robots_content = (string)$this->input->post('robots_content');
+            @file_put_contents(FCPATH . 'robots.txt', $robots_content);
+            $data['success'] = 'robots.txt updated successfully.';
+        }
+
+        if ($this->input->post('generate_sitemap')) {
+            $base = rtrim(base_url(), '/');
+            $urls = array(
+                $base . '/',
+                $base . '/login',
+                $base . '/student',
+                $base . '/parent'
+            );
+            if ($this->db->table_exists('institutions')) {
+                $insts = $this->db->select('alias_url, custom_domain')->where('status', 'active')->get('institutions')->result();
+                foreach ($insts as $ins) {
+                    if (!empty($ins->alias_url)) {
+                        $urls[] = $base . '/' . ltrim($ins->alias_url, '/');
+                    }
+                }
+            }
+            $today = date('Y-m-d');
+            $xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n";
+            foreach (array_unique($urls) as $u) {
+                $xml .= "  <url><loc>" . htmlspecialchars($u, ENT_XML1, 'UTF-8') . "</loc><lastmod>{$today}</lastmod><priority>0.8</priority></url>\n";
+            }
+            $xml .= "</urlset>\n";
+            @file_put_contents(FCPATH . 'sitemap.xml', $xml);
+            $data['success'] = 'sitemap.xml generated with ' . count(array_unique($urls)) . ' URLs!';
         }
 
         if ($this->input->post('save_seo_config')) {
@@ -3530,6 +3656,7 @@ class Admin extends CI_Controller {
                 'og_title'           => trim((string)$this->input->post('og_title')),
                 'og_description'     => trim((string)$this->input->post('og_description')),
                 'og_image'           => trim((string)$this->input->post('og_image')),
+                'robots_meta'        => trim((string)$this->input->post('robots_meta')) ?: 'index, follow',
                 'schema_markup'      => trim((string)$this->input->post('schema_markup')),
                 'is_active'          => $this->input->post('is_active') ? 1 : 0
             );
@@ -3546,6 +3673,15 @@ class Admin extends CI_Controller {
             ? $this->db->get_where('seo_configs', array('id' => intval($this->input->get('edit'))))->row()
             : null;
         $data['configs'] = $this->db->order_by('id', 'DESC')->get('seo_configs')->result();
+        $data['redirects'] = $this->db->order_by('id', 'DESC')->get('url_redirects')->result();
+        $data['crawlers'] = $this->db->table_exists('visitor_logs')
+            ? $this->db->where('is_bot', 1)->order_by('id', 'DESC')->limit(10)->get('visitor_logs')->result()
+            : array();
+        $data['robots_content'] = is_file(FCPATH . 'robots.txt')
+            ? file_get_contents(FCPATH . 'robots.txt')
+            : "User-agent: *\nAllow: /\nDisallow: /admin/\nSitemap: " . rtrim(base_url(), '/') . "/sitemap.xml\n";
+        $data['sitemap_exists'] = is_file(FCPATH . 'sitemap.xml');
+        $data['sitemap_updated'] = $data['sitemap_exists'] ? date('d M Y, h:i A', filemtime(FCPATH . 'sitemap.xml')) : 'Never';
         $this->load->view('admin/seo_settings', $data);
     }
 

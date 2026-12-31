@@ -200,36 +200,37 @@ if (!isset($user) || !is_array($user)) {
             </ul>
         </li>
 
-        <!-- Tracking & SEO Dropdown Menu -->
-        <li class="menu-item <?php echo in_array($current_page, array('visitor_report', 'ip_ban', 'seo_settings', 'google_analytics')) ? 'open active' : ''; ?>">
+        <!-- Visitor Tracking Dropdown Menu (matching nur-lab.com) -->
+        <li class="menu-item <?php echo in_array($current_page, array('visitor_ips', 'visitor_pages', 'visitor_countries', 'visitor_details', 'visitor_report', 'ip_ban')) ? 'open active' : ''; ?>">
             <div class="menu-link" id="trackingToggle" style="cursor: pointer;">
                 <div class="menu-link-left">
                     <i class="fa-solid fa-chart-line"></i>
-                    <span>Tracking & SEO</span>
+                    <span>Visitor Tracking</span>
                 </div>
                 <i class="fa-solid fa-chevron-down" style="font-size: 10px;"></i>
             </div>
-            <ul class="submenu" style="<?php echo in_array($current_page, array('visitor_report', 'ip_ban', 'seo_settings', 'google_analytics')) ? 'display: block;' : ''; ?>">
-                <li>
-                    <a href="<?php echo site_url('admin/visitor_report'); ?>" class="submenu-link <?php echo ($current_page == 'visitor_report') ? 'active' : ''; ?>">
-                        Visitor Tracking
-                    </a>
-                </li>
-                <li>
-                    <a href="<?php echo site_url('admin/ip_ban'); ?>" class="submenu-link <?php echo ($current_page == 'ip_ban') ? 'active' : ''; ?>">
-                        IP Ban Manager
-                    </a>
-                </li>
-                <li>
-                    <a href="<?php echo site_url('admin/seo_settings'); ?>" class="submenu-link <?php echo ($current_page == 'seo_settings') ? 'active' : ''; ?>">
-                        SEO Settings
-                    </a>
-                </li>
-                <li>
-                    <a href="<?php echo site_url('admin/google_analytics'); ?>" class="submenu-link <?php echo ($current_page == 'google_analytics') ? 'active' : ''; ?>">
-                        Google Analytics
-                    </a>
-                </li>
+            <ul class="submenu" style="<?php echo in_array($current_page, array('visitor_ips', 'visitor_pages', 'visitor_countries', 'visitor_details', 'visitor_report', 'ip_ban')) ? 'display: block;' : ''; ?>">
+                <li><a href="<?php echo site_url('admin/visitor_ips'); ?>" class="submenu-link <?php echo ($current_page == 'visitor_ips') ? 'active' : ''; ?>">IP List</a></li>
+                <li><a href="<?php echo site_url('admin/visitor_pages'); ?>" class="submenu-link <?php echo ($current_page == 'visitor_pages') ? 'active' : ''; ?>">Visited Pages</a></li>
+                <li><a href="<?php echo site_url('admin/visitor_countries'); ?>" class="submenu-link <?php echo ($current_page == 'visitor_countries') ? 'active' : ''; ?>">Countries</a></li>
+                <li><a href="<?php echo site_url('admin/visitor_details'); ?>" class="submenu-link <?php echo ($current_page == 'visitor_details') ? 'active' : ''; ?>">Visitor Details</a></li>
+                <li><a href="<?php echo site_url('admin/visitor_report'); ?>" class="submenu-link <?php echo ($current_page == 'visitor_report') ? 'active' : ''; ?>">Visitor Report</a></li>
+                <li><a href="<?php echo site_url('admin/ip_ban'); ?>" class="submenu-link <?php echo ($current_page == 'ip_ban') ? 'active' : ''; ?>">IP Ban Tracking</a></li>
+            </ul>
+        </li>
+
+        <!-- SEO & Google Setup Menu -->
+        <li class="menu-item <?php echo in_array($current_page, array('seo_settings', 'google_analytics')) ? 'open active' : ''; ?>">
+            <div class="menu-link" id="seoToggle" style="cursor: pointer;">
+                <div class="menu-link-left">
+                    <i class="fa-solid fa-magnifying-glass-chart"></i>
+                    <span>SEO &amp; Google</span>
+                </div>
+                <i class="fa-solid fa-chevron-down" style="font-size: 10px;"></i>
+            </div>
+            <ul class="submenu" style="<?php echo in_array($current_page, array('seo_settings', 'google_analytics')) ? 'display: block;' : ''; ?>">
+                <li><a href="<?php echo site_url('admin/seo_settings'); ?>" class="submenu-link <?php echo ($current_page == 'seo_settings') ? 'active' : ''; ?>">SEO Settings</a></li>
+                <li><a href="<?php echo site_url('admin/google_analytics'); ?>" class="submenu-link <?php echo ($current_page == 'google_analytics') ? 'active' : ''; ?>">Google Analytics</a></li>
             </ul>
         </li>
 
@@ -357,7 +358,8 @@ if (!isset($user) || !is_array($user)) {
                 'smsToggle',
                 'settingsToggle',
                 'cmsToggle',
-                'trackingToggle'
+                'trackingToggle',
+                'seoToggle'
             ];
 
             toggles.forEach(id => {
