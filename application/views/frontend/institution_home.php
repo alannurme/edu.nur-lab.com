@@ -476,20 +476,61 @@
         }
         .hero-mini-badge i { color: var(--navy); }
 
-        .hero-visual { position: relative; padding: 10px 10px 12px 12px; }
+        .hero-visual { position: relative; padding: 16px 22px 26px 14px; }
+        .hero-visual::before {
+            content: '';
+            position: absolute; z-index: 5; top: 4px; left: 60%;
+            width: 18px; height: 56px;
+            background: linear-gradient(180deg, #fb923c 0%, #f97316 45%, #ea580c 100%);
+            clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 76%, 0 100%);
+            pointer-events: none;
+        }
         .hero-photo-ring {
             position: relative; z-index: 1;
-            border-radius: 28px 28px 28px 120px;
+            border-radius: 5px;
             overflow: hidden;
-            border: 6px solid #ffffff;
+            border: 12px solid #fdfbf7;
             box-shadow:
-                -10px -8px 0 0 var(--navy-mid),
-                10px 10px 0 0 var(--orange),
-                0 22px 48px rgba(10, 42, 107, 0.22);
+                0 0 0 1px rgba(10, 42, 107, 0.55),
+                5px 5px 0 0 #f1ece1,
+                6px 6px 0 0 rgba(10, 42, 107, 0.5),
+                10px 12px 0 0 #e6e0d2,
+                11px 13px 0 0 rgba(10, 42, 107, 0.45),
+                14px 16px 0 0 var(--navy),
+                0 30px 54px rgba(10, 42, 107, 0.26);
             aspect-ratio: 16 / 10;
             background: linear-gradient(135deg, #103a8f, #0a2a6b);
             display: flex; align-items: center; justify-content: center;
         }
+        .hero-photo-ring::before {
+            content: '';
+            position: absolute; inset: 0; z-index: 3; pointer-events: none;
+            background: linear-gradient(90deg,
+                rgba(10,42,107,0.14) 0%,
+                transparent 11%,
+                transparent 47.4%,
+                rgba(10,42,107,0.24) 49.6%,
+                rgba(255,255,255,0.6) 50%,
+                rgba(10,42,107,0.24) 50.4%,
+                transparent 52.6%,
+                transparent 89%,
+                rgba(10,42,107,0.14) 100%);
+        }
+        .hero-photo-ring::after {
+            content: '';
+            position: absolute; right: 0; bottom: 0; z-index: 4; pointer-events: none;
+            width: 46px; height: 46px;
+            background: linear-gradient(135deg, #fffdf8 0%, #f1ece1 42%, #cfc7b6 100%);
+            clip-path: polygon(100% 0, 100% 100%, 0 100%);
+        }
+        .hero-book-pageno {
+            position: absolute; bottom: 8px; z-index: 5; pointer-events: none;
+            font-size: 10.5px; font-weight: 700; letter-spacing: 0.3px;
+            color: var(--navy); background: rgba(255, 255, 255, 0.88);
+            padding: 1px 8px; border-radius: 999px; line-height: 1.5;
+        }
+        .hero-book-pageno-l { left: 10px; }
+        .hero-book-pageno-r { right: 56px; }
         .hero-photo-ring img { width: 100%; height: 100%; object-fit: cover; display: block; }
         .hero-slide-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.6s ease; pointer-events: none; }
         .hero-slide-img.active { opacity: 1; }
@@ -1174,6 +1215,8 @@
                             </div>
                         <?php endif; ?>
                         <div class="hero-float-top"><i class="fa-solid fa-bullseye"></i> <?php echo html_escape($hero_float_badge); ?></div>
+                        <span class="hero-book-pageno hero-book-pageno-l">12</span>
+                        <span class="hero-book-pageno hero-book-pageno-r">13</span>
                     </div>
                 </div>
             </div>
