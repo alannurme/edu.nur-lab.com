@@ -4482,7 +4482,17 @@ class Institution extends CI_Controller {
                 'notice_text'       => trim((string)$this->input->post('notice_text')),
                 'facebook_url'      => trim((string)$this->input->post('facebook_url')),
                 'youtube_url'       => trim((string)$this->input->post('youtube_url')),
-                'twitter_url'       => trim((string)$this->input->post('twitter_url'))
+                'twitter_url'       => trim((string)$this->input->post('twitter_url')),
+                'stat_students'     => trim((string)$this->input->post('stat_students')),
+                'stat_faculty'      => trim((string)$this->input->post('stat_faculty')),
+                'stat_classrooms'   => trim((string)$this->input->post('stat_classrooms')),
+                'stat_result'       => trim((string)$this->input->post('stat_result')),
+                'stat_students_label'   => trim((string)$this->input->post('stat_students_label')),
+                'stat_faculty_label'    => trim((string)$this->input->post('stat_faculty_label')),
+                'stat_classrooms_label' => trim((string)$this->input->post('stat_classrooms_label')),
+                'stat_result_label'     => trim((string)$this->input->post('stat_result_label')),
+                'map_embed_url'     => trim((string)$this->input->post('map_embed_url')),
+                'footer_note'       => trim((string)$this->input->post('footer_note'))
             );
 
             $inst_dir_name = 'institution_' . $institution->id;
@@ -7683,6 +7693,103 @@ class Institution extends CI_Controller {
             $unlink_rel_photo($guardian_photo);
 
             $this->session->set_flashdata('success', 'Student "' . htmlspecialchars($student_name) . '" and all related records (Attendance, Exams, Fees, Library, etc.) were permanently deleted!');
+        }
+
+        redirect('institution/student_list');
+    }
+
+    public function student_bulk_delete() {
+        $institution = $this->_check_auth();
+        if (!$institution) redirect('institution/login');
+        $this->_require_permission('student_list', 'delete');
+
+        $raw_ids = $this->input->post('student_ids');
+        if (empty($raw_ids) || !is_array($raw_ids)) {
+            $this->session->set_flashdata('error', 'Please select at least one student to delete.');
+            redirect('institution/student_list');
+            return;
+        }
+
+        $ids = array_values(array_unique(array_filter(array_map('intval', $raw_ids), function($v) { return $v > 0; })));
+        if (empty($ids)) {
+            $this->session->set_flashdata('error', 'No valid student IDs selected.');
+            redirect('institution/student_list');
+            return;
+        }
+
+        $teacher_scope = $this->_get_teacher_assigned_scope($institution);
+        $unlink_rel_photo = function($path) {
+            if (empty($path)) return;
+            $clean = ltrim(str_replace(array('\\', '/'), DIRECTORY_SEPARATOR, (string)$path), DIRECTORY_SEPARATOR);
+            $full = (stripos($clean, 'uploads' . DIRECTORY_SEPARATOR) === 0)
+                ? FCPATH . $clean
+                : FCPATH . 'uploads' . DIRECTORY_SEPARATOR . $clean;
+            if (is_file($full)) { @unlink($full); }
+        };
+
+        $deleted_count = 0;
+        $skipped_count = 0;
+
+        foreach ($ids as $student_id) {
+            $student = $this->db->where('id', $student_id)
+                ->where('institution_id', $institution->id)
+                ->get('admissions')
+                ->row();
+
+            if (!$student) {
+                $skipped_count++;
+                continue;
+            }
+            if ($teacher_scope !== null && !$this->_teacher_can_access_student($teacher_scope, $student->class_id, $student->section_id)) {
+                $skipped_count++;
+                continue;
+            }
+
+            $parent_id      = !empty($student->parent_id) ? intval($student->parent_id) : 0;
+            $student_photo  = $student->photo ?? '';
+            $guardian_photo = $student->guardian_photo ?? '';
+
+            $this->db->trans_start();
+            $this->db->where('student_id', $student_id)->where('institution_id', $institution->id)->delete('attendance_students');
+            $this->db->where('student_id', $student_id)->where('institution_id', $institution->id)->delete('attendance_subject_wise');
+            $this->db->where('student_id', $student_id)->where('institution_id', $institution->id)->delete('attendance_exams');
+            $this->db->where('student_id', $student_id)->where('institution_id', $institution->id)->delete('live_class_attendances');
+            $this->db->where('student_id', $student_id)->where('institution_id', $institution->id)->delete('exam_marks');
+            $this->db->where('student_id', $student_id)->where('institution_id', $institution->id)->delete('online_exam_results');
+            $this->db->where('student_id', $student_id)->where('institution_id', $institution->id)->delete('fees_invoices');
+            $this->db->where('student_id', $student_id)->where('institution_id', $institution->id)->delete('offline_payments');
+            $this->db->where('student_id', $student_id)->where('institution_id', $institution->id)->delete('library_book_issues');
+            $this->db->where('student_id', $student_id)->where('institution_id', $institution->id)->delete('homework_evaluations');
+            $this->db->where('student_id', $student_id)->where('institution_id', $institution->id)->delete('admission_multi_classes');
+            $this->db->where('student_id', $student_id)->where('institution_id', $institution->id)->delete('alumni_members');
+            $this->db->where('reference_id', $student_id)->where('wish_type', 'student')->where('institution_id', $institution->id)->delete('comm_birthday_wishes');
+            $this->db->where('id', $student_id)->where('institution_id', $institution->id)->delete('admissions');
+
+            if ($parent_id > 0) {
+                $remaining = $this->db->where('parent_id', $parent_id)->where('institution_id', $institution->id)->count_all_results('admissions');
+                if ($remaining === 0) {
+                    $this->db->where('id', $parent_id)->where('institution_id', $institution->id)->delete('parents');
+                }
+            }
+            $this->db->trans_complete();
+
+            if ($this->db->trans_status() !== false) {
+                $unlink_rel_photo($student_photo);
+                $unlink_rel_photo($guardian_photo);
+                $deleted_count++;
+            } else {
+                $skipped_count++;
+            }
+        }
+
+        if ($deleted_count > 0) {
+            $msg = $deleted_count . ' student(s) and their related records were permanently deleted.';
+            if ($skipped_count > 0) {
+                $msg .= ' (' . $skipped_count . ' skipped.)';
+            }
+            $this->session->set_flashdata('success', $msg);
+        } else {
+            $this->session->set_flashdata('error', 'No students could be deleted.');
         }
 
         redirect('institution/student_list');

@@ -441,6 +441,68 @@
                             </button>
                         </div>
                     </div>
+
+                    <!-- Homepage Stats & Location Card -->
+                    <div class="settings-card">
+                        <div class="settings-header">
+                            <h3><i class="fa-solid fa-chart-simple" style="color:#7c3aed;"></i> Homepage Stats &amp; Location</h3>
+                        </div>
+                        <div class="form-grid-2">
+                            <div class="form-group">
+                                <label>Students Count</label>
+                                <input type="text" name="stat_students" class="form-control" value="<?php echo html_escape($setting->stat_students ?? ''); ?>" placeholder="e.g. 1,250+">
+                            </div>
+                            <div class="form-group">
+                                <label>Students Label</label>
+                                <input type="text" name="stat_students_label" class="form-control" value="<?php echo html_escape($setting->stat_students_label ?? ''); ?>" placeholder="e.g. Students Enrolled">
+                            </div>
+                        </div>
+                        <div class="form-grid-2">
+                            <div class="form-group">
+                                <label>Faculty Count</label>
+                                <input type="text" name="stat_faculty" class="form-control" value="<?php echo html_escape($setting->stat_faculty ?? ''); ?>" placeholder="e.g. 65+">
+                            </div>
+                            <div class="form-group">
+                                <label>Faculty Label</label>
+                                <input type="text" name="stat_faculty_label" class="form-control" value="<?php echo html_escape($setting->stat_faculty_label ?? ''); ?>" placeholder="e.g. Expert Faculty">
+                            </div>
+                        </div>
+                        <div class="form-grid-2">
+                            <div class="form-group">
+                                <label>Classrooms Count</label>
+                                <input type="text" name="stat_classrooms" class="form-control" value="<?php echo html_escape($setting->stat_classrooms ?? ''); ?>" placeholder="e.g. 32">
+                            </div>
+                            <div class="form-group">
+                                <label>Classrooms Label</label>
+                                <input type="text" name="stat_classrooms_label" class="form-control" value="<?php echo html_escape($setting->stat_classrooms_label ?? ''); ?>" placeholder="e.g. Smart Classrooms">
+                            </div>
+                        </div>
+                        <div class="form-grid-2">
+                            <div class="form-group">
+                                <label>Result / Success Count</label>
+                                <input type="text" name="stat_result" class="form-control" value="<?php echo html_escape($setting->stat_result ?? ''); ?>" placeholder="e.g. 100%">
+                            </div>
+                            <div class="form-group">
+                                <label>Result / Success Label</label>
+                                <input type="text" name="stat_result_label" class="form-control" value="<?php echo html_escape($setting->stat_result_label ?? ''); ?>" placeholder="e.g. Board Pass Rate">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Google Map Embed URL (optional)</label>
+                            <input type="url" name="map_embed_url" class="form-control" value="<?php echo html_escape($setting->map_embed_url ?? ''); ?>" placeholder="https://www.google.com/maps?q=...&amp;output=embed">
+                            <span style="font-size:12px; color:#94a3b8;">Google Maps &rarr; Share &rarr; Embed a map &rarr; শুধু <strong>src</strong> লিংকটি এখানে দিন। খালি রাখলে ম্যাপ দেখানো হবে না।</span>
+                        </div>
+                        <div class="form-group">
+                            <label>Footer Note / Tagline</label>
+                            <input type="text" name="footer_note" class="form-control" value="<?php echo html_escape($setting->footer_note ?? ''); ?>" placeholder="e.g. Nurturing young minds since 1998">
+                        </div>
+
+                        <div style="margin-top: 24px;">
+                            <button type="submit" class="btn-submit">
+                                <i class="fa-solid fa-floppy-disk"></i> Save Frontend Settings
+                            </button>
+                        </div>
+                    </div>
                 </form>
             </main>
     </div>

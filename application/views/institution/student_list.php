@@ -493,6 +493,33 @@
             box-shadow: 0 4px 10px rgba(220, 38, 38, 0.25);
         }
 
+        /* Action Dropdown */
+        .action-dropdown-wrap { position: relative; display: inline-block; }
+        .btn-action-trigger {
+            background: #0f172a; color: #ffffff; border: none;
+            padding: 7px 13px; border-radius: 8px; font-size: 12.5px; font-weight: 700;
+            cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+            transition: all 0.2s ease; white-space: nowrap;
+        }
+        .btn-action-trigger:hover { background: #1e293b; }
+        .action-dropdown-menu {
+            display: none; position: fixed; min-width: 165px;
+            background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px;
+            box-shadow: 0 12px 28px rgba(15, 23, 42, 0.16);
+            padding: 6px; z-index: 9999; text-align: left;
+        }
+        .action-dropdown-menu.open { display: block; }
+        .action-dropdown-item {
+            width: 100%; display: flex; align-items: center; gap: 9px;
+            padding: 8px 11px; border: none; background: transparent; border-radius: 7px;
+            font-size: 12.5px; font-weight: 600; color: #334155; text-decoration: none;
+            cursor: pointer; text-align: left; transition: background 0.15s;
+        }
+        .action-dropdown-item:hover { background: #f1f5f9; color: #0f172a; }
+        .action-dropdown-item.is-danger { color: #dc2626; }
+        .action-dropdown-item.is-danger:hover { background: #fef2f2; color: #991b1b; }
+        .action-dropdown-item i { width: 15px; text-align: center; }
+
         /* View Student Modal */
         .modal {
             position: fixed;
@@ -785,8 +812,19 @@
                                 <?php echo count($students); ?> found
                             </span>
                         </div>
-                        <div style="font-size: 12.5px; color: #64748b;">
-                            Showing results for selected filters
+                        <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+                            <div id="bulkDeleteBar" style="display:none; align-items:center; gap:10px; background:#fef2f2; border:1px solid #fecaca; padding:6px 12px; border-radius:10px;">
+                                <span style="font-size:12.5px; font-weight:700; color:#991b1b;"><span id="selectedStudentsCount">0</span> selected</span>
+                                <form id="bulkDeleteForm" action="<?php echo site_url('institution/student_bulk_delete'); ?>" method="POST" style="margin:0;" onsubmit="return confirmBulkDeleteStudents();">
+                                    <div id="bulkDeleteInputs"></div>
+                                    <button type="submit" style="background:#dc2626; color:#fff; border:none; padding:6px 12px; border-radius:7px; font-size:12px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
+                                        <i class="fa-solid fa-trash"></i> Delete Selected
+                                    </button>
+                                </form>
+                            </div>
+                            <div style="font-size: 12.5px; color: #64748b;">
+                                Showing results for selected filters
+                            </div>
                         </div>
                     </div>
 
@@ -804,6 +842,9 @@
                             <table class="custom-student-table">
                                 <thead>
                                     <tr>
+                                        <th style="width: 38px; text-align: center;">
+                                            <input type="checkbox" id="selectAllStudents" title="Select all" style="width:16px; height:16px; accent-color:#dc2626; cursor:pointer;">
+                                        </th>
                                         <th>Student</th>
                                         <th>Register No</th>
                                         <th>Class & Section</th>
@@ -818,6 +859,9 @@
                                 <tbody>
                                     <?php foreach ($students as $stu): ?>
                                         <tr>
+                                            <td style="text-align: center;">
+                                                <input type="checkbox" class="student-select-cb" value="<?php echo intval($stu->id); ?>" style="width:16px; height:16px; accent-color:#dc2626; cursor:pointer;">
+                                            </td>
                                             <td>
                                                 <div style="display: flex; align-items: center; gap: 12px;">
                                                     <div class="student-avatar">
@@ -916,19 +960,24 @@
                                             </td>
 
                                              <td style="text-align: right;">
-                                                <div style="display: flex; align-items: center; justify-content: flex-end; gap: 6px;">
-                                                    <a href="<?php echo site_url('institution/student_view/' . $stu->id); ?>" class="btn-action-view" title="View Student Profile" style="text-decoration: none;">
-                                                        <i class="fa-solid fa-eye"></i> View
-                                                    </a>
-                                                    <a href="<?php echo site_url('institution/student_edit/' . $stu->id); ?>" class="btn-action-edit" title="Edit Student Data">
-                                                        <i class="fa-solid fa-pen-to-square"></i> Edit
-                                                    </a>
-                                                    <button type="button" class="btn-action-cred" onclick='openCredentialModal(<?php echo json_encode($stu); ?>)' title="Student Login Credentials">
-                                                        <i class="fa-solid fa-key"></i> Credential
+                                                <div class="action-dropdown-wrap">
+                                                    <button type="button" class="btn-action-trigger" onclick="toggleStudentActionMenu(event, this)">
+                                                        Action <i class="fa-solid fa-chevron-down" style="font-size: 10px;"></i>
                                                     </button>
-                                                    <button type="button" class="btn-action-delete" onclick="confirmDeleteStudent(<?php echo $stu->id; ?>, '<?php echo htmlspecialchars(addslashes($stu->first_name . ' ' . $stu->last_name)); ?>', '<?php echo htmlspecialchars($stu->admission_no ?? '-'); ?>')" title="Delete Student & All Data">
-                                                        <i class="fa-solid fa-trash-can"></i> Delete
-                                                    </button>
+                                                    <div class="action-dropdown-menu">
+                                                        <a href="<?php echo site_url('institution/student_view/' . $stu->id); ?>" class="action-dropdown-item">
+                                                            <i class="fa-solid fa-eye" style="color:#2563eb;"></i> View
+                                                        </a>
+                                                        <a href="<?php echo site_url('institution/student_edit/' . $stu->id); ?>" class="action-dropdown-item">
+                                                            <i class="fa-solid fa-pen-to-square" style="color:#d97706;"></i> Edit
+                                                        </a>
+                                                        <button type="button" class="action-dropdown-item" onclick='closeAllActionMenus(); openCredentialModal(<?php echo json_encode($stu); ?>)'>
+                                                            <i class="fa-solid fa-key" style="color:#7c3aed;"></i> Credential
+                                                        </button>
+                                                        <button type="button" class="action-dropdown-item is-danger" onclick="closeAllActionMenus(); confirmDeleteStudent(<?php echo $stu->id; ?>, '<?php echo htmlspecialchars(addslashes($stu->first_name . ' ' . $stu->last_name)); ?>', '<?php echo htmlspecialchars($stu->admission_no ?? '-'); ?>')">
+                                                            <i class="fa-solid fa-trash-can"></i> Delete
+                                                        </button>
+                                                    </div>
                                                 </div>
                                             </td>
                                         </tr>
@@ -1418,6 +1467,78 @@
             if (e.target === credModal) closeCredentialModal();
             if (e.target === delModal) closeDeleteModal();
         });
+
+        // Bulk Select & Delete Students
+        function updateBulkDeleteBar() {
+            const checked = document.querySelectorAll('.student-select-cb:checked');
+            const allCbs = document.querySelectorAll('.student-select-cb');
+            const bar = document.getElementById('bulkDeleteBar');
+            const countEl = document.getElementById('selectedStudentsCount');
+            const selectAll = document.getElementById('selectAllStudents');
+            if (countEl) countEl.textContent = checked.length;
+            if (bar) bar.style.display = checked.length > 0 ? 'flex' : 'none';
+            if (selectAll && allCbs.length > 0) {
+                selectAll.checked = checked.length === allCbs.length;
+                selectAll.indeterminate = checked.length > 0 && checked.length < allCbs.length;
+            }
+        }
+
+        function confirmBulkDeleteStudents() {
+            const checked = document.querySelectorAll('.student-select-cb:checked');
+            if (checked.length === 0) {
+                alert('Please select at least one student to delete.');
+                return false;
+            }
+            if (!confirm('Are you sure you want to permanently delete ' + checked.length + ' selected student(s) and all their related records (Attendance, Exams, Fees, Library, etc.)?')) {
+                return false;
+            }
+            const container = document.getElementById('bulkDeleteInputs');
+            container.innerHTML = '';
+            checked.forEach(cb => {
+                const inp = document.createElement('input');
+                inp.type = 'hidden';
+                inp.name = 'student_ids[]';
+                inp.value = cb.value;
+                container.appendChild(inp);
+            });
+            return true;
+        }
+
+        const selectAllStudentsCb = document.getElementById('selectAllStudents');
+        if (selectAllStudentsCb) {
+            selectAllStudentsCb.addEventListener('change', function() {
+                document.querySelectorAll('.student-select-cb').forEach(cb => {
+                    cb.checked = selectAllStudentsCb.checked;
+                });
+                updateBulkDeleteBar();
+            });
+        }
+        document.querySelectorAll('.student-select-cb').forEach(cb => {
+            cb.addEventListener('change', updateBulkDeleteBar);
+        });
+
+        // Row Action Dropdown Menu
+        function closeAllActionMenus() {
+            document.querySelectorAll('.action-dropdown-menu.open').forEach(m => m.classList.remove('open'));
+        }
+        function toggleStudentActionMenu(e, btn) {
+            e.stopPropagation();
+            const menu = btn.nextElementSibling;
+            const wasOpen = menu.classList.contains('open');
+            closeAllActionMenus();
+            if (!wasOpen) {
+                const rect = btn.getBoundingClientRect();
+                menu.classList.add('open');
+                const menuHeight = menu.offsetHeight || 160;
+                const spaceBelow = window.innerHeight - rect.bottom;
+                const top = spaceBelow >= menuHeight + 8 ? rect.bottom + 6 : Math.max(8, rect.top - menuHeight - 6);
+                menu.style.top = top + 'px';
+                menu.style.left = Math.max(8, rect.right - menu.offsetWidth) + 'px';
+            }
+        }
+        document.addEventListener('click', closeAllActionMenus);
+        window.addEventListener('scroll', closeAllActionMenus, true);
+        window.addEventListener('resize', closeAllActionMenus);
     </script>
 </body>
 </html>
