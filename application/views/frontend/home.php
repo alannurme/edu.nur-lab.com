@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?php echo htmlspecialchars($title ?? 'Edu Nur-Lab', ENT_QUOTES, 'UTF-8'); ?></title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
         * {
@@ -305,7 +307,7 @@
             </div>
         </div>
         <div class="hero-image-wrapper">
-            <img src="<?php echo base_url('uploads/hero_banner.jpg'); ?>" alt="Education Management Platform">
+            <img src="<?php echo base_url('uploads/hero_banner.jpg'); ?>" alt="Education Management Platform" loading="eager" decoding="async" fetchpriority="high">
         </div>
     </section>
 
