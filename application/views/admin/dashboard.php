@@ -294,7 +294,7 @@
 
             <!-- Actionable Real Pending Alerts Banner -->
             <?php 
-                $total_pending_actions = ($pending_domain_requests ?? 0) + ($pending_sms_requests ?? 0) + ($pending_offline_payments ?? 0) + ($pending_settlements ?? 0) + ($expiring_subscriptions ?? 0);
+                $total_pending_actions = ($pending_domain_requests ?? 0) + ($pending_offline_payments ?? 0) + ($pending_settlements ?? 0) + ($expiring_subscriptions ?? 0);
             ?>
             <?php if ($total_pending_actions > 0): ?>
                 <div class="action-alert-box">
@@ -312,11 +312,6 @@
                         </div>
                     </div>
                     <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                        <?php if(!empty($pending_sms_requests)): ?>
-                            <a href="<?php echo site_url('admin/sms_requests'); ?>" style="background: #ffffff; border: 1px solid #f59e0b; color: #b45309; padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;">
-                                <i class="fa-solid fa-comment-sms"></i> SMS Requests (<?php echo $pending_sms_requests; ?>)
-                            </a>
-                        <?php endif; ?>
                         <?php if(!empty($pending_offline_payments)): ?>
                             <a href="<?php echo site_url('admin/transactions'); ?>" style="background: #ffffff; border: 1px solid #8b5cf6; color: #6d28d9; padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;">
                                 <i class="fa-solid fa-building-columns"></i> Offline Payments (<?php echo $pending_offline_payments; ?>)

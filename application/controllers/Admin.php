@@ -3395,6 +3395,220 @@ class Admin extends CI_Controller {
         }
     }
 
+    public function visitor_report() {
+        if (!$this->_is_logged_in()) {
+            redirect('admin/login');
+        }
+        $user = $this->_require_admin_user();
+        $this->load->library('visitor_tracker');
+        $this->visitor_tracker->ensure_tables();
+
+        $data = array();
+        $data['user'] = array('name' => $user->name, 'email' => $user->email, 'role' => $user->role);
+        $data['kpi'] = array(
+            'today_visits' => (int)$this->db->where('DATE(visited_at) = CURDATE()', null, false)->count_all_results('visitor_logs'),
+            'today_unique' => (int)($this->db->query("SELECT COUNT(DISTINCT ip_address) AS c FROM visitor_logs WHERE DATE(visited_at) = CURDATE()")->row()->c ?? 0),
+            'total_visits' => (int)$this->db->count_all('visitor_logs'),
+            'total_unique' => (int)$this->db->count_all('visitor_ips')
+        );
+        $data['top_pages'] = $this->db->query("SELECT request_path, COUNT(*) AS hits FROM visitor_logs GROUP BY request_path ORDER BY hits DESC LIMIT 10")->result();
+        $data['top_ips'] = $this->db->order_by('total_visits', 'DESC')->limit(10)->get('visitor_ips')->result();
+        $data['recent_logs'] = $this->db->order_by('id', 'DESC')->limit(50)->get('visitor_logs')->result();
+
+        $this->load->view('admin/visitor_report', $data);
+    }
+
+    public function ip_ban() {
+        if (!$this->_is_logged_in()) {
+            redirect('admin/login');
+        }
+        $user = $this->_require_admin_user();
+        $this->load->library('visitor_tracker');
+        $this->visitor_tracker->ensure_tables();
+
+        $data = array();
+        $data['user'] = array('name' => $user->name, 'email' => $user->email, 'role' => $user->role);
+
+        if ($this->input->get('toggle')) {
+            $id = intval($this->input->get('toggle'));
+            $row = $this->db->get_where('banned_ips', array('id' => $id))->row();
+            if ($row) {
+                $new_active = !empty($row->is_active) ? 0 : 1;
+                $this->db->where('id', $id)->update('banned_ips', array(
+                    'is_active'   => $new_active,
+                    'unbanned_at' => $new_active === 0 ? date('Y-m-d H:i:s') : null,
+                    'unbanned_by' => $new_active === 0 ? $user->name : null
+                ));
+                $data['success'] = $new_active ? 'IP address re-banned.' : 'IP address unbanned.';
+            }
+        } elseif ($this->input->get('delete')) {
+            $this->db->where('id', intval($this->input->get('delete')))->delete('banned_ips');
+            $data['success'] = 'IP ban record removed.';
+        }
+
+        if ($this->input->post('ban_ip')) {
+            $ip = trim((string)$this->input->post('ip_address'));
+            if (!filter_var($ip, FILTER_VALIDATE_IP)) {
+                $data['error'] = 'Invalid IP address format.';
+            } else {
+                $reason = trim((string)$this->input->post('reason'));
+                $expires_raw = trim((string)$this->input->post('expires_at'));
+                $expires_at = $expires_raw !== '' ? date('Y-m-d H:i:s', strtotime($expires_raw)) : null;
+
+                $exists = $this->db->get_where('banned_ips', array('ip_address' => $ip))->row();
+                if ($exists) {
+                    $this->db->where('id', $exists->id)->update('banned_ips', array(
+                        'reason'     => $reason,
+                        'banned_by'  => $user->name,
+                        'banned_at'  => date('Y-m-d H:i:s'),
+                        'expires_at' => $expires_at,
+                        'is_active'  => 1
+                    ));
+                } else {
+                    $this->db->insert('banned_ips', array(
+                        'ip_address' => $ip,
+                        'reason'     => $reason,
+                        'banned_by'  => $user->name,
+                        'expires_at' => $expires_at,
+                        'is_active'  => 1
+                    ));
+                }
+                $data['success'] = 'IP address banned successfully.';
+            }
+        }
+
+        $data['banned_ips'] = $this->db->order_by('id', 'DESC')->get('banned_ips')->result();
+        $this->load->view('admin/ip_ban', $data);
+    }
+
+    public function seo_settings() {
+        if (!$this->_is_logged_in()) {
+            redirect('admin/login');
+        }
+        $user = $this->_require_admin_user();
+
+        $this->db->query("CREATE TABLE IF NOT EXISTS seo_configs (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            config_title VARCHAR(255) NOT NULL,
+            meta_title VARCHAR(255) DEFAULT NULL,
+            meta_description TEXT DEFAULT NULL,
+            meta_keywords TEXT DEFAULT NULL,
+            meta_author VARCHAR(255) DEFAULT NULL,
+            meta_canonical_url VARCHAR(255) DEFAULT NULL,
+            og_title VARCHAR(255) DEFAULT NULL,
+            og_description TEXT DEFAULT NULL,
+            og_image VARCHAR(500) DEFAULT NULL,
+            schema_markup TEXT DEFAULT NULL,
+            is_active TINYINT(1) DEFAULT 1,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+
+        $data = array();
+        $data['user'] = array('name' => $user->name, 'email' => $user->email, 'role' => $user->role);
+
+        if ($this->input->get('toggle')) {
+            $id = intval($this->input->get('toggle'));
+            $row = $this->db->get_where('seo_configs', array('id' => $id))->row();
+            if ($row) {
+                $this->db->where('id', $id)->update('seo_configs', array('is_active' => $row->is_active ? 0 : 1));
+                $data['success'] = 'SEO profile status updated.';
+            }
+        } elseif ($this->input->get('delete')) {
+            $this->db->where('id', intval($this->input->get('delete')))->delete('seo_configs');
+            $data['success'] = 'SEO profile deleted.';
+        }
+
+        if ($this->input->post('save_seo_config')) {
+            $id = intval($this->input->post('config_id'));
+            $payload = array(
+                'config_title'       => trim((string)$this->input->post('config_title')),
+                'meta_title'         => trim((string)$this->input->post('meta_title')),
+                'meta_description'   => trim((string)$this->input->post('meta_description')),
+                'meta_keywords'      => trim((string)$this->input->post('meta_keywords')),
+                'meta_author'        => trim((string)$this->input->post('meta_author')),
+                'meta_canonical_url' => trim((string)$this->input->post('meta_canonical_url')),
+                'og_title'           => trim((string)$this->input->post('og_title')),
+                'og_description'     => trim((string)$this->input->post('og_description')),
+                'og_image'           => trim((string)$this->input->post('og_image')),
+                'schema_markup'      => trim((string)$this->input->post('schema_markup')),
+                'is_active'          => $this->input->post('is_active') ? 1 : 0
+            );
+            if ($id > 0) {
+                $this->db->where('id', $id)->update('seo_configs', $payload);
+                $data['success'] = 'SEO profile updated successfully.';
+            } else {
+                $this->db->insert('seo_configs', $payload);
+                $data['success'] = 'New SEO profile created successfully.';
+            }
+        }
+
+        $data['edit_config'] = $this->input->get('edit')
+            ? $this->db->get_where('seo_configs', array('id' => intval($this->input->get('edit'))))->row()
+            : null;
+        $data['configs'] = $this->db->order_by('id', 'DESC')->get('seo_configs')->result();
+        $this->load->view('admin/seo_settings', $data);
+    }
+
+    public function google_analytics() {
+        if (!$this->_is_logged_in()) {
+            redirect('admin/login');
+        }
+        $user = $this->_require_admin_user();
+
+        $this->db->query("CREATE TABLE IF NOT EXISTS site_integrations (
+            setting_key VARCHAR(100) NOT NULL PRIMARY KEY,
+            setting_value TEXT NULL,
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+
+        $defaults = array(
+            'seo_google_analytics'      => '',
+            'seo_search_console'        => '',
+            'seo_bing_webmaster'        => '',
+            'seo_custom_header_scripts' => ''
+        );
+        foreach ($defaults as $k => $v) {
+            if ($this->db->where('setting_key', $k)->count_all_results('site_integrations') === 0) {
+                $this->db->insert('site_integrations', array('setting_key' => $k, 'setting_value' => $v));
+            }
+        }
+
+        $data = array();
+        $data['user'] = array('name' => $user->name, 'email' => $user->email, 'role' => $user->role);
+
+        if ($this->input->post('save_ga')) {
+            $raw = trim((string)$this->input->post('seo_google_analytics'));
+            if (preg_match('/(G-[A-Z0-9]{4,})/i', $raw, $m)) { $raw = strtoupper($m[1]); }
+            $val = preg_replace('/[^A-Za-z0-9\-]/', '', $raw);
+            $this->db->where('setting_key', 'seo_google_analytics')->update('site_integrations', array('setting_value' => $val));
+            $data['success'] = 'Google Analytics ID saved successfully.';
+        } elseif ($this->input->post('save_sc')) {
+            $raw = trim((string)$this->input->post('seo_search_console'));
+            if (preg_match('/content\s*=\s*["\']([^"\']+)["\']/i', $raw, $m)) { $raw = $m[1]; }
+            $val = preg_replace('/[^A-Za-z0-9\-_.]/', '', $raw);
+            $this->db->where('setting_key', 'seo_search_console')->update('site_integrations', array('setting_value' => $val));
+            $data['success'] = 'Search Console tag saved successfully.';
+        } elseif ($this->input->post('save_bing')) {
+            $raw = trim((string)$this->input->post('seo_bing_webmaster'));
+            if (preg_match('/content\s*=\s*["\']([^"\']+)["\']/i', $raw, $m)) { $raw = $m[1]; }
+            $val = preg_replace('/[^A-Za-z0-9\-_.]/', '', $raw);
+            $this->db->where('setting_key', 'seo_bing_webmaster')->update('site_integrations', array('setting_value' => $val));
+            $data['success'] = 'Bing Webmaster code saved successfully.';
+        } elseif ($this->input->post('save_scripts')) {
+            $raw = (string)$this->input->post('seo_custom_header_scripts');
+            $this->db->where('setting_key', 'seo_custom_header_scripts')->update('site_integrations', array('setting_value' => $raw));
+            $data['success'] = 'Custom header scripts saved successfully.';
+        }
+
+        $rows = $this->db->get('site_integrations')->result();
+        $integrations = $defaults;
+        foreach ($rows as $row) {
+            $integrations[$row->setting_key] = $row->setting_value;
+        }
+        $data['integrations'] = $integrations;
+        $this->load->view('admin/google_analytics', $data);
+    }
+
     public function logout() {
         delete_cookie('remember_super_admin');
         delete_cookie('admin_auth_user');

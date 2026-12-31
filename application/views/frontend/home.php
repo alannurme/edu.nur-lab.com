@@ -3,7 +3,44 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?php echo htmlspecialchars($title ?? 'Edu Nur-Lab', ENT_QUOTES, 'UTF-8'); ?></title>
+    <?php
+        $meta_title = !empty($seo->meta_title) ? $seo->meta_title : ($title ?? 'Edu Nur-Lab');
+        $meta_desc  = !empty($seo->meta_description) ? $seo->meta_description : 'All-in-one smart education ERP platform for schools and institutions.';
+        $ga_id      = trim((string)($integrations['seo_google_analytics'] ?? ''));
+        $gsc_code   = trim((string)($integrations['seo_search_console'] ?? ''));
+        $bing_code  = trim((string)($integrations['seo_bing_webmaster'] ?? ''));
+        $custom_hdr = (string)($integrations['seo_custom_header_scripts'] ?? '');
+    ?>
+    <title><?php echo htmlspecialchars($meta_title, ENT_QUOTES, 'UTF-8'); ?></title>
+    <meta name="description" content="<?php echo htmlspecialchars($meta_desc, ENT_QUOTES, 'UTF-8'); ?>">
+    <?php if (!empty($seo->meta_keywords)): ?>
+    <meta name="keywords" content="<?php echo htmlspecialchars($seo->meta_keywords, ENT_QUOTES, 'UTF-8'); ?>">
+    <?php endif; ?>
+    <?php if (!empty($seo->meta_author)): ?>
+    <meta name="author" content="<?php echo htmlspecialchars($seo->meta_author, ENT_QUOTES, 'UTF-8'); ?>">
+    <?php endif; ?>
+    <?php if (!empty($seo->meta_canonical_url)): ?>
+    <link rel="canonical" href="<?php echo htmlspecialchars($seo->meta_canonical_url, ENT_QUOTES, 'UTF-8'); ?>">
+    <?php endif; ?>
+    <meta property="og:title" content="<?php echo htmlspecialchars(!empty($seo->og_title) ? $seo->og_title : $meta_title, ENT_QUOTES, 'UTF-8'); ?>">
+    <meta property="og:description" content="<?php echo htmlspecialchars(!empty($seo->og_description) ? $seo->og_description : $meta_desc, ENT_QUOTES, 'UTF-8'); ?>">
+    <?php if (!empty($seo->og_image)): ?>
+    <meta property="og:image" content="<?php echo htmlspecialchars($seo->og_image, ENT_QUOTES, 'UTF-8'); ?>">
+    <?php endif; ?>
+    <?php if ($gsc_code !== ''): ?>
+    <meta name="google-site-verification" content="<?php echo htmlspecialchars($gsc_code, ENT_QUOTES, 'UTF-8'); ?>">
+    <?php endif; ?>
+    <?php if ($bing_code !== ''): ?>
+    <meta name="msvalidate.01" content="<?php echo htmlspecialchars($bing_code, ENT_QUOTES, 'UTF-8'); ?>">
+    <?php endif; ?>
+    <?php if ($ga_id !== ''): ?>
+    <script async src="https://www.googletagmanager.com/gtag/js?id=<?php echo htmlspecialchars($ga_id, ENT_QUOTES, 'UTF-8'); ?>"></script>
+    <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','<?php echo htmlspecialchars($ga_id, ENT_QUOTES, 'UTF-8'); ?>');</script>
+    <?php endif; ?>
+    <?php if (!empty($seo->schema_markup)): ?>
+    <script type="application/ld+json"><?php echo $seo->schema_markup; ?></script>
+    <?php endif; ?>
+    <?php if ($custom_hdr !== ''): echo $custom_hdr; endif; ?>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">

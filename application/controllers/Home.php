@@ -7,6 +7,8 @@ class Home extends CI_Controller {
     public function __construct() {
         parent::__construct();
         $this->load->model('Institution_model');
+        $this->load->library('visitor_tracker');
+        $this->visitor_tracker->handle_request();
     }
 
     private function _is_institution_accessible($inst) {
@@ -61,6 +63,17 @@ class Home extends CI_Controller {
                 ->get('institutions')
                 ->result()
             : array();
+
+        $data['seo'] = $this->db->table_exists('seo_configs')
+            ? $this->db->where('is_active', 1)->order_by('id', 'DESC')->limit(1)->get('seo_configs')->row()
+            : null;
+        $integrations = array();
+        if ($this->db->table_exists('site_integrations')) {
+            foreach ($this->db->get('site_integrations')->result() as $row) {
+                $integrations[$row->setting_key] = $row->setting_value;
+            }
+        }
+        $data['integrations'] = $integrations;
 
         $this->load->view('frontend/home', $data);
     }

@@ -200,6 +200,39 @@ if (!isset($user) || !is_array($user)) {
             </ul>
         </li>
 
+        <!-- Tracking & SEO Dropdown Menu -->
+        <li class="menu-item <?php echo in_array($current_page, array('visitor_report', 'ip_ban', 'seo_settings', 'google_analytics')) ? 'open active' : ''; ?>">
+            <div class="menu-link" id="trackingToggle" style="cursor: pointer;">
+                <div class="menu-link-left">
+                    <i class="fa-solid fa-chart-line"></i>
+                    <span>Tracking & SEO</span>
+                </div>
+                <i class="fa-solid fa-chevron-down" style="font-size: 10px;"></i>
+            </div>
+            <ul class="submenu" style="<?php echo in_array($current_page, array('visitor_report', 'ip_ban', 'seo_settings', 'google_analytics')) ? 'display: block;' : ''; ?>">
+                <li>
+                    <a href="<?php echo site_url('admin/visitor_report'); ?>" class="submenu-link <?php echo ($current_page == 'visitor_report') ? 'active' : ''; ?>">
+                        Visitor Tracking
+                    </a>
+                </li>
+                <li>
+                    <a href="<?php echo site_url('admin/ip_ban'); ?>" class="submenu-link <?php echo ($current_page == 'ip_ban') ? 'active' : ''; ?>">
+                        IP Ban Manager
+                    </a>
+                </li>
+                <li>
+                    <a href="<?php echo site_url('admin/seo_settings'); ?>" class="submenu-link <?php echo ($current_page == 'seo_settings') ? 'active' : ''; ?>">
+                        SEO Settings
+                    </a>
+                </li>
+                <li>
+                    <a href="<?php echo site_url('admin/google_analytics'); ?>" class="submenu-link <?php echo ($current_page == 'google_analytics') ? 'active' : ''; ?>">
+                        Google Analytics
+                    </a>
+                </li>
+            </ul>
+        </li>
+
         <!-- Settings Menu Dropdown -->
         <li class="menu-item <?php echo in_array($current_page, array('site_settings', 'file_settings', 'allowed_files', 'currency_settings', 'location_settings', 'email_settings', 'cron_settings', 'system_backup', 'profile_settings')) ? 'open active' : ''; ?>">
             <div class="menu-link" id="settingsToggle" style="cursor: pointer;">
@@ -323,7 +356,8 @@ if (!isset($user) || !is_array($user)) {
                 'paymentToggle',
                 'smsToggle',
                 'settingsToggle',
-                'cmsToggle'
+                'cmsToggle',
+                'trackingToggle'
             ];
 
             toggles.forEach(id => {

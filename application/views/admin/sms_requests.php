@@ -426,14 +426,17 @@
                 </div>
             </div>
 
-            <!-- SMS Broadcast Requests (from sms_requests table) -->
+            <!-- Automated SMS Queue (dispatched automatically by Cron) -->
             <div id="sectionBroadcastRequests" class="table-card">
                 <div class="table-toolbar">
                     <div style="font-weight: 800; font-size: 15px; color: #0f172a; display: flex; align-items: center; gap: 8px;">
-                        <i class="fa-solid fa-comment-sms" style="color: #d97706;"></i> SMS Broadcast Requests
+                        <i class="fa-solid fa-comment-sms" style="color: #d97706;"></i> Automated SMS Queue (Cron)
                         <?php if (!empty($metrics['pending_requests'])): ?>
-                            <span class="badge-pending"><?php echo intval($metrics['pending_requests']); ?> Pending</span>
+                            <span class="badge-pending"><?php echo intval($metrics['pending_requests']); ?> Queued</span>
                         <?php endif; ?>
+                    </div>
+                    <div style="font-size: 12px; color: #64748b;">
+                        Automatically sent by Cron job — no Super Admin approval required.
                     </div>
                 </div>
                 <div style="width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch;">
@@ -452,7 +455,7 @@
                             <?php if (empty($requests)): ?>
                                 <tr>
                                     <td colspan="6" style="text-align: center; padding: 36px; color: #94a3b8;">
-                                        No SMS broadcast requests found.
+                                        No messages in the automated SMS queue.
                                     </td>
                                 </tr>
                             <?php else: ?>
@@ -465,7 +468,7 @@
                                         <td style="color: #64748b; font-size: 12.5px;"><?php echo htmlspecialchars((string)($r->gateway_name ?? 'SMS Nur-Lab Official')); ?></td>
                                         <td>
                                             <?php if ($req_status === 'pending'): ?>
-                                                <span class="badge-pending">Pending</span>
+                                                <span class="badge-pending">Queued</span>
                                             <?php elseif ($req_status === 'approved' || $req_status === 'sent'): ?>
                                                 <span class="badge-paid"><?php echo ucfirst($req_status); ?></span>
                                             <?php else: ?>
@@ -473,13 +476,6 @@
                                             <?php endif; ?>
                                         </td>
                                         <td style="text-align: center; white-space: nowrap;">
-                                            <?php if ($req_status === 'pending'): ?>
-                                                <form method="POST" action="<?php echo site_url('admin/sms_requests'); ?>" style="display: inline;">
-                                                    <input type="hidden" name="id" value="<?php echo intval($r->id); ?>">
-                                                    <button type="submit" name="action" value="approve" class="btn-act" style="background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0;">Approve</button>
-                                                    <button type="submit" name="action" value="reject" class="btn-act" style="background: #fef2f2; color: #991b1b; border: 1px solid #fecaca;">Reject</button>
-                                                </form>
-                                            <?php endif; ?>
                                             <?php if ($req_status === 'pending' || $req_status === 'approved'): ?>
                                                 <form method="POST" action="<?php echo site_url('admin/sms_requests'); ?>" style="display: inline;">
                                                     <input type="hidden" name="id" value="<?php echo intval($r->id); ?>">
