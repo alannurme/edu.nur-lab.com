@@ -46,10 +46,10 @@ $current_title = isset($page_title) ? $page_title . ' | ' . $inst_name : $inst_n
         padding: 0 24px;
         position: fixed;
         top: 0;
-        left: var(--sidebar-width);
+        left: 0;
         right: 0;
-        width: calc(100% - var(--sidebar-width));
-        z-index: 110;
+        width: 100%;
+        z-index: 130;
         box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.04), 0 1px 2px -1px rgba(0, 0, 0, 0.02);
         transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1), width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     }
@@ -157,10 +157,10 @@ $current_title = isset($page_title) ? $page_title . ' | ' . $inst_name : $inst_n
         display: flex;
         flex-direction: column;
         position: fixed;
-        top: 0;
+        top: 68px;
         bottom: 0;
         left: 0;
-        height: 100vh;
+        height: calc(100vh - 68px);
         z-index: 120;
         padding: 16px;
     }

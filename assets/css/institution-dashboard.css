@@ -313,3 +313,63 @@ body {
     background: #e2e8f0;
     margin: 6px 0;
 }
+
+/* Global Mobile Responsive Styles (Institution & Shared Dashboard Pages) */
+@media (max-width: 1024px) {
+    .main-wrapper {
+        margin-left: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+    }
+    .content-container {
+        padding: 18px 14px !important;
+    }
+    .sidebar {
+        left: -290px;
+        width: 280px;
+        max-width: 85vw;
+        transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1), transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        z-index: 1050;
+        box-shadow: 4px 0 28px rgba(15, 23, 42, 0.2);
+    }
+    .sidebar.mobile-open {
+        left: 0 !important;
+    }
+}
+
+@media (max-width: 768px) {
+    .content-container {
+        padding: 14px 12px !important;
+    }
+    .table-responsive,
+    .table-wrap,
+    .table-container {
+        width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+    .form-grid-2,
+    .form-grid-3,
+    .form-grid-4,
+    .stats-grid,
+    .kpi-grid,
+    .cards-grid {
+        grid-template-columns: 1fr !important;
+    }
+    .modal-dialog,
+    .modal-content,
+    .fm-modal-dialog {
+        width: 95vw !important;
+        max-width: 95vw !important;
+        max-height: 90vh !important;
+        overflow-y: auto !important;
+    }
+}
+
+@media (max-width: 480px) {
+    .content-container {
+        padding: 12px 10px !important;
+    }
+    h1 { font-size: 20px !important; }
+    h2 { font-size: 18px !important; }
+}

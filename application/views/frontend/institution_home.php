@@ -257,7 +257,8 @@
             font-family: 'Hind Siliguri', 'Plus Jakarta Sans', sans-serif;
             color: var(--text);
             background: #ffffff;
-            line-height: 1.55;
+            line-height: 1.58;
+            font-size: 16px;
             overflow-x: hidden;
         }
 
@@ -265,9 +266,9 @@
 
         .container {
             width: 100%;
-            max-width: 1320px;
+            max-width: 1480px;
             margin: 0 auto;
-            padding: 0 24px;
+            padding: 0 28px;
         }
 
         /* ========== TOP BAR ========== */
@@ -326,7 +327,7 @@
             display: flex; align-items: center; gap: 18px; list-style: none;
         }
         .nav-links a {
-            font-size: 14.5px; font-weight: 600; color: #1e293b;
+            font-size: 15.5px; font-weight: 600; color: #1e293b;
             padding: 6px 2px; position: relative; white-space: nowrap;
             transition: color 0.2s;
         }
@@ -354,6 +355,26 @@
             transition: transform 0.2s; white-space: nowrap;
         }
         .btn-nav-apply:hover { transform: translateY(-1px); }
+
+        .mobile-menu-toggle {
+            display: none; align-items: center; justify-content: center;
+            width: 40px; height: 40px; border-radius: 10px;
+            border: 1.5px solid #cbd5e1; background: #fff; color: var(--navy);
+            font-size: 18px; cursor: pointer; flex-shrink: 0;
+        }
+        .mobile-drawer {
+            display: none; background: #fff;
+            border-top: 1px solid #e2e8f0;
+            box-shadow: 0 14px 28px rgba(10,42,107,0.12);
+            padding: 12px 18px 18px;
+        }
+        .mobile-drawer.open { display: block; }
+        .mobile-drawer ul { list-style: none; display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
+        .mobile-drawer a {
+            display: block; padding: 10px 12px; border-radius: 8px;
+            font-size: 15.5px; font-weight: 600; color: var(--navy);
+        }
+        .mobile-drawer a:hover { background: #eff6ff; color: var(--orange); }
 
         /* ========== HERO ========== */
         .hero-wrap {
@@ -400,14 +421,14 @@
             display: inline-flex; align-items: center; justify-content: center; font-size: 12px;
         }
         .hero-title {
-            font-size: 46px; font-weight: 700; color: var(--navy);
+            font-size: 52px; font-weight: 700; color: var(--navy);
             line-height: 1.12; margin-bottom: 12px; letter-spacing: -0.4px;
         }
         .hero-ribbon {
             display: inline-block;
             background: linear-gradient(135deg, var(--navy), var(--navy-mid));
             color: #ffffff;
-            font-size: 28px; font-weight: 700;
+            font-size: 31px; font-weight: 700;
             padding: 8px 24px; border-radius: 10px;
             transform: skewX(-6deg);
             margin-bottom: 16px;
@@ -416,7 +437,7 @@
         }
         .hero-ribbon span { display: inline-block; transform: skewX(6deg); }
         .hero-sub {
-            font-size: 15.5px; color: #334155; max-width: 500px;
+            font-size: 17px; color: #334155; max-width: 560px;
             margin-bottom: 22px; line-height: 1.65;
         }
         .hero-ctas { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
@@ -614,9 +635,9 @@
             display: inline-block; align-self: flex-start;
             background: var(--orange); color: #fff; padding: 2px 9px; border-radius: 999px;
         }
-        .prog-card h3 { font-size: 22px; font-weight: 700; color: var(--navy); line-height: 1.2; margin-bottom: 4px; }
+        .prog-card h3 { font-size: 24px; font-weight: 700; color: var(--navy); line-height: 1.2; margin-bottom: 4px; }
         .prog-card.dark h3 { color: #fb923c; }
-        .prog-card p { font-size: 13px; color: var(--muted); margin-bottom: 12px; }
+        .prog-card p { font-size: 14px; color: var(--muted); margin-bottom: 12px; }
         .prog-card.dark p { color: #cbd5e1; }
         .prog-btn-light {
             align-self: flex-start; display: inline-flex; align-items: center; gap: 6px;
@@ -646,8 +667,8 @@
             width: 44px; height: 44px; border-radius: 12px; color: #fff;
             display: flex; align-items: center; justify-content: center; font-size: 19px; flex-shrink: 0;
         }
-        .feat-tile strong { display: block; font-size: 14px; color: var(--navy); line-height: 1.25; }
-        .feat-tile span { display: block; font-size: 12px; color: var(--muted); }
+        .feat-tile strong { display: block; font-size: 15.5px; color: var(--navy); line-height: 1.25; }
+        .feat-tile span { display: block; font-size: 13px; color: var(--muted); }
 
         /* ========== DARK NAVY SERVICE BAR ========== */
         .service-bar {
@@ -696,14 +717,14 @@
         .sec-pill.blue { background: #eaf2ff; color: var(--navy); border: 1px solid #cfe0ff; }
         .sec-pill.orange { background: var(--orange); color: #fff; }
         .sec-head-center h2 {
-            font-size: 34px; font-weight: 700; color: var(--navy);
+            font-size: 38px; font-weight: 700; color: var(--navy);
             display: inline-block; position: relative; padding-bottom: 8px;
         }
         .sec-head-center h2::after {
             content: ''; position: absolute; left: 10%; right: 10%; bottom: 0;
             height: 3.5px; border-radius: 4px; background: var(--orange);
         }
-        .sec-head-center p { color: var(--muted); font-size: 14.5px; margin-top: 8px; }
+        .sec-head-center p { color: var(--muted); font-size: 16px; margin-top: 8px; }
 
         /* ========== ABOUT ========== */
         .about-bg {
@@ -737,9 +758,9 @@
         .collage-badge strong { display: block; font-size: 12px; color: var(--navy); line-height: 1.2; }
         .collage-badge span { display: block; font-size: 10.5px; color: var(--muted); }
 
-        .about-copy h2 { font-size: 36px; font-weight: 700; color: var(--navy); line-height: 1.2; margin-bottom: 14px; }
+        .about-copy h2 { font-size: 40px; font-weight: 700; color: var(--navy); line-height: 1.2; margin-bottom: 14px; }
         .about-copy h2 span { color: var(--navy-mid); border-bottom: 3px solid var(--orange); }
-        .about-copy > p { font-size: 15px; color: #334155; margin-bottom: 20px; line-height: 1.7; }
+        .about-copy > p { font-size: 16.5px; color: #334155; margin-bottom: 20px; line-height: 1.72; }
         .about-bottom { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 18px; align-items: center; }
         .about-checks { list-style: none; display: flex; flex-direction: column; gap: 9px; margin-bottom: 18px; }
         .about-checks li { display: flex; align-items: center; gap: 9px; font-size: 14px; font-weight: 600; color: #1e293b; }
@@ -887,8 +908,8 @@
         }
         .faq-item.active { border-color: #fb923c; background: #fff7ed; box-shadow: 0 8px 20px rgba(249,115,22,0.1); }
         .faq-q {
-            padding: 14px 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
-            cursor: pointer; font-weight: 700; font-size: 14.5px; color: var(--navy); user-select: none;
+            padding: 15px 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+            cursor: pointer; font-weight: 700; font-size: 16px; color: var(--navy); user-select: none;
         }
         .faq-q .q-num { color: var(--navy); margin-right: 6px; }
         .faq-q .q-ico {
@@ -898,7 +919,7 @@
             transition: transform 0.2s, background 0.2s;
         }
         .faq-item.active .faq-q .q-ico { background: var(--orange); color: #fff; transform: rotate(180deg); }
-        .faq-a { padding: 0 18px 14px; font-size: 13.5px; color: #475569; display: none; line-height: 1.65; }
+        .faq-a { padding: 0 18px 14px; font-size: 15px; color: #475569; display: none; line-height: 1.65; }
         .faq-item.active .faq-a { display: block; }
 
         /* ========== MAP + CONTACT CARD ========== */
@@ -979,6 +1000,7 @@
         /* ========== RESPONSIVE ========== */
         @media (max-width: 1024px) {
             .nav-links { display: none; }
+            .mobile-menu-toggle { display: inline-flex; }
             .hero-grid { grid-template-columns: 1fr; }
             .hero-result-card { left: 10px; bottom: 10px; }
             .program-cards-row { grid-template-columns: 1fr; }
@@ -1047,7 +1069,18 @@
             <div class="nav-actions">
                 <a href="<?php echo site_url('institution/login'); ?>" class="btn-nav-login"><i class="fa-solid fa-user"></i> <?php echo html_escape($nav_login_text); ?></a>
                 <button type="button" onclick="openAdmissionModal()" class="btn-nav-apply"><?php echo html_escape($hero_btn); ?> <i class="fa-solid fa-arrow-right"></i></button>
+                <button type="button" class="mobile-menu-toggle" onclick="toggleMobileDrawer()" aria-label="Menu"><i class="fa-solid fa-bars"></i></button>
             </div>
+        </div>
+        <div class="mobile-drawer" id="mobileDrawer">
+            <?php if (!empty($menus)): ?>
+                <ul>
+                    <?php foreach ($menus as $m): ?>
+                        <li><a href="<?php echo html_escape((string)($m->link ?? '#')); ?>" onclick="toggleMobileDrawer(false)"><?php echo html_escape((string)($m->title ?? '')); ?></a></li>
+                    <?php endforeach; ?>
+                </ul>
+            <?php endif; ?>
+            <a href="<?php echo site_url('institution/login'); ?>" class="btn-nav-login" style="width:100%; justify-content:center;"><i class="fa-solid fa-user"></i> <?php echo html_escape($nav_login_text); ?></a>
         </div>
     </header>
 
@@ -1829,6 +1862,12 @@
             document.getElementById('newsModal').style.display = 'flex';
         }
         function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+        function toggleMobileDrawer(force) {
+            const d = document.getElementById('mobileDrawer');
+            if (!d) return;
+            if (typeof force === 'boolean') { d.classList.toggle('open', force); }
+            else { d.classList.toggle('open'); }
+        }
 
         // Hero Carousel Auto-Slider
         (function () {
