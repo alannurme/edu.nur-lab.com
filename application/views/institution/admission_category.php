@@ -448,7 +448,7 @@
                             <span>Admission Categories</span>
                         </div>
                         <div class="page-subtitle">
-                            Organize intake categories (e.g., General, Scholarship, Freedom Fighter, Quota) for <strong><?php echo htmlspecialchars(!empty($institution->branch_name) ? $institution->branch_name : ($institution->school_name ?? 'Branch')); ?></strong>
+                            Organize intake categories (e.g., General, Scholarship, Freedom Fighter, Quota) for <strong><?php echo htmlspecialchars(!empty($institution->school_name) ? $institution->school_name : ($institution->branch_name ?: 'Branch')); ?></strong>
                         </div>
                     </div>
                     <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
@@ -595,7 +595,7 @@
                                             </td>
                                             <td style="text-align: right;">
                                                 <div style="display: flex; align-items: center; justify-content: flex-end; gap: 8px;">
-                                                    <button type="button" class="btn-action btn-edit" onclick='openEditModal(<?php echo json_encode($cat); ?>)'>
+                                                    <button type="button" class="btn-action btn-edit" onclick='openEditModal(<?php echo json_encode($cat, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP); ?>)'>
                                                         <i class="fa-solid fa-pen-to-square"></i> Edit
                                                     </button>
                                                     <form method="POST" action="<?php echo site_url('institution/admission_category'); ?>" style="display: inline;" onsubmit="return confirm('Are you sure you want to delete category \'<?php echo htmlspecialchars(addslashes($cat->name)); ?>\'?');">

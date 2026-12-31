@@ -436,7 +436,7 @@
                         Communication Dispatch Logs & Reports
                     </h1>
                     <p class="page-subtitle">
-                        Real-time delivery logs, SMS gateway responses & email dispatch trail for <strong><?php echo htmlspecialchars(!empty($institution->branch_name) ? $institution->branch_name : ($institution->school_name ?? 'Branch')); ?></strong>
+                        Real-time delivery logs, SMS gateway responses & email dispatch trail for <strong><?php echo htmlspecialchars(!empty($institution->school_name) ? $institution->school_name : ($institution->branch_name ?: 'Branch')); ?></strong>
                     </p>
                 </div>
                 <div class="header-actions">

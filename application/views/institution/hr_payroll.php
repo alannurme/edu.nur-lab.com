@@ -462,7 +462,7 @@
                             <span>Payroll & Salary Management</span>
                         </h1>
                         <p class="page-subtitle">
-                            Generate employee salary slips and track disbursement records for <strong><?php echo htmlspecialchars(!empty($institution->branch_name) ? $institution->branch_name : ($institution->school_name ?? 'Branch')); ?></strong>
+                            Generate employee salary slips and track disbursement records for <strong><?php echo htmlspecialchars(!empty($institution->school_name) ? $institution->school_name : ($institution->branch_name ?: 'Branch')); ?></strong>
                         </p>
                     </div>
                     <button type="button" class="btn-top-add" onclick="openPayrollModal()">

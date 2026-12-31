@@ -758,7 +758,7 @@
                             </a>
                         <?php endif; ?>
                         <span style="background: #fffbeb; border: 1px solid #fde68a; color: #b45309; padding: 6px 16px; border-radius: 20px; font-size: 12.5px; font-weight: 800; display: inline-flex; align-items: center; gap: 8px;">
-                            <i class="fa-solid fa-school text-amber-500"></i> <?php echo html_escape(!empty($institution->branch_name) ? $institution->branch_name : $institution->school_name); ?>
+                            <i class="fa-solid fa-school text-amber-500"></i> <?php echo html_escape(!empty($institution->school_name) ? $institution->school_name : $institution->branch_name); ?>
                         </span>
                     </div>
                 </div>
@@ -1569,7 +1569,7 @@
         // Store all sections in JavaScript memory
         const allSections = <?php echo json_encode(array_map(function($s) {
             return array('id' => $s->id, 'name' => $s->name, 'class_id' => $s->class_id ?? 0);
-        }, $sections)); ?>;
+        }, $sections), JSON_HEX_TAG | JSON_HEX_AMP); ?>;
 
         function filterSections(classId, isInitialEdit = false) {
             const sectionSelect = document.getElementById('field_section_id');
@@ -1625,7 +1625,7 @@
         // Store all transport vehicles & routes in JavaScript memory
         const allVehicles = <?php echo json_encode(array_map(function($v) {
             return array('id' => $v->id, 'vehicle_no' => $v->vehicle_no, 'model' => $v->vehicle_model, 'route_id' => $v->route_id ?? 0);
-        }, $vehicles)); ?>;
+        }, $vehicles), JSON_HEX_TAG | JSON_HEX_AMP); ?>;
 
         const allRoutes = <?php echo json_encode(array_map(function($r) {
             return array(
@@ -1634,12 +1634,12 @@
                 'start_point' => $r->start_point ?? '',
                 'end_point' => $r->end_point ?? ''
             );
-        }, $routes)); ?>;
+        }, $routes), JSON_HEX_TAG | JSON_HEX_AMP); ?>;
 
         // Store hostel rooms in JavaScript memory
         const allHostelRooms = <?php echo json_encode(array_map(function($hr) {
             return array('id' => $hr->id, 'room_no' => $hr->room_no ?? ('Room #' . $hr->id), 'hostel_id' => $hr->hostel_id ?? 0);
-        }, $hostel_rooms)); ?>;
+        }, $hostel_rooms), JSON_HEX_TAG | JSON_HEX_AMP); ?>;
 
         function filterTransport(routeId) {
             const vSelect = document.getElementById('field_transport_vehicle');
@@ -1758,9 +1758,9 @@
                 'guardian_address' => $st->guardian_address ?? '',
                 'guardian_photo' => $st->guardian_photo ?? ''
             );
-        }, $students)); ?>;
+        }, $students), JSON_HEX_TAG | JSON_HEX_AMP); ?>;
 
-        const defaultNextRoll = <?php echo json_encode($next_roll_no); ?>;
+        const defaultNextRoll = <?php echo json_encode($next_roll_no, JSON_HEX_TAG | JSON_HEX_AMP); ?>;
 
         function toggleExistingGuardian(isExist) {
             const selectorBlock = document.getElementById('existing_guardian_selector_block');
@@ -2110,7 +2110,7 @@
         <?php if (!empty($edit_student)): ?>
         // Auto populate when editing existing student
         (function() {
-            const editData = <?php echo json_encode($edit_student); ?>;
+            const editData = <?php echo json_encode($edit_student, JSON_HEX_TAG | JSON_HEX_AMP); ?>;
             document.querySelector('input[name="action"]').value = 'edit';
             document.getElementById('edit_admission_id').value = editData.id;
 

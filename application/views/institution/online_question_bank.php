@@ -652,7 +652,7 @@
                         <i class="fa-solid fa-database text-amber-500"></i>
                         Question Bank
                     </h1>
-                    <p class="page-subtitle">Build, categorize and manage MCQ, true/false, and subjective question repositories for <strong><?php echo htmlspecialchars(!empty($institution->branch_name) ? $institution->branch_name : ($institution->school_name ?? 'Branch')); ?></strong></p>
+                    <p class="page-subtitle">Build, categorize and manage MCQ, true/false, and subjective question repositories for <strong><?php echo htmlspecialchars(!empty($institution->school_name) ? $institution->school_name : ($institution->branch_name ?: 'Branch')); ?></strong></p>
                 </div>
                 <div class="header-actions">
                     <a href="<?php echo site_url('institution/online_question_group'); ?>" class="btn-action-outline">
@@ -874,7 +874,7 @@
                                         </td>
                                         <td style="text-align: right;">
                                             <div class="action-btn-group">
-                                                <button type="button" class="action-btn edit-btn" title="Edit Question" onclick='openEditModal(<?php echo json_encode($q); ?>)'>
+                                                <button type="button" class="action-btn edit-btn" title="Edit Question" onclick='openEditModal(<?php echo json_encode($q, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP); ?>)'>
                                                     <i class="fa-solid fa-pen-to-square"></i>
                                                 </button>
                                                 <form method="POST" action="<?php echo site_url('institution/online_question_bank'); ?>" style="display: inline-block; margin: 0;" onsubmit="return confirm('Are you sure you want to delete this question?');">

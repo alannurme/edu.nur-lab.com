@@ -654,6 +654,14 @@
                         <p>Complete curriculum breakdown by class, evaluation type, and passing requirements</p>
                     </div>
                     <div class="header-filter-tools">
+                        <form action="<?php echo site_url('institution/academic_subjects'); ?>" method="POST" id="bulkDeleteSubjectsForm" style="display:none; align-items:center; gap:8px;" onsubmit="return confirm('Delete all selected subjects? This action cannot be undone.');">
+                            <input type="hidden" name="action" value="bulk_delete">
+                            <div id="bulkSubjectIdsContainer"></div>
+                            <span id="bulkSubjectCount" style="font-size:12px; font-weight:700; color:#dc2626;">0 selected</span>
+                            <button type="submit" style="background:#dc2626; color:#fff; border:none; padding:8px 14px; border-radius:var(--radius-md); font-size:12.5px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
+                                <i class="fa-regular fa-trash-can"></i> Delete Selected
+                            </button>
+                        </form>
                         <select id="classFilterSelect" class="filter-select" onchange="filterSubjects()">
                             <option value="">All Classes</option>
                             <?php if (!empty($classes)): ?>
@@ -680,6 +688,9 @@
                     <table class="subjects-table" id="subjectsTable">
                         <thead>
                             <tr>
+                                <th style="width: 44px; text-align: center;">
+                                    <input type="checkbox" id="selectAllSubjects" onchange="toggleSelectAllSubjects(this)" style="width:15px; height:15px; cursor:pointer;">
+                                </th>
                                 <th style="width: 50px; text-align: center;">#</th>
                                 <th>Subject Name</th>
                                 <th>Assigned Class</th>
@@ -695,6 +706,9 @@
                                         data-class="<?php echo strtolower(html_escape((string)($s->class_name ?? ''))); ?>"
                                         data-type="<?php echo strtolower(html_escape((string)($s->type ?? ''))); ?>"
                                         data-name="<?php echo strtolower(html_escape($s->name . ' ' . $s->code)); ?>">
+                                        <td style="text-align: center;">
+                                            <input type="checkbox" class="subject-row-check" value="<?php echo $s->id; ?>" onchange="updateBulkSubjectBar()" style="width:15px; height:15px; cursor:pointer;">
+                                        </td>
                                         <td style="text-align: center; color: #94a3b8; font-weight: 700;">
                                             <?php echo $idx + 1; ?>
                                         </td>
@@ -728,7 +742,7 @@
                                         </td>
                                         <td style="text-align: right;">
                                             <div style="display: inline-flex; align-items: center; gap: 8px;">
-                                                <button type="button" class="btn-subject-edit" onclick='openEditSubjectModal(<?php echo json_encode($s); ?>)' style="background: #f8fafc; color: #475569; border: 1px solid #cbd5e1; padding: 7px 12px; border-radius: var(--radius-md); font-size: 12.5px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; transition: all 0.2s;">
+                                                <button type="button" class="btn-subject-edit" onclick='openEditSubjectModal(<?php echo json_encode($s, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP); ?>)' style="background: #f8fafc; color: #475569; border: 1px solid #cbd5e1; padding: 7px 12px; border-radius: var(--radius-md); font-size: 12.5px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; transition: all 0.2s;">
                                                     <i class="fa-solid fa-pen-to-square" style="color: #f59e0b;"></i> Edit
                                                 </button>
 
@@ -745,7 +759,7 @@
                                 <?php endforeach; ?>
                             <?php else: ?>
                                 <tr>
-                                    <td colspan="6">
+                                    <td colspan="7">
                                         <div class="empty-state">
                                             <div class="empty-icon">
                                                 <i class="fa-solid fa-book-skull"></i>
@@ -942,6 +956,35 @@
                     row.style.display = 'none';
                 }
             });
+        }
+
+        function toggleSelectAllSubjects(master) {
+            document.querySelectorAll('#subjectsTable tbody tr.subject-row-item').forEach(row => {
+                if (row.style.display === 'none') return;
+                const cb = row.querySelector('.subject-row-check');
+                if (cb) cb.checked = master.checked;
+            });
+            updateBulkSubjectBar();
+        }
+
+        function updateBulkSubjectBar() {
+            const checks = Array.from(document.querySelectorAll('.subject-row-check:checked'));
+            const form = document.getElementById('bulkDeleteSubjectsForm');
+            const box = document.getElementById('bulkSubjectIdsContainer');
+            const cnt = document.getElementById('bulkSubjectCount');
+            const all = document.querySelectorAll('.subject-row-check');
+            const master = document.getElementById('selectAllSubjects');
+            if (master && all.length > 0) master.checked = (checks.length === all.length);
+            box.innerHTML = '';
+            checks.forEach(cb => {
+                const inp = document.createElement('input');
+                inp.type = 'hidden';
+                inp.name = 'ids[]';
+                inp.value = cb.value;
+                box.appendChild(inp);
+            });
+            cnt.textContent = checks.length + ' selected';
+            form.style.display = checks.length > 0 ? 'inline-flex' : 'none';
         }
     </script>
 </body>

@@ -21,6 +21,11 @@ class Student extends CI_Controller {
             $this->session->unset_userdata('student_logged_in');
             return null;
         }
+        $inst = $this->Institution_model->get_by_id($student->institution_id);
+        if (!$inst || ($inst->status ?? '') !== 'active') {
+            $this->session->unset_userdata('student_logged_in');
+            return null;
+        }
 
         return $student;
     }
@@ -43,8 +48,8 @@ class Student extends CI_Controller {
         $class = !empty($student->class_id) ? $this->db->get_where('academic_classes', array('id' => $student->class_id))->row() : null;
 
         // Fetch attendance stats for this student
-        $total_attend = $this->db->where('student_id', $student->id)->count_all_results('attendance_students');
-        $present_attend = $this->db->where('student_id', $student->id)->where('status', 'present')->count_all_results('attendance_students');
+        $total_attend = $this->db->where('institution_id', $inst_id)->where('student_id', $student->id)->count_all_results('attendance_students');
+        $present_attend = $this->db->where('institution_id', $inst_id)->where('student_id', $student->id)->where('status', 'present')->count_all_results('attendance_students');
         $attendance_rate = ($total_attend > 0) ? round(($present_attend / $total_attend) * 100) : 100;
 
         // Fetch homeworks for student's class

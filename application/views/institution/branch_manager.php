@@ -1121,7 +1121,7 @@
                                                     </a>
                                                 <?php endif; ?>
 
-                                                <button type="button" class="btn-act btn-act-edit" onclick='openEditBranchModal(<?php echo json_encode($b); ?>, <?php echo $is_main ? "true" : "false"; ?>)' title="Edit Branch Information">
+                                                <button type="button" class="btn-act btn-act-edit" onclick='openEditBranchModal(<?php echo json_encode($b, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP); ?>, <?php echo $is_main ? "true" : "false"; ?>)' title="Edit Branch Information">
                                                     <i class="fa-solid fa-pen-to-square"></i> Edit
                                                 </button>
 
@@ -1567,11 +1567,11 @@
 
             // Resolve location: use branch specific if set, otherwise fallback to institution default
             const defaultCountryId = <?php echo (int)($location_data['default_country_id'] ?? 0); ?>;
-            const defaultCountryName = <?php echo json_encode($location_data['default_country_name'] ?? 'Bangladesh'); ?>;
+            const defaultCountryName = <?php echo json_encode($location_data['default_country_name'] ?? 'Bangladesh', JSON_HEX_TAG | JSON_HEX_AMP); ?>;
             const defaultStateId   = <?php echo (int)($location_data['default_state_id'] ?? 0); ?>;
-            const defaultStateName = <?php echo json_encode($location_data['default_state_name'] ?? ''); ?>;
+            const defaultStateName = <?php echo json_encode($location_data['default_state_name'] ?? '', JSON_HEX_TAG | JSON_HEX_AMP); ?>;
             const defaultCityId    = <?php echo (int)($location_data['default_city_id'] ?? 0); ?>;
-            const defaultCityName  = <?php echo json_encode($location_data['default_city_name'] ?? ''); ?>;
+            const defaultCityName  = <?php echo json_encode($location_data['default_city_name'] ?? '', JSON_HEX_TAG | JSON_HEX_AMP); ?>;
 
             const branchCountryId = branch.country_id ? parseInt(branch.country_id) : (defaultCountryId || 18);
             const branchStateId   = branch.state_id ? parseInt(branch.state_id) : defaultStateId;

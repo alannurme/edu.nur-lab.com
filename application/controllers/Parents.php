@@ -21,22 +21,32 @@ class Parents extends CI_Controller {
             $this->session->unset_userdata('parent_logged_in');
             return null;
         }
+        $inst = $this->Institution_model->get_by_id($parent->institution_id);
+        if (!$inst || ($inst->status ?? '') !== 'active') {
+            $this->session->unset_userdata('parent_logged_in');
+            return null;
+        }
 
         return $parent;
     }
 
     private function _get_linked_children($parent) {
         $children = array();
+        $f_phone = trim((string)($parent->father_phone ?? ''));
+        $g_phone = trim((string)($parent->guardian_phone ?? ''));
+        $f_valid = (strlen(preg_replace('/\D+/', '', $f_phone)) >= 6);
+        $g_valid = (strlen(preg_replace('/\D+/', '', $g_phone)) >= 6);
+
         $this->db->group_start()
                  ->where('parent_id', $parent->id);
 
-        if (!empty($parent->father_phone)) {
-            $this->db->or_where('father_phone', $parent->father_phone);
-            $this->db->or_where('guardian_phone', $parent->father_phone);
+        if ($f_valid) {
+            $this->db->or_where('father_phone', $f_phone);
+            $this->db->or_where('guardian_phone', $f_phone);
         }
-        if (!empty($parent->guardian_phone) && $parent->guardian_phone !== $parent->father_phone) {
-            $this->db->or_where('guardian_phone', $parent->guardian_phone);
-            $this->db->or_where('father_phone', $parent->guardian_phone);
+        if ($g_valid && $g_phone !== $f_phone) {
+            $this->db->or_where('guardian_phone', $g_phone);
+            $this->db->or_where('father_phone', $g_phone);
         }
         $this->db->group_end();
 
@@ -102,8 +112,8 @@ class Parents extends CI_Controller {
         $child_class = null;
 
         if ($selected_child) {
-            $total_att = $this->db->where('student_id', $selected_child->id)->count_all_results('attendance_students');
-            $pres_att  = $this->db->where('student_id', $selected_child->id)->where('status', 'present')->count_all_results('attendance_students');
+            $total_att = $this->db->where('student_id', $selected_child->id)->where('institution_id', $parent->institution_id)->count_all_results('attendance_students');
+            $pres_att  = $this->db->where('student_id', $selected_child->id)->where('institution_id', $parent->institution_id)->where('status', 'present')->count_all_results('attendance_students');
             $child_attendance_rate = ($total_att > 0) ? round(($pres_att / $total_att) * 100) : 100;
 
             if (!empty($selected_child->class_id)) {
@@ -188,7 +198,7 @@ class Parents extends CI_Controller {
 
         $attendance_list = array();
         if ($selected_child) {
-            $attendance_list = $this->db->where('student_id', $selected_child->id)->order_by('attendance_date', 'DESC')->limit(60)->get('attendance_students')->result();
+            $attendance_list = $this->db->where('student_id', $selected_child->id)->where('institution_id', $parent->institution_id)->order_by('attendance_date', 'DESC')->limit(60)->get('attendance_students')->result();
         }
 
         $data = array(

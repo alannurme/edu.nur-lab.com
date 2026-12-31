@@ -621,7 +621,7 @@
                             <span>Parents & Guardians Directory</span>
                         </h1>
                         <p class="page-subtitle">
-                            Manage student parent records, contact details and login credentials for <strong><?php echo htmlspecialchars(!empty($institution->branch_name) ? $institution->branch_name : ($institution->school_name ?? 'Branch')); ?></strong>
+                            Manage student parent records, contact details and login credentials for <strong><?php echo htmlspecialchars(!empty($institution->school_name) ? $institution->school_name : ($institution->branch_name ?: 'Branch')); ?></strong>
                         </p>
                     </div>
                     <div style="display: flex; gap: 10px; align-items: center;">
@@ -895,7 +895,7 @@
                                                     <a href="<?php echo site_url('institution/parent_edit/' . $p->id); ?>" class="btn-action-edit" style="text-decoration: none;" title="Edit Parent Data">
                                                         <i class="fa-solid fa-pen-to-square"></i> Edit
                                                     </a>
-                                                    <button type="button" class="btn-action-cred" onclick='openCredentialModal(<?php echo json_encode($p); ?>)' title="Login Credentials">
+                                                    <button type="button" class="btn-action-cred" onclick='openCredentialModal(<?php echo json_encode($p, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP); ?>)' title="Login Credentials">
                                                         <i class="fa-solid fa-key"></i> Credential
                                                     </button>
                                                     <form method="POST" action="<?php echo site_url('institution/parents_list'); ?>" style="display: inline; margin: 0;" onsubmit="return confirm('Are you sure you want to delete this parent record?');">

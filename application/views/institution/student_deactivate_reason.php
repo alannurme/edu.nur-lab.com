@@ -203,7 +203,7 @@
                                 <i class="fas fa-question-circle text-amber-500"></i>
                                 Student Deactivate Reasons
                             </h1>
-                            <p class="page-subtitle">Configure reasons for student suspension or TC for <strong><?= htmlspecialchars(!empty($institution->branch_name) ? $institution->branch_name : ($institution->school_name ?? 'Branch')) ?></strong></p>
+                            <p class="page-subtitle">Configure reasons for student suspension or TC for <strong><?= htmlspecialchars(!empty($institution->school_name) ? $institution->school_name : ($institution->branch_name ?: 'Branch')) ?></strong></p>
                         </div>
                         <button class="btn-top-add" onclick="openAddModal()">
                             <i class="fas fa-plus"></i> Add Reason
@@ -260,7 +260,7 @@
                                                 </td>
                                                 <td style="text-align: right;">
                                                     <div class="flex items-center justify-end gap-1.5">
-                                                        <button type="button" class="btn-action btn-edit" onclick='openEditModal(<?= json_encode($r) ?>)'>
+                                                        <button type="button" class="btn-action btn-edit" onclick='openEditModal(<?= json_encode($r, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP) ?>)'>
                                                             <i class="fas fa-edit"></i> Edit
                                                         </button>
                                                         <form method="POST" action="<?= site_url('institution/student_deactivate_reason') ?>" class="inline" onsubmit="return confirm('Delete this reason?');">

@@ -244,7 +244,7 @@
                             </span>
                             Hostel Management
                         </h1>
-                        <p class="page-subtitle">Manage campus halls, residences, room allocation and wardens for <strong><?php echo htmlspecialchars(!empty($institution->branch_name) ? $institution->branch_name : ($institution->school_name ?? 'Branch')); ?></strong></p>
+                        <p class="page-subtitle">Manage campus halls, residences, room allocation and wardens for <strong><?php echo htmlspecialchars(!empty($institution->school_name) ? $institution->school_name : ($institution->branch_name ?: 'Branch')); ?></strong></p>
                     </div>
                     <div style="display: flex; gap: 10px; flex-wrap: wrap;">
                         <button type="button" class="btn-secondary-add" onclick="openAddRoomModal()">
@@ -319,7 +319,7 @@
                                                 </span>
                                             </td>
                                             <td style="text-align: right; white-space: nowrap;">
-                                                <button type="button" class="action-btn edit-btn" onclick='openEditHostelModal(<?php echo json_encode($h); ?>)'>
+                                                <button type="button" class="action-btn edit-btn" onclick='openEditHostelModal(<?php echo json_encode($h, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP); ?>)'>
                                                     <i class="fa-solid fa-pen-to-square"></i>
                                                 </button>
                                                 <form method="POST" action="<?php echo site_url('institution/hostel'); ?>" style="display: inline-block;" onsubmit="return confirm('Are you sure you want to delete this hostel?');">

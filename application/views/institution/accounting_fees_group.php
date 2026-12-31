@@ -588,7 +588,7 @@
                                                 <a href="<?php echo site_url('institution/accounting_fees_allocation'); ?>" class="action-btn-circle btn-alloc-act" title="Allocate Package">
                                                     <i class="fa-solid fa-users-gear"></i>
                                                 </a>
-                                                <button type="button" class="action-btn-circle btn-edit-act" title="Edit Fee Group" onclick='editFeesGroup(<?php echo json_encode($fg); ?>)'>
+                                                <button type="button" class="action-btn-circle btn-edit-act" title="Edit Fee Group" onclick='editFeesGroup(<?php echo json_encode($fg, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP); ?>)'>
                                                     <i class="fa-solid fa-pen-to-square"></i>
                                                 </button>
                                                 <form method="POST" action="<?php echo site_url('institution/accounting_fees_group'); ?>" style="display: inline;" onsubmit="return confirm('Are you sure you want to delete this fee group?');">

@@ -413,7 +413,7 @@
                             <span>Advance Salary Management</span>
                         </h1>
                         <p class="page-subtitle">
-                            Manage staff salary advances, loan applications, and monthly deduction schedules for <strong><?php echo htmlspecialchars(!empty($institution->branch_name) ? $institution->branch_name : ($institution->school_name ?? 'Branch')); ?></strong>
+                            Manage staff salary advances, loan applications, and monthly deduction schedules for <strong><?php echo htmlspecialchars(!empty($institution->school_name) ? $institution->school_name : ($institution->branch_name ?: 'Branch')); ?></strong>
                         </p>
                     </div>
                     <button type="button" class="btn-top-add" onclick="openAddAdvanceModal()">
@@ -426,6 +426,12 @@
                     <div class="alert-box alert-success">
                         <i class="fa-solid fa-circle-check" style="font-size: 16px; color: #059669;"></i>
                         <span><?php echo htmlspecialchars($success); ?></span>
+                    </div>
+                <?php endif; ?>
+                <?php if (!empty($error)): ?>
+                    <div class="alert-box" style="background:#fef2f2; color:#991b1b; border:1px solid #fecaca;">
+                        <i class="fa-solid fa-triangle-exclamation" style="font-size: 16px; color: #dc2626;"></i>
+                        <span><?php echo htmlspecialchars($error); ?></span>
                     </div>
                 <?php endif; ?>
 
@@ -578,6 +584,10 @@
                                                 <?php if ($adv->status === 'approved'): ?>
                                                     <span class="badge-status badge-approved">
                                                         <i class="fa-solid fa-circle-check" style="font-size: 9px;"></i> Approved
+                                                    </span>
+                                                <?php elseif ($adv->status === 'deducted'): ?>
+                                                    <span class="badge-status" style="background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe;">
+                                                        <i class="fa-solid fa-file-invoice-dollar" style="font-size: 9px;"></i> Deducted
                                                     </span>
                                                 <?php elseif ($adv->status === 'rejected'): ?>
                                                     <span class="badge-status badge-rejected">

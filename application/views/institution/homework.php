@@ -692,6 +692,9 @@
         .btn-mobile-delete:hover {
             background: #fee2e2;
         }
+        .modal-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; align-items: end; }
+        .modal-grid-2-1 { display: grid; grid-template-columns: 2fr 1fr; gap: 14px; margin-bottom: 14px; align-items: end; }
+        #hwModal .form-control-custom { height: 42px; box-sizing: border-box; }
 
         /* Comprehensive Mobile Responsiveness */
         @media (max-width: 768px) {
@@ -1050,16 +1053,28 @@
                                             </span>
                                         </td>
                                         <td style="text-align: center;">
-                                            <?php if (!empty($hw->document_file)): ?>
-                                                <a href="javascript:alert('Downloading attachment: <?php echo html_escape(addslashes($hw->document_file)); ?>');" class="btn-doc">
-                                                    <i class="fa-solid fa-file-pdf" style="color: #ef4444;"></i> Doc
+                                            <?php
+                                            $hw_doc = trim((string)($hw->document_file ?? ''));
+                                            $hw_drive = !empty($hw->drive_link) ? trim((string)$hw->drive_link) : (($hw_doc !== '' && preg_match('#^https?://#i', $hw_doc)) ? $hw_doc : '');
+                                            $hw_local_exists = ($hw_doc !== '' && strpos($hw_doc, 'uploads/') === 0 && is_file(FCPATH . $hw_doc));
+                                            if ($hw_drive !== ''): ?>
+                                                <a href="<?php echo html_escape($hw_drive); ?>" target="_blank" rel="noopener" class="btn-doc" style="background:#eff6ff; color:#1d4ed8; border-color:#bfdbfe;">
+                                                    <i class="fa-brands fa-google-drive"></i> Drive
                                                 </a>
+                                            <?php elseif ($hw_local_exists): ?>
+                                                <a href="<?php echo html_escape(base_url($hw_doc)); ?>" target="_blank" rel="noopener" download class="btn-doc">
+                                                    <i class="fa-solid fa-download" style="color: #0ea5e9;"></i> Doc
+                                                </a>
+                                            <?php elseif ($hw_doc !== '' && $hw_doc !== 'assignment_doc.pdf'): ?>
+                                                <span class="btn-doc" style="opacity:.65; cursor:default;" title="<?php echo html_escape($hw_doc); ?>">
+                                                    <i class="fa-regular fa-file"></i> File
+                                                </span>
                                             <?php else: ?>
                                                 <span style="color: #94a3b8; font-size: 12px; font-style: italic;">None</span>
                                             <?php endif; ?>
                                         </td>
                                         <td style="text-align: right;">
-                                            <button type="button" class="action-btn edit-btn" title="Edit" onclick='openEditHomeworkModal(<?php echo json_encode($hw); ?>)'>
+                                            <button type="button" class="action-btn edit-btn" title="Edit" onclick='openEditHomeworkModal(<?php echo json_encode($hw, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP); ?>)'>
                                                 <i class="fa-solid fa-pencil"></i>
                                             </button>
                                             <form method="POST" action="<?php echo site_url('institution/homework'); ?>" style="display: inline-block;" onsubmit="return confirm('Are you sure you want to delete this homework assignment?');">
@@ -1140,10 +1155,22 @@
                                     <div class="hw-mobile-info-item">
                                         <span class="hw-info-label"><i class="fa-solid fa-paperclip"></i> Attachment</span>
                                         <span class="hw-info-val">
-                                            <?php if (!empty($hw->document_file)): ?>
-                                                <a href="javascript:alert('Downloading attachment: <?php echo html_escape(addslashes($hw->document_file)); ?>');" class="btn-doc" style="padding: 2px 8px; font-size: 11px;">
-                                                    <i class="fa-solid fa-file-pdf" style="color: #ef4444;"></i> Doc
+                                            <?php
+                                            $hw_m_doc = trim((string)($hw->document_file ?? ''));
+                                            $hw_m_drive = !empty($hw->drive_link) ? trim((string)$hw->drive_link) : (($hw_m_doc !== '' && preg_match('#^https?://#i', $hw_m_doc)) ? $hw_m_doc : '');
+                                            $hw_m_local_exists = ($hw_m_doc !== '' && strpos($hw_m_doc, 'uploads/') === 0 && is_file(FCPATH . $hw_m_doc));
+                                            if ($hw_m_drive !== ''): ?>
+                                                <a href="<?php echo html_escape($hw_m_drive); ?>" target="_blank" rel="noopener" class="btn-doc" style="padding: 2px 8px; font-size: 11px; background:#eff6ff; color:#1d4ed8; border-color:#bfdbfe;">
+                                                    <i class="fa-brands fa-google-drive"></i> Drive
                                                 </a>
+                                            <?php elseif ($hw_m_local_exists): ?>
+                                                <a href="<?php echo html_escape(base_url($hw_m_doc)); ?>" target="_blank" rel="noopener" download class="btn-doc" style="padding: 2px 8px; font-size: 11px;">
+                                                    <i class="fa-solid fa-download" style="color: #0ea5e9;"></i> Doc
+                                                </a>
+                                            <?php elseif ($hw_m_doc !== '' && $hw_m_doc !== 'assignment_doc.pdf'): ?>
+                                                <span class="btn-doc" style="padding: 2px 8px; font-size: 11px; opacity:.65; cursor:default;" title="<?php echo html_escape($hw_m_doc); ?>">
+                                                    <i class="fa-regular fa-file"></i> File
+                                                </span>
                                             <?php else: ?>
                                                 <span style="color: #94a3b8; font-style: italic;">None</span>
                                             <?php endif; ?>
@@ -1152,7 +1179,7 @@
                                 </div>
 
                                 <div class="hw-mobile-card-actions">
-                                    <button type="button" class="btn-mobile-action btn-mobile-edit" onclick='openEditHomeworkModal(<?php echo json_encode($hw); ?>)'>
+                                    <button type="button" class="btn-mobile-action btn-mobile-edit" onclick='openEditHomeworkModal(<?php echo json_encode($hw, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP); ?>)'>
                                         <i class="fa-solid fa-pencil"></i> Edit
                                     </button>
                                     <form method="POST" action="<?php echo site_url('institution/homework'); ?>" style="flex: 1;" onsubmit="return confirm('Are you sure you want to delete this homework assignment?');">
@@ -1188,7 +1215,7 @@
     <!-- Add/Edit Homework Modal -->
     <div class="modal-overlay" id="hwModal">
         <div class="modal-box">
-            <form method="POST" action="<?php echo site_url('institution/homework'); ?>">
+            <form method="POST" action="<?php echo site_url('institution/homework'); ?>" enctype="multipart/form-data">
                 <input type="hidden" name="action" id="modalHwAction" value="add">
                 <input type="hidden" name="id" id="modalHwId" value="">
 
@@ -1263,10 +1290,17 @@
                         </div>
                     </div>
 
+                    <div style="margin-bottom: 14px;">
+                        <label class="form-label"><i class="fa-brands fa-google-drive" style="color:#16a34a; margin-right:4px;"></i> Google Drive Link (Optional)</label>
+                        <input type="url" name="drive_link" id="modalDriveLink" class="form-control-custom" placeholder="https://drive.google.com/file/d/.../view?usp=sharing">
+                    </div>
+
                     <div class="modal-grid-2-1">
                         <div>
-                            <label class="form-label">Attachment Document File</label>
-                            <input type="text" name="document_file" id="modalDocFile" class="form-control-custom" placeholder="e.g. math_assignment.pdf">
+                            <label class="form-label">Upload File (PDF/DOC/Image/ZIP, Max 10MB)</label>
+                            <input type="file" name="attachment_file" id="modalUploadFile" class="form-control-custom" style="padding-top: 8px;" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.jpg,.jpeg,.png,.webp,.zip">
+                            <input type="hidden" name="document_file" id="modalDocFile" value="">
+                            <small id="modalCurrentFileHint" style="display:block; margin-top:4px; font-size:11px; color:#64748b;"></small>
                         </div>
                         <div>
                             <label class="form-label">Status</label>
@@ -1305,6 +1339,7 @@
         const modalHwDate = document.getElementById('modalHwDate');
         const modalSubDate = document.getElementById('modalSubDate');
         const modalDocFile = document.getElementById('modalDocFile');
+        const modalDriveLink = document.getElementById('modalDriveLink');
         const modalStatus = document.getElementById('modalStatus');
         const modalDesc = document.getElementById('modalDesc');
         const modalHwSubmit = document.getElementById('modalHwSubmit');
@@ -1316,7 +1351,12 @@
             modalHwSubmit.innerHTML = '<i class="fa-solid fa-save"></i> Save Homework';
 
             modalTitle.value = '';
-            modalDocFile.value = 'worksheet.pdf';
+            modalDriveLink.value = '';
+            modalDocFile.value = '';
+            const uploadInp = document.getElementById('modalUploadFile');
+            if (uploadInp) uploadInp.value = '';
+            const fileHint = document.getElementById('modalCurrentFileHint');
+            if (fileHint) fileHint.textContent = '';
             modalHwDate.value = '<?php echo date('Y-m-d'); ?>';
             modalSubDate.value = '<?php echo date('Y-m-d', strtotime('+3 days')); ?>';
             modalStatus.value = 'active';
@@ -1338,7 +1378,12 @@
             modalTeacher.value = hw.teacher_id || '';
             modalHwDate.value = hw.homework_date || '<?php echo date('Y-m-d'); ?>';
             modalSubDate.value = hw.submission_date || '<?php echo date('Y-m-d'); ?>';
+            modalDriveLink.value = hw.drive_link || ((hw.document_file && /^https?:\/\//i.test(hw.document_file)) ? hw.document_file : '');
             modalDocFile.value = hw.document_file || '';
+            const uploadInp = document.getElementById('modalUploadFile');
+            if (uploadInp) uploadInp.value = '';
+            const fileHint = document.getElementById('modalCurrentFileHint');
+            if (fileHint) fileHint.textContent = hw.document_file ? ('Current: ' + hw.document_file) : '';
             modalStatus.value = hw.status || 'active';
             modalDesc.value = hw.description || '';
 

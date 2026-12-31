@@ -78,7 +78,7 @@
             $auto_app_schema['offers'] = $offers;
         }
     ?>
-    <script type="application/ld+json"><?php echo json_encode($auto_app_schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE); ?></script>
+    <script type="application/ld+json"><?php echo json_encode($auto_app_schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP); ?></script>
     <?php if (!empty($faqs)):
         $faq_entities = array();
         foreach ($faqs as $fq) {
@@ -97,7 +97,7 @@
             'mainEntity' => $faq_entities
         );
     ?>
-    <script type="application/ld+json"><?php echo json_encode($auto_faq_schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE); ?></script>
+    <script type="application/ld+json"><?php echo json_encode($auto_faq_schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP); ?></script>
     <?php endif; ?>
     <?php if ($custom_hdr !== ''): echo $custom_hdr; endif; ?>
     <link rel="preconnect" href="https://fonts.googleapis.com">

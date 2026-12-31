@@ -444,7 +444,7 @@
                             <span>Register New Employee</span>
                         </h1>
                         <p class="page-subtitle">
-                            Enroll teachers, staff, and administrators for <strong><?php echo htmlspecialchars(!empty($institution->branch_name) ? $institution->branch_name : ($institution->school_name ?? 'Branch')); ?></strong>
+                            Enroll teachers, staff, and administrators for <strong><?php echo htmlspecialchars(!empty($institution->school_name) ? $institution->school_name : ($institution->branch_name ?: 'Branch')); ?></strong>
                         </p>
                     </div>
                     <a href="<?php echo site_url('institution/employee_list'); ?>" class="btn-back-link">

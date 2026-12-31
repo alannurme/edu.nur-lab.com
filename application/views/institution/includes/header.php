@@ -151,7 +151,7 @@ $is_super_admin = ($this->session->userdata('role') === 'super_admin');
         }
         ?>
         <div class="top-diamond-group">
-            <a href="<?php echo htmlspecialchars($public_homepage_url, ENT_QUOTES, 'UTF-8'); ?>" target="_blank" class="diamond-btn" title="View Institution Website / Homepage">
+            <a href="<?php echo htmlspecialchars($public_homepage_url, ENT_QUOTES, 'UTF-8'); ?>" target="_blank" rel="noopener noreferrer" class="diamond-btn" title="View Institution Website / Homepage">
                 <i class="fa-solid fa-globe"></i>
             </a>
             <a href="<?php echo site_url('institution/comm_send'); ?>" class="diamond-btn" title="Communications &amp; Notices">

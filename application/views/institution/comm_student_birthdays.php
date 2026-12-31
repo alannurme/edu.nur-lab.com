@@ -735,7 +735,7 @@
                                             <?php endif; ?>
                                         </td>
                                         <td style="text-align: right; white-space: nowrap;">
-                                            <button type="button" class="btn-wish-action" onclick='openWishModal(<?php echo json_encode($st); ?>)'>
+                                            <button type="button" class="btn-wish-action" onclick='openWishModal(<?php echo json_encode($st, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP); ?>)'>
                                                 <i class="fa-solid fa-paper-plane"></i> Send Wish
                                             </button>
                                         </td>

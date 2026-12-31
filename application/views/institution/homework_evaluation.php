@@ -473,7 +473,7 @@
                         <i class="fa-solid fa-square-poll-vertical text-amber-500"></i>
                         Homework Evaluation Report
                     </h1>
-                    <p class="page-subtitle">Detailed evaluation status, teacher remarks & student marks for <strong><?php echo htmlspecialchars(!empty($institution->branch_name) ? $institution->branch_name : ($institution->school_name ?? 'Branch')); ?></strong></p>
+                    <p class="page-subtitle">Detailed evaluation status, teacher remarks & student marks for <strong><?php echo htmlspecialchars(!empty($institution->school_name) ? $institution->school_name : ($institution->branch_name ?: 'Branch')); ?></strong></p>
                 </div>
                 <div class="header-actions">
                     <a href="<?php echo site_url('institution/homework'); ?>" class="btn-action-outline">

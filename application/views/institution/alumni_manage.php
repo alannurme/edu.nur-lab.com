@@ -782,7 +782,7 @@
                                         <td style="text-align: right;">
                                             <div style="display: inline-flex; align-items: center; gap: 6px;">
                                                 <!-- Edit Alumni Member -->
-                                                <button type="button" class="btn-tbl-icon" title="Edit Alumni Details" onclick='openEditAlumniModal(<?php echo json_encode($a); ?>)'>
+                                                <button type="button" class="btn-tbl-icon" title="Edit Alumni Details" onclick='openEditAlumniModal(<?php echo json_encode($a, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP); ?>)'>
                                                     <i class="fa-solid fa-pen-to-square" style="color: #f59e0b;"></i>
                                                 </button>
 

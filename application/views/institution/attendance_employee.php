@@ -540,7 +540,7 @@
                         Staff & Employee Attendance
                     </h1>
                     <p class="page-subtitle">
-                        Teachers, faculty & administrative staff attendance roster for <strong><?php echo htmlspecialchars(!empty($institution->branch_name) ? $institution->branch_name : ($institution->school_name ?? 'Branch')); ?></strong>
+                        Teachers, faculty & administrative staff attendance roster for <strong><?php echo htmlspecialchars(!empty($institution->school_name) ? $institution->school_name : ($institution->branch_name ?: 'Branch')); ?></strong>
                     </p>
                 </div>
                 <div class="header-actions">

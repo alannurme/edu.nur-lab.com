@@ -648,7 +648,7 @@
                                                 </span>
                                             </td>
                                             <td style="text-align: right; white-space: nowrap;">
-                                                <button type="button" class="action-btn-circle btn-edit-act" title="Edit Fee Head" onclick='editFeesType(<?php echo json_encode($ft); ?>)'>
+                                                <button type="button" class="action-btn-circle btn-edit-act" title="Edit Fee Head" onclick='editFeesType(<?php echo json_encode($ft, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP); ?>)'>
                                                     <i class="fa-solid fa-pen-to-square"></i>
                                                 </button>
                                                 <form method="POST" action="<?php echo site_url('institution/accounting_fees_type'); ?>" style="display: inline;" onsubmit="return confirm('Are you sure you want to permanently delete this fee type?');">

@@ -478,7 +478,7 @@
                         <i class="fa-solid fa-trophy text-amber-500"></i>
                         Merit Position Generator
                     </h1>
-                    <p class="page-subtitle">Calculate student merit rankings, assign merit positions and print standing list for <strong><?php echo htmlspecialchars(!empty($institution->branch_name) ? $institution->branch_name : ($institution->school_name ?? 'Branch')); ?></strong></p>
+                    <p class="page-subtitle">Calculate student merit rankings, assign merit positions and print standing list for <strong><?php echo htmlspecialchars(!empty($institution->school_name) ? $institution->school_name : ($institution->branch_name ?: 'Branch')); ?></strong></p>
                 </div>
                 <div class="header-actions">
                     <button type="button" onclick="window.print()" class="btn-action-outline">

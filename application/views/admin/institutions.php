@@ -1225,9 +1225,9 @@
                     if (stateSelect) stateSelect.value = defaultStateId;
                     if (citySelect) citySelect.value = defaultCityId;
 
-                    document.getElementById('field_country_name').value = <?php echo json_encode($default_country_name ?? 'Bangladesh'); ?>;
-                    document.getElementById('field_state_name').value   = <?php echo json_encode($default_state_name ?? ''); ?>;
-                    document.getElementById('field_city_name').value    = <?php echo json_encode($default_city_name ?? ''); ?>;
+                    document.getElementById('field_country_name').value = <?php echo json_encode($default_country_name ?? 'Bangladesh', JSON_HEX_TAG | JSON_HEX_AMP); ?>;
+                    document.getElementById('field_state_name').value   = <?php echo json_encode($default_state_name ?? '', JSON_HEX_TAG | JSON_HEX_AMP); ?>;
+                    document.getElementById('field_city_name').value    = <?php echo json_encode($default_city_name ?? '', JSON_HEX_TAG | JSON_HEX_AMP); ?>;
 
                     const logoImg = document.getElementById('logo_preview_img');
                     const logoIcon = document.getElementById('logo_preview_placeholder');
@@ -1274,7 +1274,7 @@
                     const countryId   = this.dataset.countryid ? parseInt(this.dataset.countryid) : (<?php echo (int)($default_country_id ?? 0); ?>);
                     const stateId     = this.dataset.stateid ? parseInt(this.dataset.stateid) : 0;
                     const cityId      = this.dataset.cityid ? parseInt(this.dataset.cityid) : 0;
-                    const countryName = this.dataset.country || <?php echo json_encode($default_country_name ?? 'Bangladesh'); ?>;
+                    const countryName = this.dataset.country || <?php echo json_encode($default_country_name ?? 'Bangladesh', JSON_HEX_TAG | JSON_HEX_AMP); ?>;
                     const stateName   = this.dataset.state || '';
                     const cityName    = this.dataset.city || '';
 

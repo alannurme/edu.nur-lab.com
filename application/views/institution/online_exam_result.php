@@ -474,7 +474,7 @@
                         <i class="fa-solid fa-square-poll-vertical text-amber-500"></i>
                         Online Exam Results
                     </h1>
-                    <p class="page-subtitle">View student scores, accuracy rates, and assessment reports for <strong><?php echo htmlspecialchars(!empty($institution->branch_name) ? $institution->branch_name : ($institution->school_name ?? 'Branch')); ?></strong></p>
+                    <p class="page-subtitle">View student scores, accuracy rates, and assessment reports for <strong><?php echo htmlspecialchars(!empty($institution->school_name) ? $institution->school_name : ($institution->branch_name ?: 'Branch')); ?></strong></p>
                 </div>
                 <div class="header-actions">
                     <a href="<?php echo site_url('institution/online_position_generate'); ?>" class="btn-action-outline">

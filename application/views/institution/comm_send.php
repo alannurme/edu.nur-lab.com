@@ -359,7 +359,7 @@
                         Broadcast SMS & Email Center
                     </h1>
                     <p class="page-subtitle">
-                        Instant notification blasts, examination alerts, holiday notices & urgent dispatches for <strong><?php echo htmlspecialchars(!empty($institution->branch_name) ? $institution->branch_name : ($institution->school_name ?? 'Branch')); ?></strong>
+                        Instant notification blasts, examination alerts, holiday notices & urgent dispatches for <strong><?php echo htmlspecialchars(!empty($institution->school_name) ? $institution->school_name : ($institution->branch_name ?: 'Branch')); ?></strong>
                     </p>
                 </div>
                 <div class="header-actions">
@@ -524,7 +524,7 @@
                                 </div>
                             <?php else: ?>
                                 <?php foreach ($sms_templates as $st): ?>
-                                    <div class="template-item" onclick='applyTemplate(<?php echo json_encode($st->content); ?>, "")'>
+                                    <div class="template-item" onclick='applyTemplate(<?php echo json_encode($st->content, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP); ?>, "")'>
                                         <div class="template-title">
                                             <span><?php echo htmlspecialchars((string)($st->title ?? '')); ?></span>
                                             <i class="fa-solid fa-arrow-turn-down text-amber-500" style="font-size: 11px;"></i>
@@ -545,7 +545,7 @@
                                 </div>
                             <?php else: ?>
                                 <?php foreach ($email_templates as $et): ?>
-                                    <div class="template-item" onclick='applyTemplate(<?php echo json_encode(strip_tags((string)($et->content ?? ''))); ?>, <?php echo json_encode($et->subject); ?>)'>
+                                    <div class="template-item" onclick='applyTemplate(<?php echo json_encode(strip_tags((string)($et->content ?? '')), JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP); ?>, <?php echo json_encode($et->subject, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP); ?>)'>
                                         <div class="template-title">
                                             <span><?php echo htmlspecialchars((string)($et->title ?? '')); ?></span>
                                             <i class="fa-solid fa-arrow-turn-down text-blue-500" style="font-size: 11px;"></i>

@@ -961,7 +961,7 @@
                             <span>ID Card Templates</span>
                         </h1>
                         <p class="page-subtitle">
-                            Design and customize student and employee identity badge templates for <strong><?php echo htmlspecialchars(!empty($institution->branch_name) ? $institution->branch_name : ($institution->school_name ?? 'Branch')); ?></strong>
+                            Design and customize student and employee identity badge templates for <strong><?php echo htmlspecialchars(!empty($institution->school_name) ? $institution->school_name : ($institution->branch_name ?: 'Branch')); ?></strong>
                         </p>
                     </div>
                     <button type="button" class="btn-top-add" onclick="openAddTemplateModal()">
@@ -1136,7 +1136,7 @@
                                             </td>
                                             <td style="text-align: right;">
                                                 <div class="action-btn-group">
-                                                    <button type="button" class="btn-act btn-act-edit" title="Edit Template" onclick='openEditTemplateModal(<?php echo json_encode($t); ?>)'>
+                                                    <button type="button" class="btn-act btn-act-edit" title="Edit Template" onclick='openEditTemplateModal(<?php echo json_encode($t, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP); ?>)'>
                                                         <i class="fa-solid fa-pencil"></i>
                                                     </button>
                                                     <form method="POST" action="<?php echo site_url('institution/card_template'); ?>" style="display: inline-block;" onsubmit="return confirm('Delete this ID Card template permanently?');">
@@ -1395,7 +1395,15 @@
                                 <!-- Header -->
                                 <div id="liveCr80Header" class="live-cr80-header">
                                     <img id="liveCr80LogoImg" class="live-cr80-logo" src="<?php echo !empty($institution->logo) ? base_url('uploads/' . $institution->logo) : ''; ?>" alt="Logo" style="<?php echo !empty($institution->logo) ? '' : 'display: none;'; ?>">
-                                    <div class="live-cr80-school-name"><?php echo htmlspecialchars(!empty($institution->branch_name) ? $institution->branch_name : ($institution->school_name ?? 'School Name')); ?></div>
+                                    <?php
+                                    $tpl_school_name = !empty($institution->school_name) ? trim((string)$institution->school_name) : 'School Name';
+                                    $tpl_branch_name = !empty($institution->branch_name) ? trim((string)$institution->branch_name) : '';
+                                    if (strtolower($tpl_branch_name) === strtolower($tpl_school_name)) { $tpl_branch_name = ''; }
+                                    ?>
+                                    <div class="live-cr80-school-name"><?php echo htmlspecialchars($tpl_school_name); ?></div>
+                                    <?php if ($tpl_branch_name !== ''): ?>
+                                        <div style="font-size: 9px; font-weight: 700; opacity: 0.9; margin-top: 1px;"><?php echo htmlspecialchars($tpl_branch_name); ?></div>
+                                    <?php endif; ?>
                                     <div class="live-cr80-school-sub" id="liveCr80SubTitle" style="font-size: 7.5px; opacity: 0.85; margin: 1px 0;">Excellence in Education</div>
                                     <div class="live-cr80-title-bar" id="liveCr80TitleBar">STUDENT IDENTITY CARD</div>
                                 </div>

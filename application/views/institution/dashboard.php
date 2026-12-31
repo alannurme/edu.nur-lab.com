@@ -1823,11 +1823,11 @@
                 new Chart(ctxCash.getContext('2d'), {
                     type: 'bar',
                     data: {
-                        labels: <?php echo json_encode($months); ?>,
+                        labels: <?php echo json_encode($months, JSON_HEX_TAG | JSON_HEX_AMP); ?>,
                         datasets: [
                             {
                                 label: 'Deposits / Inflow',
-                                data: <?php echo json_encode($monthly_income); ?>,
+                                data: <?php echo json_encode($monthly_income, JSON_HEX_TAG | JSON_HEX_AMP); ?>,
                                 backgroundColor: 'rgba(79, 70, 229, 0.85)',
                                 borderColor: '#4f46e5',
                                 borderRadius: 6,
@@ -1835,7 +1835,7 @@
                             },
                             {
                                 label: 'Expenses / Outflow',
-                                data: <?php echo json_encode($monthly_expense); ?>,
+                                data: <?php echo json_encode($monthly_expense, JSON_HEX_TAG | JSON_HEX_AMP); ?>,
                                 backgroundColor: 'rgba(239, 68, 68, 0.85)',
                                 borderColor: '#ef4444',
                                 borderRadius: 6,

@@ -334,7 +334,7 @@
                                     </div>
                                     <div class="form-group" style="margin-bottom: 0;">
                                         <label>Zoom Client ID / API Key</label>
-                                        <input type="text" name="zoom_api_key" value="<?php echo htmlspecialchars($live_setting->zoom_api_key ?? ''); ?>" placeholder="Client ID from Zoom Marketplace">
+                                        <input type="password" name="zoom_api_key" autocomplete="new-password" value="<?php echo htmlspecialchars($live_setting->zoom_api_key ?? ''); ?>" placeholder="Client ID from Zoom Marketplace">
                                     </div>
                                 </div>
                                 <div class="form-row" style="margin-top: 14px;">

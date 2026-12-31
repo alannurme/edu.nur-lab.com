@@ -641,7 +641,7 @@
                             <span>Staff & Teachers Directory</span>
                         </h1>
                         <p class="page-subtitle">
-                            Manage employees, designation assignments, and portal access for <strong><?php echo htmlspecialchars(!empty($institution->branch_name) ? $institution->branch_name : ($institution->school_name ?? 'Branch')); ?></strong>
+                            Manage employees, designation assignments, and portal access for <strong><?php echo htmlspecialchars(!empty($institution->school_name) ? $institution->school_name : ($institution->branch_name ?: 'Branch')); ?></strong>
                         </p>
                     </div>
                     <div style="display: flex; gap: 10px; align-items: center;">
@@ -877,16 +877,16 @@
 
                                             <td style="text-align: right;">
                                                 <div style="display: flex; align-items: center; justify-content: flex-end; gap: 6px;">
-                                                    <button type="button" class="btn-action-view" onclick='viewEmployeeDetails(<?php echo json_encode($emp); ?>)' title="View Full Profile">
+                                                    <button type="button" class="btn-action-view" onclick='viewEmployeeDetails(<?php echo json_encode($emp, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP); ?>)' title="View Full Profile">
                                                         <i class="fa-solid fa-eye"></i> View
                                                     </button>
                                                     <a href="<?php echo site_url('institution/employee_edit/' . $emp->id); ?>" class="btn-action-edit" title="Edit Employee Details">
                                                         <i class="fa-solid fa-pen-to-square"></i> Edit
                                                     </a>
-                                                    <button type="button" class="btn-action-role" onclick='openRoleModal(<?php echo json_encode($emp); ?>)' title="Assign / Change Role">
+                                                    <button type="button" class="btn-action-role" onclick='openRoleModal(<?php echo json_encode($emp, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP); ?>)' title="Assign / Change Role">
                                                         <i class="fa-solid fa-shield-halved"></i> Role
                                                     </button>
-                                                    <button type="button" class="btn-action-cred" onclick='openCredentialModal(<?php echo json_encode($emp); ?>)' title="Login Credentials">
+                                                    <button type="button" class="btn-action-cred" onclick='openCredentialModal(<?php echo json_encode($emp, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP); ?>)' title="Login Credentials">
                                                         <i class="fa-solid fa-key"></i> Credential
                                                     </button>
                                                     <form method="POST" action="<?php echo site_url('institution/employee_list'); ?>" style="display: inline; margin: 0;" onsubmit="return confirm('Are you sure you want to delete this employee record?');">

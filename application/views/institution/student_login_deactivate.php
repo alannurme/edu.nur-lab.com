@@ -184,7 +184,7 @@
                                 <i class="fas fa-user-lock text-amber-500"></i>
                                 Student Login Deactivate
                             </h1>
-                            <p class="page-subtitle">Manage and suspend portal access for students of <strong><?= htmlspecialchars(!empty($institution->branch_name) ? $institution->branch_name : ($institution->school_name ?? 'Branch')) ?></strong></p>
+                            <p class="page-subtitle">Manage and suspend portal access for students of <strong><?= htmlspecialchars(!empty($institution->school_name) ? $institution->school_name : ($institution->branch_name ?: 'Branch')) ?></strong></p>
                         </div>
                     </div>
 
@@ -268,7 +268,7 @@
                                                             </button>
                                                         </form>
                                                     <?php else: ?>
-                                                        <button type="button" class="btn-action btn-deactivate" onclick='openDeactivateModal(<?= json_encode($stu) ?>)'>
+                                                        <button type="button" class="btn-action btn-deactivate" onclick='openDeactivateModal(<?= json_encode($stu, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP) ?>)'>
                                                             <i class="fas fa-lock"></i> Deactivate
                                                         </button>
                                                     <?php endif; ?>

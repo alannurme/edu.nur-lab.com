@@ -302,7 +302,7 @@
                             <!-- API KEY TOKEN -->
                             <div class="form-group-compact">
                                 <label><i class="fa-solid fa-key"></i> API Key Token</label>
-                                <input type="text" name="api_key" class="form-control-compact" value="<?php echo htmlspecialchars($gateway->api_key ?? '51732ac0a1341eddcca39eef196a6c90d0a09220'); ?>" required placeholder="Enter API Key">
+                                <input type="password" name="api_key" class="form-control-compact" autocomplete="new-password" value="<?php echo htmlspecialchars($gateway->api_key ?? ''); ?>" required placeholder="Enter API Key">
                                 <div class="hint-compact">Secret token generated from your SMS gateway dashboard.</div>
                             </div>
 

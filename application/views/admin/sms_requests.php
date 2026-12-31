@@ -412,7 +412,7 @@
                                         </td>
                                         <td style="text-align: center; white-space: nowrap;">
                                             <button type="button" 
-                                                    onclick='viewInvoiceModal(<?php echo json_encode($p); ?>)' 
+                                                    onclick='viewInvoiceModal(<?php echo json_encode($p, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP); ?>)' 
                                                     class="btn-act" 
                                                     style="background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1;">
                                                 <i class="fa-solid fa-file-invoice"></i> Invoice

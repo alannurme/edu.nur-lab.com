@@ -549,7 +549,7 @@
                             <span>Award & Recognition Management</span>
                         </h1>
                         <p class="page-subtitle">
-                            Recognize outstanding faculty, staff achievements, and excellence in <strong><?php echo htmlspecialchars(!empty($institution->branch_name) ? $institution->branch_name : ($institution->school_name ?? 'Branch')); ?></strong>
+                            Recognize outstanding faculty, staff achievements, and excellence in <strong><?php echo htmlspecialchars(!empty($institution->school_name) ? $institution->school_name : ($institution->branch_name ?: 'Branch')); ?></strong>
                         </p>
                     </div>
                     <button type="button" class="btn-top-add" onclick="openAddAwardModal()">
@@ -715,7 +715,7 @@
                                             </td>
                                             <td style="text-align: right;">
                                                 <div class="action-btn-group">
-                                                    <button type="button" class="btn-act btn-act-edit" title="Edit Award" onclick='openEditAwardModal(<?php echo json_encode($awd); ?>)'>
+                                                    <button type="button" class="btn-act btn-act-edit" title="Edit Award" onclick='openEditAwardModal(<?php echo json_encode($awd, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP); ?>)'>
                                                         <i class="fa-solid fa-pencil"></i>
                                                     </button>
                                                     <form method="POST" action="<?php echo site_url('institution/hr_award'); ?>" style="display: inline-block;" onsubmit="return confirm('Delete this award record permanently?');">

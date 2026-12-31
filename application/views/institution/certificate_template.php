@@ -821,7 +821,7 @@
                             <span>Certificate Templates</span>
                         </h1>
                         <p class="page-subtitle">
-                            Configure appreciation, merit, and completion certificate layouts for <strong><?php echo htmlspecialchars(!empty($institution->branch_name) ? $institution->branch_name : ($institution->school_name ?? 'Branch')); ?></strong>
+                            Configure appreciation, merit, and completion certificate layouts for <strong><?php echo htmlspecialchars(!empty($institution->school_name) ? $institution->school_name : ($institution->branch_name ?: 'Branch')); ?></strong>
                         </p>
                     </div>
                     <button type="button" class="btn-top-add" onclick="openAddCertModal()">
@@ -989,7 +989,7 @@
                                             </td>
                                             <td style="text-align: right;">
                                                 <div class="action-btn-group">
-                                                    <button type="button" class="btn-act btn-act-edit" title="Edit Template" onclick='openEditCertModal(<?php echo json_encode($tmpl); ?>)'>
+                                                    <button type="button" class="btn-act btn-act-edit" title="Edit Template" onclick='openEditCertModal(<?php echo json_encode($tmpl, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP); ?>)'>
                                                         <i class="fa-solid fa-pencil"></i>
                                                     </button>
                                                     <form method="POST" action="<?php echo site_url('institution/certificate_template'); ?>" style="display: inline-block;" onsubmit="return confirm('Are you sure you want to delete this template permanently?');">
@@ -1145,7 +1145,7 @@
                                 <div id="liveCertSheet" class="preview-cert-sheet border-gold-border">
                                     <div class="preview-cert-inner">
                                         <div class="preview-inst-name">
-                                            <?php echo htmlspecialchars(!empty($institution->branch_name) ? $institution->branch_name : ($institution->school_name ?? 'Academic Institution')); ?>
+                                            <?php echo htmlspecialchars(!empty($institution->school_name) ? $institution->school_name : ($institution->branch_name ?: 'Academic Institution')); ?>
                                         </div>
                                         <div class="preview-inst-sub" id="prevInstSubtitle" style="font-size: 8px; color: #64748b; margin-top: 1px; font-style: italic;">Academic Excellence & Character Development</div>
                                         <div class="preview-header-title" id="prevHeaderTitle">CERTIFICATE OF EXCELLENCE</div>

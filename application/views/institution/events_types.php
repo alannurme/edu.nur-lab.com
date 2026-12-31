@@ -416,7 +416,7 @@
                         Event Classification & Categories
                     </h1>
                     <p class="page-subtitle">
-                        Categorize institutional celebrations, sports, seminars & workshops for <strong><?php echo htmlspecialchars(!empty($institution->branch_name) ? $institution->branch_name : ($institution->school_name ?? 'Branch')); ?></strong>
+                        Categorize institutional celebrations, sports, seminars & workshops for <strong><?php echo htmlspecialchars(!empty($institution->school_name) ? $institution->school_name : ($institution->branch_name ?: 'Branch')); ?></strong>
                     </p>
                 </div>
                 <div class="header-actions">
@@ -593,7 +593,7 @@
                                                 <?php endif; ?>
                                             </td>
                                             <td style="text-align: right; white-space: nowrap;">
-                                                <button class="action-btn btn-edit" title="Edit Event Type" onclick='editType(<?php echo json_encode($et); ?>)'>
+                                                <button class="action-btn btn-edit" title="Edit Event Type" onclick='editType(<?php echo json_encode($et, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP); ?>)'>
                                                     <i class="fa-solid fa-pen-to-square"></i>
                                                 </button>
                                                 <form method="POST" action="<?php echo site_url('institution/events_types'); ?>" style="display: inline;" onsubmit="return confirm('Are you sure you want to delete this event type?');">

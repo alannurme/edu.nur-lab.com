@@ -637,7 +637,7 @@
                                                     "student_name" => $sname,
                                                     "invoice_no"   => $r->invoice_no,
                                                     "due_amount"   => $r->due_amount
-                                                )); ?>)'>
+                                                ), JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP); ?>)'>
                                                 <i class="fa-solid fa-comment-sms"></i> Send SMS
                                             </button>
                                         </td>

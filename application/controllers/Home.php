@@ -231,6 +231,24 @@ class Home extends CI_Controller {
 
     public function lookup_result() {
         header('Content-Type: application/json; charset=utf-8');
+        // Rate limit per IP (max 20 lookups per minute) to prevent automated scraping
+        $rl_key = 'lookup_rl_' . md5((string)$this->input->ip_address());
+        $rl_file = APPPATH . 'cache/' . $rl_key . '.json';
+        $now_ts = time();
+        $rl = array('window' => $now_ts, 'count' => 0);
+        if (is_file($rl_file)) {
+            $dec = json_decode((string)@file_get_contents($rl_file), true);
+            if (is_array($dec) && isset($dec['window'], $dec['count']) && ($now_ts - intval($dec['window'])) < 60) {
+                $rl = array('window' => intval($dec['window']), 'count' => intval($dec['count']));
+            }
+        }
+        $rl['count']++;
+        @file_put_contents($rl_file, json_encode($rl));
+        if ($rl['count'] > 20) {
+            echo json_encode(array('status' => 'error', 'message' => 'Too many result lookups. Please wait a minute and try again.'));
+            return;
+        }
+
         $inst_id  = intval($this->input->post('institution_id'));
         $class_id = intval($this->input->post('class_id'));
         $exam_id  = intval($this->input->post('exam_id'));
@@ -253,14 +271,28 @@ class Home extends CI_Controller {
             return;
         }
 
+        $target_exam_id = $exam_id;
+        if ($target_exam_id <= 0) {
+            $latest_exam = $this->db->select('exam_id')
+                ->where('institution_id', $inst_id)
+                ->where('student_id', $student->id)
+                ->order_by('exam_id', 'DESC')
+                ->limit(1)
+                ->get('exam_marks')
+                ->row();
+            if ($latest_exam && intval($latest_exam->exam_id) > 0) {
+                $target_exam_id = intval($latest_exam->exam_id);
+            }
+        }
+
         $this->db->select('em.obtained_marks, em.grade, em.gpa, em.remarks, sub.name as subject_name, ex.name as exam_name');
         $this->db->from('exam_marks em');
         $this->db->join('academic_subjects sub', 'sub.id = em.subject_id', 'left');
         $this->db->join('exam_masters ex', 'ex.id = em.exam_id', 'left');
         $this->db->where('em.institution_id', $inst_id);
         $this->db->where('em.student_id', $student->id);
-        if ($exam_id > 0) {
-            $this->db->where('em.exam_id', $exam_id);
+        if ($target_exam_id > 0) {
+            $this->db->where('em.exam_id', $target_exam_id);
         }
         $this->db->order_by('em.exam_id', 'DESC');
         $this->db->order_by('sub.name', 'ASC');

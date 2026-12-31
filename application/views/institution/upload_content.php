@@ -736,19 +736,23 @@
                                         </td>
                                         <td style="text-align: center;">
                                             <?php
-                                            $att_drive = !empty($att->drive_link) ? trim((string)$att->drive_link) : ((isset($att->file_path) && preg_match('#^https?://#i', (string)$att->file_path)) ? trim((string)$att->file_path) : '');
+                                            $att_path = trim((string)($att->file_path ?? ''));
+                                            $att_drive = !empty($att->drive_link) ? trim((string)$att->drive_link) : (($att_path !== '' && preg_match('#^https?://#i', $att_path)) ? $att_path : '');
+                                            $att_local_exists = ($att_path !== '' && strpos($att_path, 'uploads/') === 0 && is_file(FCPATH . $att_path));
                                             if ($att_drive !== ''): ?>
                                                 <a href="<?php echo html_escape($att_drive); ?>" target="_blank" rel="noopener" class="btn-download" style="background:#eff6ff; color:#1d4ed8; border-color:#bfdbfe;">
                                                     <i class="fa-brands fa-google-drive"></i> Open Drive
                                                 </a>
-                                            <?php else: ?>
-                                                <a href="javascript:alert('Downloading attachment: <?php echo html_escape(addslashes($att->file_name)); ?>');" class="btn-download">
-                                                    <i class="fa-solid fa-download"></i> Get File
+                                            <?php elseif ($att_local_exists): ?>
+                                                <a href="<?php echo html_escape(base_url($att_path)); ?>" target="_blank" rel="noopener" download class="btn-download">
+                                                    <i class="fa-solid fa-download"></i> Download
                                                 </a>
+                                            <?php else: ?>
+                                                <span style="font-size:12px; color:#94a3b8; font-style:italic;" title="Re-upload file or attach Google Drive link">No File</span>
                                             <?php endif; ?>
                                         </td>
                                         <td style="text-align: right;">
-                                            <button type="button" class="action-btn edit-btn" title="Edit" onclick='openEditContentModal(<?php echo json_encode($att); ?>)'>
+                                            <button type="button" class="action-btn edit-btn" title="Edit" onclick='openEditContentModal(<?php echo json_encode($att, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP); ?>)'>
                                                 <i class="fa-solid fa-pencil"></i>
                                             </button>
                                             <form method="POST" action="<?php echo site_url('institution/upload_content'); ?>" style="display: inline-block;" onsubmit="return confirm('Are you sure you want to delete this attachment content?');">
@@ -789,7 +793,7 @@
     <!-- Add/Edit Content Modal -->
     <div class="modal-overlay" id="contentModal">
         <div class="modal-box">
-            <form method="POST" action="<?php echo site_url('institution/upload_content'); ?>">
+            <form method="POST" action="<?php echo site_url('institution/upload_content'); ?>" enctype="multipart/form-data">
                 <input type="hidden" name="action" id="modalContentAction" value="add">
                 <input type="hidden" name="id" id="modalContentId" value="">
 
@@ -852,14 +856,20 @@
                         <small style="display:block; margin-top:4px; font-size:11.5px; color:#64748b;">Paste a Google Drive share link so students/staff can open or download directly.</small>
                     </div>
 
+                    <div style="margin-bottom: 16px;">
+                        <label class="form-label"><i class="fa-solid fa-paperclip" style="color:#0284c7; margin-right:4px;"></i> Upload File (Optional, Max 10MB)</label>
+                        <input type="file" name="attachment_file" id="modalUploadFile" class="form-control-custom" style="padding-top: 8px;" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.jpg,.jpeg,.png,.webp,.zip">
+                        <small id="modalCurrentFileHint" style="display:block; margin-top:4px; font-size:11.5px; color:#64748b;">Upload a real document from your device, or provide a Google Drive link above.</small>
+                    </div>
+
                     <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-bottom: 16px;">
                         <div>
-                            <label class="form-label">File Attachment Name *</label>
-                            <input type="text" name="file_name" id="modalFileName" required class="form-control-custom" placeholder="e.g. Physics_Notes_2026.pdf">
+                            <label class="form-label">File Display Name (Optional)</label>
+                            <input type="text" name="file_name" id="modalFileName" class="form-control-custom" placeholder="Auto-filled from uploaded file or Drive">
                         </div>
                         <div>
                             <label class="form-label">Approx. Size</label>
-                            <input type="text" name="file_size" id="modalFileSize" class="form-control-custom" placeholder="e.g. 2.4 MB" value="1.8 MB">
+                            <input type="text" name="file_size" id="modalFileSize" class="form-control-custom" placeholder="Auto-detected on upload" value="">
                         </div>
                     </div>
 
@@ -902,7 +912,11 @@
             modalTitle.value = '';
             modalDriveLink.value = '';
             modalFileName.value = '';
-            modalFileSize.value = '1.5 MB';
+            modalFileSize.value = '';
+            const up = document.getElementById('modalUploadFile');
+            if (up) up.value = '';
+            const hint = document.getElementById('modalCurrentFileHint');
+            if (hint) hint.textContent = 'Upload a real document from your device, or provide a Google Drive link above.';
             modalDate.value = '<?php echo date('Y-m-d'); ?>';
             modalDesc.value = '';
 
@@ -922,7 +936,11 @@
             modalDate.value = att.publish_date || '<?php echo date('Y-m-d'); ?>';
             modalDriveLink.value = att.drive_link || ((att.file_path && /^https?:\/\//i.test(att.file_path)) ? att.file_path : '');
             modalFileName.value = att.file_name || '';
-            modalFileSize.value = att.file_size || '1.5 MB';
+            modalFileSize.value = att.file_size || '';
+            const up = document.getElementById('modalUploadFile');
+            if (up) up.value = '';
+            const hint = document.getElementById('modalCurrentFileHint');
+            if (hint) hint.textContent = att.file_path ? ('Current: ' + att.file_path) : 'Upload a new file to replace, or provide a Google Drive link.';
             modalDesc.value = att.description || '';
 
             contentModal.classList.add('active');

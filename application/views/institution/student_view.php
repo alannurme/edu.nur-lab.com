@@ -558,7 +558,7 @@
                             <span>Student Profile Details</span>
                         </h1>
                         <p class="student-page-subtitle">
-                            Full academic enrollment, identification, parents & contact records for <strong><?php echo htmlspecialchars(!empty($institution->branch_name) ? $institution->branch_name : ($institution->school_name ?? 'Branch')); ?></strong>
+                            Full academic enrollment, identification, parents & contact records for <strong><?php echo htmlspecialchars(!empty($institution->school_name) ? $institution->school_name : ($institution->branch_name ?: 'Branch')); ?></strong>
                         </p>
                     </div>
                     <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">

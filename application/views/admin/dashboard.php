@@ -754,8 +754,8 @@
                         $chart_data   = array(900, 6950);
                     }
                 ?>
-                const labels = <?php echo json_encode($chart_labels); ?>;
-                const dataValues = <?php echo json_encode($chart_data); ?>;
+                const labels = <?php echo json_encode($chart_labels, JSON_HEX_TAG | JSON_HEX_AMP); ?>;
+                const dataValues = <?php echo json_encode($chart_data, JSON_HEX_TAG | JSON_HEX_AMP); ?>;
 
                 new Chart(ctx, {
                     type: 'line',

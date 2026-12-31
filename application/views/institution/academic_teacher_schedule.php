@@ -792,7 +792,10 @@
                                                 <?php echo html_escape($ts->room_no ?: 'TBA'); ?>
                                             </span>
                                         </td>
-                                        <td style="text-align: right;">
+                                        <td style="text-align: right; white-space: nowrap;">
+                                            <button type="button" class="btn-schedule-delete" style="background:#eff6ff; color:#1d4ed8; border-color:#bfdbfe; margin-right:4px;" onclick='openEditTeacherScheduleModal(<?php echo json_encode($ts, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP); ?>)'>
+                                                <i class="fa-solid fa-pencil"></i> Edit
+                                            </button>
                                             <form action="<?php echo site_url('institution/teacher_schedule'); ?>" method="POST" style="display:inline;" onsubmit="return confirm('Are you sure you want to delete this teacher duty slot?');">
                                                 <input type="hidden" name="action" value="delete">
                                                 <input type="hidden" name="id" value="<?php echo $ts->id; ?>">
@@ -840,13 +843,14 @@
                 </button>
             </div>
             <form action="<?php echo site_url('institution/teacher_schedule'); ?>" method="POST">
-                <input type="hidden" name="action" value="add">
+                <input type="hidden" name="action" id="tsModalAction" value="add">
+                <input type="hidden" name="id" id="tsModalId" value="">
                 <div class="modal-body-custom">
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px;">
                         <div>
                             <label class="form-label">Teacher *</label>
                             <?php if (!empty($teachers)): ?>
-                                <select name="teacher_name" class="form-control-custom" required>
+                                <select name="teacher_name" id="tsModalTeacher" class="form-control-custom" required>
                                     <option value="">-- Choose Teacher --</option>
                                     <?php foreach ($teachers as $t): ?>
                                         <?php $tname = trim($t->first_name . ' ' . $t->last_name); ?>
@@ -857,12 +861,12 @@
                                     <?php endforeach; ?>
                                 </select>
                             <?php else: ?>
-                                <input type="text" name="teacher_name" class="form-control-custom" required placeholder="Enter Teacher Name">
+                                <input type="text" name="teacher_name" id="tsModalTeacher" class="form-control-custom" required placeholder="Enter Teacher Name">
                             <?php endif; ?>
                         </div>
                         <div>
                             <label class="form-label">Day *</label>
-                            <select name="day" class="form-control-custom" required>
+                            <select name="day" id="tsModalDay" class="form-control-custom" required>
                                 <option value="Sunday">Sunday</option>
                                 <option value="Monday">Monday</option>
                                 <option value="Tuesday">Tuesday</option>
@@ -915,21 +919,21 @@
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px;">
                         <div>
                             <label class="form-label">Start Time *</label>
-                            <input type="time" name="start_time" class="form-control-custom" required value="09:00">
+                            <input type="time" name="start_time" id="tsModalStart" class="form-control-custom" required value="09:00">
                         </div>
                         <div>
                             <label class="form-label">End Time *</label>
-                            <input type="time" name="end_time" class="form-control-custom" required value="09:45">
+                            <input type="time" name="end_time" id="tsModalEnd" class="form-control-custom" required value="09:45">
                         </div>
                     </div>
                     <div style="margin-bottom: 6px;">
                         <label class="form-label">Room Number</label>
-                        <input type="text" name="room_no" class="form-control-custom" placeholder="e.g. Room 201">
+                        <input type="text" name="room_no" id="tsModalRoom" class="form-control-custom" placeholder="e.g. Room 201">
                     </div>
                 </div>
                 <div class="modal-footer-custom">
                     <button type="button" class="btn-cancel-modal" onclick="closeScheduleModal()">Cancel</button>
-                    <button type="submit" class="btn-add-schedule">
+                    <button type="submit" class="btn-add-schedule" id="tsModalSubmit">
                         <i class="fa-solid fa-check"></i> Save Assignment
                     </button>
                 </div>
@@ -941,6 +945,36 @@
 
     <script>
         function openScheduleModal() {
+            document.getElementById('tsModalAction').value = 'add';
+            document.getElementById('tsModalId').value = '';
+            document.querySelector('#modalSchedule .modal-title-custom').innerHTML = '<i class="fa-solid fa-chalkboard-user" style="color: #f59e0b;"></i> Assign Teacher Schedule';
+            document.getElementById('tsModalSubmit').innerHTML = '<i class="fa-solid fa-check"></i> Save Assignment';
+            document.getElementById('tsModalTeacher').value = '';
+            document.getElementById('tsModalDay').value = 'Sunday';
+            document.getElementById('modalTeacherClassSelect').value = '';
+            document.getElementById('modalTeacherSectionSelect').value = '';
+            document.getElementById('modalTeacherSubjectSelect').value = '';
+            document.getElementById('tsModalStart').value = '09:00';
+            document.getElementById('tsModalEnd').value = '09:45';
+            document.getElementById('tsModalRoom').value = '';
+            filterSectionOptions('modalTeacherClassSelect', 'modalTeacherSectionSelect', 'modalTeacherSubjectSelect');
+            document.getElementById('modalSchedule').classList.add('active');
+        }
+
+        function openEditTeacherScheduleModal(ts) {
+            document.getElementById('tsModalAction').value = 'edit';
+            document.getElementById('tsModalId').value = ts.id || '';
+            document.querySelector('#modalSchedule .modal-title-custom').innerHTML = '<i class="fa-solid fa-pencil" style="color: #f59e0b;"></i> Edit Teacher Schedule';
+            document.getElementById('tsModalSubmit').innerHTML = '<i class="fa-solid fa-check"></i> Update Assignment';
+            document.getElementById('tsModalTeacher').value = ts.teacher_name || '';
+            document.getElementById('tsModalDay').value = ts.day || 'Sunday';
+            document.getElementById('modalTeacherClassSelect').value = ts.class_id || '';
+            filterSectionOptions('modalTeacherClassSelect', 'modalTeacherSectionSelect', 'modalTeacherSubjectSelect');
+            document.getElementById('modalTeacherSectionSelect').value = ts.section_id || '';
+            document.getElementById('modalTeacherSubjectSelect').value = ts.subject_id || '';
+            document.getElementById('tsModalStart').value = (ts.start_time || '09:00').substring(0, 5);
+            document.getElementById('tsModalEnd').value = (ts.end_time || '09:45').substring(0, 5);
+            document.getElementById('tsModalRoom').value = ts.room_no || '';
             document.getElementById('modalSchedule').classList.add('active');
         }
 

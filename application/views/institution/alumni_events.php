@@ -694,7 +694,7 @@
                                         <td style="text-align: right;">
                                             <div style="display: inline-flex; align-items: center; gap: 6px;">
                                                 <!-- Edit Event Button -->
-                                                <button type="button" class="btn-tbl-icon" title="Edit Event" onclick='openEditEventModal(<?php echo json_encode($e); ?>)'>
+                                                <button type="button" class="btn-tbl-icon" title="Edit Event" onclick='openEditEventModal(<?php echo json_encode($e, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP); ?>)'>
                                                     <i class="fa-solid fa-pen-to-square" style="color: #f59e0b;"></i>
                                                 </button>
 

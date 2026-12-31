@@ -879,7 +879,7 @@
                                                     <i class="fa-solid fa-print"></i> Voucher
                                                 </a>
                                                 <?php if ($inv->status !== 'paid'): ?>
-                                                    <button type="button" class="btn-pay-action" onclick='openPayModal(<?php echo json_encode($inv); ?>)' title="Collect Due Payment">
+                                                    <button type="button" class="btn-pay-action" onclick='openPayModal(<?php echo json_encode($inv, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP); ?>)' title="Collect Due Payment">
                                                         <i class="fa-solid fa-cash-register"></i> Collect
                                                     </button>
                                                 <?php endif; ?>

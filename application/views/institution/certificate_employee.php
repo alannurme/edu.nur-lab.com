@@ -700,7 +700,7 @@
                             <span>Generate Employee Certificate</span>
                         </h1>
                         <p class="page-subtitle">
-                            Batch print experience, appreciation, and service excellence certificates for staff in <strong><?php echo htmlspecialchars(!empty($institution->branch_name) ? $institution->branch_name : ($institution->school_name ?? 'Branch')); ?></strong>
+                            Batch print experience, appreciation, and service excellence certificates for staff in <strong><?php echo htmlspecialchars(!empty($institution->school_name) ? $institution->school_name : ($institution->branch_name ?: 'Branch')); ?></strong>
                         </p>
                     </div>
                     <?php if (!empty($employees) && !empty($active_template)): ?>
@@ -935,7 +935,7 @@
 
                                         <!-- Institution Header -->
                                         <div class="cert-institution-name">
-                                            <?php echo htmlspecialchars(!empty($institution->branch_name) ? $institution->branch_name : ($institution->school_name ?? 'Branch')); ?>
+                                            <?php echo htmlspecialchars(!empty($institution->school_name) ? $institution->school_name : ($institution->branch_name ?: 'Branch')); ?>
                                         </div>
                                         <div class="cert-institution-sub">
                                             <?php echo htmlspecialchars(!empty($active_template->institution_subtitle) ? $active_template->institution_subtitle : 'Human Resources & Institutional Development'); ?>

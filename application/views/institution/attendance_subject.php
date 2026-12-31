@@ -525,7 +525,7 @@
                         <i class="fa-solid fa-book-bookmark text-amber-500"></i>
                         Subject Wise Attendance
                     </h1>
-                    <p class="page-subtitle">Record and monitor period-by-period course subject attendance for <strong><?php echo htmlspecialchars(!empty($institution->branch_name) ? $institution->branch_name : ($institution->school_name ?? 'Branch')); ?></strong></p>
+                    <p class="page-subtitle">Record and monitor period-by-period course subject attendance for <strong><?php echo htmlspecialchars(!empty($institution->school_name) ? $institution->school_name : ($institution->branch_name ?: 'Branch')); ?></strong></p>
                 </div>
                 <div class="header-actions">
                     <a href="<?php echo site_url('institution/attendance_student'); ?>" class="btn-action-outline">

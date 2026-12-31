@@ -1255,7 +1255,7 @@
                             <span>Employee ID Card Generation (CR80 Standard)</span>
                         </h1>
                         <p class="page-subtitle">
-                            Real-size PVC ID cards (54mm × 85.6mm) for faculty and staff members of <strong><?php echo htmlspecialchars(!empty($institution->branch_name) ? $institution->branch_name : ($institution->school_name ?? 'Branch')); ?></strong>.
+                            Real-size PVC ID cards (54mm × 85.6mm) for faculty and staff members of <strong><?php echo htmlspecialchars(!empty($institution->school_name) ? $institution->school_name : ($institution->branch_name ?: 'Branch')); ?></strong>.
                         </p>
                     </div>
                     <button type="button" onclick="triggerCardPrint()" class="btn-top-print">

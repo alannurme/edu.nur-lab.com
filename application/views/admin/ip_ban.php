@@ -71,10 +71,16 @@
                                         <?php endif; ?>
                                     </td>
                                     <td style="white-space:nowrap;">
-                                        <a href="<?php echo site_url('admin/ip_ban?toggle=' . intval($b->id)); ?>" class="btn-sm" style="background:#eff6ff; color:#1d4ed8;">
-                                            <?php echo !empty($b->is_active) ? 'Unban' : 'Re-ban'; ?>
-                                        </a>
-                                        <a href="<?php echo site_url('admin/ip_ban?delete=' . intval($b->id)); ?>" onclick="return confirm('Remove this IP record?');" class="btn-sm" style="background:#fef2f2; color:#991b1b;">Delete</a>
+                                        <form method="POST" action="<?php echo site_url('admin/ip_ban'); ?>" style="display:inline;">
+                                            <input type="hidden" name="toggle_ip_id" value="<?php echo intval($b->id); ?>">
+                                            <button type="submit" class="btn-sm" style="background:#eff6ff; color:#1d4ed8; border:none; cursor:pointer;">
+                                                <?php echo !empty($b->is_active) ? 'Unban' : 'Re-ban'; ?>
+                                            </button>
+                                        </form>
+                                        <form method="POST" action="<?php echo site_url('admin/ip_ban'); ?>" style="display:inline;" onsubmit="return confirm('Remove this IP record?');">
+                                            <input type="hidden" name="delete_ip_id" value="<?php echo intval($b->id); ?>">
+                                            <button type="submit" class="btn-sm" style="background:#fef2f2; color:#991b1b; border:none; cursor:pointer;">Delete</button>
+                                        </form>
                                     </td>
                                 </tr>
                             <?php endforeach; endif; ?>

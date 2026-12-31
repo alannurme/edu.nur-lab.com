@@ -435,7 +435,7 @@
                         Library Book Circulation Log
                     </h1>
                     <p class="page-subtitle">
-                        Track borrowed books, due date deadlines, return history & fines for <strong><?php echo htmlspecialchars(!empty($institution->branch_name) ? $institution->branch_name : ($institution->school_name ?? 'Branch')); ?></strong>
+                        Track borrowed books, due date deadlines, return history & fines for <strong><?php echo htmlspecialchars(!empty($institution->school_name) ? $institution->school_name : ($institution->branch_name ?: 'Branch')); ?></strong>
                     </p>
                 </div>
                 <div class="header-actions">

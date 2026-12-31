@@ -186,7 +186,7 @@
                                 <i class="fas fa-globe text-amber-500"></i>
                                 Online Admission Applications
                             </h1>
-                            <p class="page-subtitle">Review, approve, or reject student online admission requests for <strong><?= htmlspecialchars(!empty($institution->branch_name) ? $institution->branch_name : ($institution->school_name ?? 'Branch')) ?></strong></p>
+                            <p class="page-subtitle">Review, approve, or reject student online admission requests for <strong><?= htmlspecialchars(!empty($institution->school_name) ? $institution->school_name : ($institution->branch_name ?: 'Branch')) ?></strong></p>
                         </div>
                     </div>
 

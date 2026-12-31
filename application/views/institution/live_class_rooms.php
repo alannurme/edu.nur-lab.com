@@ -783,7 +783,7 @@
                                             <?php endif; ?>
                                         </td>
                                         <td style="text-align: right;">
-                                            <button type="button" class="action-btn edit-btn" title="Edit" onclick='openEditRoomModal(<?php echo json_encode($r); ?>)'>
+                                            <button type="button" class="action-btn edit-btn" title="Edit" onclick='openEditRoomModal(<?php echo json_encode($r, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP); ?>)'>
                                                 <i class="fa-solid fa-pencil"></i>
                                             </button>
                                             <form method="POST" action="<?php echo site_url('institution/live_class_rooms'); ?>" style="display: inline-block;" onsubmit="return confirm('Are you sure you want to delete this live class session?');">

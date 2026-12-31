@@ -563,17 +563,50 @@
             margin-bottom: 16px;
         }
 
+        .print-header-only { display: none; }
+
         @media print {
-            .page-header-wrap, .stats-grid, .quick-form-card, .header-filter-tools, .btn-schedule-delete, #sidebar, .header-container {
+            @page { size: A4 landscape; margin: 12mm; }
+            .sidebar, .top-header, .inst-footer, .sidebar-backdrop,
+            .page-header-wrap, .stats-grid, .quick-form-card, .header-filter-tools,
+            .btn-schedule-delete, .no-print, .content-card-header p,
+            .schedule-table th.col-check, .schedule-table td.col-check,
+            .schedule-table th.col-action, .schedule-table td.col-action {
                 display: none !important;
             }
-            .content-card {
-                border: none !important;
-                box-shadow: none !important;
-            }
-            body {
+            html, body, .main-wrapper, .content-container {
+                margin: 0 !important;
+                padding: 0 !important;
+                width: 100% !important;
+                max-width: 100% !important;
                 background: #ffffff !important;
             }
+            .print-header-only {
+                display: block !important;
+                text-align: center;
+                padding-bottom: 10px;
+                margin-bottom: 12px;
+                border-bottom: 2px solid #0f172a;
+            }
+            .print-header-only h2 { margin: 0 0 3px; font-size: 20px; color: #0f172a; }
+            .print-header-only p { margin: 0; font-size: 12px; color: #475569; }
+            .content-card { border: none !important; box-shadow: none !important; margin: 0 !important; }
+            .content-card-header { padding: 4px 0 10px !important; border-bottom: none !important; }
+            .schedule-table { width: 100% !important; border-collapse: collapse !important; }
+            .schedule-table th, .schedule-table td {
+                border: 1px solid #94a3b8 !important;
+                padding: 7px 10px !important;
+                font-size: 12px !important;
+                color: #0f172a !important;
+            }
+            .schedule-table th { background: #f1f5f9 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .day-pill, .time-badge, .room-pill {
+                border: none !important;
+                background: transparent !important;
+                padding: 0 !important;
+                color: #0f172a !important;
+            }
+            tr { page-break-inside: avoid; }
         }
     </style>
 </head>
@@ -675,6 +708,12 @@
             </div>
 
 
+            <!-- Print-only Clean Header -->
+            <div class="print-header-only">
+                <h2><?php echo html_escape((string)($institution->school_name ?? 'Institution')); ?></h2>
+                <p>Weekly Class Schedule (Routine) &bull; Printed on <?php echo date('d M, Y'); ?></p>
+            </div>
+
             <!-- Schedule Overview Table Card -->
             <div class="content-card">
                 <div class="content-card-header">
@@ -686,6 +725,14 @@
                         <p>Complete schedule filtered by day, grade class, and period timings</p>
                     </div>
                     <div class="header-filter-tools">
+                        <form action="<?php echo site_url('institution/class_schedule'); ?>" method="POST" id="bulkDeleteScheduleForm" class="no-print" style="display:none; align-items:center; gap:8px;" onsubmit="return confirm('Delete selected routine periods? Matching Teacher Schedule entries will also be removed.');">
+                            <input type="hidden" name="action" value="bulk_delete">
+                            <div id="bulkScheduleIdsContainer"></div>
+                            <span id="bulkScheduleCount" style="font-size:12px; font-weight:700; color:#dc2626;">0 selected</span>
+                            <button type="submit" style="background:#dc2626; color:#fff; border:none; padding:8px 14px; border-radius:var(--radius-md); font-size:12.5px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
+                                <i class="fa-regular fa-trash-can"></i> Delete Selected
+                            </button>
+                        </form>
                         <select id="dayFilterSelect" class="filter-select" onchange="filterSchedules()">
                             <option value="">All Days</option>
                             <option value="sunday">Sunday</option>
@@ -715,6 +762,9 @@
                     <table class="schedule-table" id="scheduleTable">
                         <thead>
                             <tr>
+                                <th class="col-check" style="width: 42px; text-align: center;">
+                                    <input type="checkbox" id="selectAllSchedules" onchange="toggleSelectAllSchedules(this)" style="width:15px; height:15px; cursor:pointer;">
+                                </th>
                                 <th style="width: 50px; text-align: center;">#</th>
                                 <th style="width: 110px;">Day</th>
                                 <th style="width: 170px;">Period Time</th>
@@ -722,7 +772,7 @@
                                 <th>Subject</th>
                                 <th style="text-align: center;">Room</th>
                                 <th>Teacher In-Charge</th>
-                                <th style="text-align: right; width: 110px;">Action</th>
+                                <th class="col-action" style="text-align: right; width: 110px;">Action</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -735,6 +785,9 @@
                                         data-day="<?php echo $day_lower; ?>"
                                         data-class="<?php echo strtolower(html_escape((string)($sc->class_name ?? ''))); ?>"
                                         data-name="<?php echo strtolower(html_escape($sc->class_name . ' ' . $sc->section_name . ' ' . $sc->subject_name . ' ' . $sc->teacher_name . ' ' . $sc->room_no)); ?>">
+                                        <td class="col-check" style="text-align: center;">
+                                            <input type="checkbox" class="schedule-row-check" value="<?php echo $sc->id; ?>" onchange="updateBulkScheduleBar()" style="width:15px; height:15px; cursor:pointer;">
+                                        </td>
                                         <td style="text-align: center; color: #94a3b8; font-weight: 700;">
                                             <?php echo $idx + 1; ?>
                                         </td>
@@ -772,7 +825,10 @@
                                                 <span><?php echo html_escape($sc->teacher_name ?: 'Not Assigned'); ?></span>
                                             </div>
                                         </td>
-                                        <td style="text-align: right;">
+                                        <td class="col-action" style="text-align: right; white-space: nowrap;">
+                                            <button type="button" class="btn-schedule-delete" style="background:#eff6ff; color:#1d4ed8; border-color:#bfdbfe; margin-right:4px;" onclick='openEditScheduleModal(<?php echo json_encode($sc, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP); ?>)'>
+                                                <i class="fa-solid fa-pencil"></i> Edit
+                                            </button>
                                             <form action="<?php echo site_url('institution/class_schedule'); ?>" method="POST" style="display:inline;" onsubmit="return confirm('Are you sure you want to delete this routine slot?');">
                                                 <input type="hidden" name="action" value="delete">
                                                 <input type="hidden" name="id" value="<?php echo $sc->id; ?>">
@@ -785,7 +841,7 @@
                                 <?php endforeach; ?>
                             <?php else: ?>
                                 <tr>
-                                    <td colspan="8">
+                                    <td colspan="9">
                                         <div class="empty-state">
                                             <div class="empty-icon">
                                                 <i class="fa-solid fa-calendar-xmark"></i>
@@ -820,7 +876,8 @@
                 </button>
             </div>
             <form action="<?php echo site_url('institution/class_schedule'); ?>" method="POST">
-                <input type="hidden" name="action" value="add">
+                <input type="hidden" name="action" id="csModalAction" value="add">
+                <input type="hidden" name="id" id="csModalId" value="">
                 <div class="modal-body-custom">
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px;">
                         <div>
@@ -864,7 +921,7 @@
                         </div>
                         <div>
                             <label class="form-label">Day of Week *</label>
-                            <select name="day" class="form-control-custom" required>
+                            <select name="day" id="csModalDay" class="form-control-custom" required>
                                 <option value="Sunday">Sunday</option>
                                 <option value="Monday">Monday</option>
                                 <option value="Tuesday">Tuesday</option>
@@ -878,22 +935,22 @@
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px;">
                         <div>
                             <label class="form-label">Start Time *</label>
-                            <input type="time" name="start_time" class="form-control-custom" required value="09:00">
+                            <input type="time" name="start_time" id="csModalStart" class="form-control-custom" required value="09:00">
                         </div>
                         <div>
                             <label class="form-label">End Time *</label>
-                            <input type="time" name="end_time" class="form-control-custom" required value="09:45">
+                            <input type="time" name="end_time" id="csModalEnd" class="form-control-custom" required value="09:45">
                         </div>
                     </div>
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 6px;">
                         <div>
                             <label class="form-label">Room Number</label>
-                            <input type="text" name="room_no" class="form-control-custom" placeholder="e.g. Room 201">
+                            <input type="text" name="room_no" id="csModalRoom" class="form-control-custom" placeholder="e.g. Room 201">
                         </div>
                         <div>
                             <label class="form-label">Assigned Teacher *</label>
                             <?php if (!empty($teachers)): ?>
-                                <select name="teacher_name" class="form-control-custom" required>
+                                <select name="teacher_name" id="csModalTeacher" class="form-control-custom" required>
                                     <option value="">-- Choose Teacher --</option>
                                     <?php foreach ($teachers as $t): ?>
                                         <?php $tname = trim($t->first_name . ' ' . $t->last_name); ?>
@@ -904,14 +961,14 @@
                                     <?php endforeach; ?>
                                 </select>
                             <?php else: ?>
-                                <input type="text" name="teacher_name" class="form-control-custom" required placeholder="Enter Teacher Name">
+                                <input type="text" name="teacher_name" id="csModalTeacher" class="form-control-custom" required placeholder="Enter Teacher Name">
                             <?php endif; ?>
                         </div>
                     </div>
                 </div>
                 <div class="modal-footer-custom">
                     <button type="button" class="btn-cancel-modal" onclick="closeScheduleModal()">Cancel</button>
-                    <button type="submit" class="btn-add-schedule">
+                    <button type="submit" class="btn-add-schedule" id="csModalSubmit">
                         <i class="fa-solid fa-check"></i> Create Routine Slot
                     </button>
                 </div>
@@ -923,6 +980,36 @@
 
     <script>
         function openScheduleModal() {
+            document.getElementById('csModalAction').value = 'add';
+            document.getElementById('csModalId').value = '';
+            document.querySelector('#modalSchedule .modal-title-custom').innerHTML = '<i class="fa-solid fa-calendar-plus" style="color: #f59e0b;"></i> Add Class Routine Slot';
+            document.getElementById('csModalSubmit').innerHTML = '<i class="fa-solid fa-check"></i> Create Routine Slot';
+            document.getElementById('modalClassSelect').value = '';
+            document.getElementById('modalSectionSelect').value = '';
+            document.getElementById('modalSubjectSelect').value = '';
+            document.getElementById('csModalDay').value = 'Sunday';
+            document.getElementById('csModalStart').value = '09:00';
+            document.getElementById('csModalEnd').value = '09:45';
+            document.getElementById('csModalRoom').value = '';
+            document.getElementById('csModalTeacher').value = '';
+            filterSectionOptions('modalClassSelect', 'modalSectionSelect', 'modalSubjectSelect');
+            document.getElementById('modalSchedule').classList.add('active');
+        }
+
+        function openEditScheduleModal(sc) {
+            document.getElementById('csModalAction').value = 'edit';
+            document.getElementById('csModalId').value = sc.id || '';
+            document.querySelector('#modalSchedule .modal-title-custom').innerHTML = '<i class="fa-solid fa-pencil" style="color: #f59e0b;"></i> Edit Class Routine Slot';
+            document.getElementById('csModalSubmit').innerHTML = '<i class="fa-solid fa-check"></i> Update Routine Slot';
+            document.getElementById('modalClassSelect').value = sc.class_id || '';
+            filterSectionOptions('modalClassSelect', 'modalSectionSelect', 'modalSubjectSelect');
+            document.getElementById('modalSectionSelect').value = sc.section_id || '';
+            document.getElementById('modalSubjectSelect').value = sc.subject_id || '';
+            document.getElementById('csModalDay').value = sc.day || 'Sunday';
+            document.getElementById('csModalStart').value = (sc.start_time || '09:00').substring(0, 5);
+            document.getElementById('csModalEnd').value = (sc.end_time || '09:45').substring(0, 5);
+            document.getElementById('csModalRoom').value = sc.room_no || '';
+            document.getElementById('csModalTeacher').value = sc.teacher_name || '';
             document.getElementById('modalSchedule').classList.add('active');
         }
 
@@ -999,6 +1086,35 @@
                     row.style.display = 'none';
                 }
             });
+        }
+
+        function toggleSelectAllSchedules(master) {
+            document.querySelectorAll('#scheduleTable tbody tr.schedule-row-item').forEach(row => {
+                if (row.style.display === 'none') return;
+                const cb = row.querySelector('.schedule-row-check');
+                if (cb) cb.checked = master.checked;
+            });
+            updateBulkScheduleBar();
+        }
+
+        function updateBulkScheduleBar() {
+            const checks = Array.from(document.querySelectorAll('.schedule-row-check:checked'));
+            const form = document.getElementById('bulkDeleteScheduleForm');
+            const box = document.getElementById('bulkScheduleIdsContainer');
+            const cnt = document.getElementById('bulkScheduleCount');
+            const all = document.querySelectorAll('.schedule-row-check');
+            const master = document.getElementById('selectAllSchedules');
+            if (master && all.length > 0) master.checked = (checks.length === all.length);
+            box.innerHTML = '';
+            checks.forEach(cb => {
+                const inp = document.createElement('input');
+                inp.type = 'hidden';
+                inp.name = 'ids[]';
+                inp.value = cb.value;
+                box.appendChild(inp);
+            });
+            cnt.textContent = checks.length + ' selected';
+            form.style.display = checks.length > 0 ? 'inline-flex' : 'none';
         }
     </script>
 </body>

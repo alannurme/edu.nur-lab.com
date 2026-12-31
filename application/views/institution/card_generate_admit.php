@@ -580,7 +580,7 @@
                             <span>Generate Examination Admit Cards</span>
                         </h1>
                         <p class="page-subtitle">
-                            Batch print official examination hall tickets for registered students in <strong><?php echo htmlspecialchars(!empty($institution->branch_name) ? $institution->branch_name : ($institution->school_name ?? 'Branch')); ?></strong>
+                            Batch print official examination hall tickets for registered students in <strong><?php echo htmlspecialchars(!empty($institution->school_name) ? $institution->school_name : ($institution->branch_name ?: 'Branch')); ?></strong>
                         </p>
                     </div>
                     <button type="button" onclick="window.print()" class="btn-top-print">
@@ -777,7 +777,7 @@
                                             <?php endif; ?>
                                             <div>
                                                 <div class="admit-inst-name">
-                                                    <?php echo htmlspecialchars(!empty($institution->branch_name) ? $institution->branch_name : ($institution->school_name ?? 'School Name')); ?>
+                                                    <?php echo htmlspecialchars(!empty($institution->school_name) ? $institution->school_name : ($institution->branch_name ?? 'School Name')); ?>
                                                 </div>
                                                 <div class="admit-sub-title">
                                                     <?php echo htmlspecialchars($active_template->heading_title ?? 'OFFICIAL EXAMINATION ADMIT CARD'); ?> &bull; <?php echo htmlspecialchars($active_template->exam_name ?? '2026'); ?>

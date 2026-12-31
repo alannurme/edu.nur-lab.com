@@ -402,7 +402,7 @@
                             <span>Employee Designations</span>
                         </h1>
                         <p class="page-subtitle">
-                            Configure staff designations, ranks, and roles for <strong><?php echo htmlspecialchars(!empty($institution->branch_name) ? $institution->branch_name : ($institution->school_name ?? 'Branch')); ?></strong>
+                            Configure staff designations, ranks, and roles for <strong><?php echo htmlspecialchars(!empty($institution->school_name) ? $institution->school_name : ($institution->branch_name ?: 'Branch')); ?></strong>
                         </p>
                     </div>
                     <button type="button" class="btn-top-add" onclick="openAddModal()">
@@ -531,7 +531,7 @@
                                             </td>
                                             <td style="text-align: right;">
                                                 <div style="display: flex; align-items: center; justify-content: flex-end; gap: 6px;">
-                                                    <button type="button" class="btn-action-edit" onclick='openEditModal(<?php echo json_encode($des); ?>)' title="Edit Designation">
+                                                    <button type="button" class="btn-action-edit" onclick='openEditModal(<?php echo json_encode($des, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP); ?>)' title="Edit Designation">
                                                         <i class="fa-solid fa-pen-to-square"></i> Edit
                                                     </button>
                                                     <form method="POST" action="<?php echo site_url('institution/employee_designation'); ?>" style="display: inline; margin: 0;" onsubmit="return confirm('Are you sure you want to delete this designation?');">

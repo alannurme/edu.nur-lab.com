@@ -435,7 +435,7 @@
                             <span>Multiple Student Import</span>
                         </div>
                         <div class="import-page-subtitle">
-                            Batch import student admissions via CSV spreadsheet or fast auto enroll for <strong><?php echo htmlspecialchars(!empty($institution->branch_name) ? $institution->branch_name : ($institution->school_name ?? 'Branch')); ?></strong>
+                            Batch import student admissions via CSV spreadsheet or fast auto enroll for <strong><?php echo htmlspecialchars(!empty($institution->school_name) ? $institution->school_name : ($institution->branch_name ?: 'Branch')); ?></strong>
                         </div>
                     </div>
                     <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
@@ -730,7 +730,7 @@
     <script>
         const allSections = <?php echo json_encode(array_map(function($s) {
             return array('id' => $s->id, 'name' => $s->name, 'class_id' => $s->class_id ?? 0);
-        }, $sections)); ?>;
+        }, $sections), JSON_HEX_TAG | JSON_HEX_AMP); ?>;
 
         function filterCsvSections(classId) {
             filterSectionDropdown(document.getElementById('csv_section_select'), classId);

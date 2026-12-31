@@ -343,6 +343,22 @@ class Cron extends CI_Controller {
             $this->db->where('end_date IS NOT NULL');
             $this->db->update('institutions', array('status' => 'expired'));
             $affected += $this->db->affected_rows();
+
+            // Cascade expiry to active child branches whose parent institution is expired
+            if ($this->db->field_exists('parent_institution_id', 'institutions')) {
+                $expired_parents = $this->db->select('id')
+                    ->where('status', 'expired')
+                    ->where('parent_institution_id IS NULL')
+                    ->get('institutions')->result();
+                $exp_ids = array();
+                foreach ($expired_parents as $ep) { $exp_ids[] = intval($ep->id); }
+                if (!empty($exp_ids)) {
+                    $this->db->where_in('parent_institution_id', $exp_ids)
+                             ->where('status', 'active')
+                             ->update('institutions', array('status' => 'expired'));
+                    $affected += $this->db->affected_rows();
+                }
+            }
         }
 
         return array('success' => true, 'message' => "Subscription check complete. Updated {$affected} expired subscription(s).");
@@ -440,7 +456,7 @@ class Cron extends CI_Controller {
                                  ->result();
 
             if (empty($students)) {
-                $this->db->where('id', $alloc->id)->update('fees_allocations', array('last_generated_period' => $period_key));
+                $this->db->where('id', $alloc->id)->where('institution_id', $institution_id)->update('fees_allocations', array('last_generated_period' => $period_key));
                 continue;
             }
 
@@ -468,7 +484,7 @@ class Cron extends CI_Controller {
                 $discount_pct = (!empty($st->category_id) && isset($cat_discounts[$st->category_id])) ? $cat_discounts[$st->category_id] : 0.00;
                 $discount_amt = ($discount_pct > 0) ? round(($amount * $discount_pct) / 100, 2) : 0.00;
                 $final_due = max(0, $amount - $discount_amt);
-                $inv_no = 'INV-' . date('Y') . '-' . str_pad($st->id, 4, '0', STR_PAD_LEFT) . '-' . rand(10, 99);
+                $inv_no = 'INV-' . date('Y') . '-' . str_pad($st->id, 4, '0', STR_PAD_LEFT) . '-' . random_int(1000, 9999);
 
                 $this->db->insert('fees_invoices', array(
                     'institution_id' => $institution_id,
@@ -490,7 +506,7 @@ class Cron extends CI_Controller {
             }
 
             // Mark allocation as generated for this period
-            $this->db->where('id', $alloc->id)->update('fees_allocations', array(
+            $this->db->where('id', $alloc->id)->where('institution_id', $institution_id)->update('fees_allocations', array(
                 'last_generated_period' => $period_key,
                 'due_date'              => $due_date_calc
             ));
@@ -564,7 +580,7 @@ class Cron extends CI_Controller {
                     $new_due = floatval($inv->due_amount) + $fine_amt;
                     $remark_addon = ' [Late fine of ৳' . $fine_amt . ' applied by Cron on ' . $today . ']';
                     
-                    $this->db->where('id', $inv->id)->update('fees_invoices', array(
+                    $this->db->where('id', $inv->id)->where('institution_id', $inv->institution_id)->update('fees_invoices', array(
                         'fine'       => $fine_amt,
                         'due_amount' => $new_due,
                         'remarks'    => trim(($inv->remarks ?? '') . $remark_addon),
@@ -789,7 +805,7 @@ class Cron extends CI_Controller {
             $days = max(1, round((strtotime($today) - strtotime($iss->due_date)) / 86400));
             $fine = $days * 5.00;
 
-            $this->db->where('id', $iss->id)->update('library_book_issues', array(
+            $this->db->where('id', $iss->id)->where('institution_id', $iss->institution_id)->update('library_book_issues', array(
                 'status'      => 'overdue',
                 'fine_amount' => $fine,
                 'fine_status' => (($iss->fine_status ?? '') === 'paid') ? 'paid' : 'unpaid',

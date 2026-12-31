@@ -27,6 +27,23 @@ class Admin extends CI_Controller {
 
         $data = array();
         if ($this->input->post()) {
+            $ip_key = 'admin_login_fail_' . md5((string)$this->input->ip_address());
+            $lock_file = APPPATH . 'cache/' . $ip_key . '.json';
+            $now_ts = time();
+            $fail_info = array('count' => 0, 'until' => 0);
+            if (is_file($lock_file)) {
+                $decoded = json_decode((string)@file_get_contents($lock_file), true);
+                if (is_array($decoded)) {
+                    $fail_info = array_merge($fail_info, $decoded);
+                }
+            }
+            if (intval($fail_info['until']) > $now_ts) {
+                $wait_min = max(1, (int)ceil((intval($fail_info['until']) - $now_ts) / 60));
+                $data['error'] = "Too many failed login attempts. Please try again in {$wait_min} minute(s).";
+                $this->load->view('admin/login', $data);
+                return;
+            }
+
             $login_input = trim((string)$this->input->post('login_input'));
             $password = trim((string)$this->input->post('password'));
 
@@ -40,6 +57,8 @@ class Admin extends CI_Controller {
             $user = $query->row();
 
             if ($user && password_verify($password, $user->password)) {
+                if (is_file($lock_file)) { @unlink($lock_file); }
+                $this->session->sess_regenerate(TRUE);
                 $session_data = array(
                     'user_id' => $user->id,
                     'name'    => $user->name,
@@ -55,6 +74,9 @@ class Admin extends CI_Controller {
 
                 redirect('admin/dashboard');
             } else {
+                $fail_count = (intval($fail_info['until']) > 0 && intval($fail_info['until']) <= $now_ts) ? 1 : (intval($fail_info['count']) + 1);
+                $new_until = ($fail_count >= 5) ? ($now_ts + 600) : 0;
+                @file_put_contents($lock_file, json_encode(array('count' => $fail_count, 'until' => $new_until)));
                 $data['error'] = 'Invalid email or password!';
             }
         }
@@ -332,7 +354,7 @@ class Admin extends CI_Controller {
             $net_amt     = round($gross_amt - $fee_amt, 2);
 
             $insert_data = array(
-                'settlement_id'       => 'SETL_' . time() . '_' . mt_rand(10, 99),
+                'settlement_id'       => 'SETL_' . time() . '_' . random_int(1000, 9999),
                 'institution_id'      => $inst_id,
                 'school_name'         => $inst ? $inst->school_name : 'Unknown Institute',
                 'total_gross_amount'  => $gross_amt,
@@ -2134,19 +2156,22 @@ class Admin extends CI_Controller {
             $modules_json = (!empty($modules_input) && is_array($modules_input)) ? json_encode($modules_input) : json_encode(array());
 
             if ($action === 'add') {
+                $m_price = max(0, floatval($this->input->post('monthly_price')));
+                $y_price = max(0, floatval($this->input->post('yearly_price')));
+                $disc_p  = min(100, max(0, floatval($this->input->post('discount_percent'))));
                 $insert_data = array(
                     'name'             => trim((string)$this->input->post('name')),
                     'is_recommended'   => intval($this->input->post('is_recommended')),
-                    'price'            => floatval($this->input->post('monthly_price')), // Default display price
-                    'monthly_price'    => floatval($this->input->post('monthly_price')),
-                    'yearly_price'     => floatval($this->input->post('yearly_price')),
-                    'discount_percent' => floatval($this->input->post('discount_percent')),
+                    'price'            => $m_price, // Default display price
+                    'monthly_price'    => $m_price,
+                    'yearly_price'     => $y_price,
+                    'discount_percent' => $disc_p,
                     'billing_cycle'    => $this->input->post('billing_cycle') ?? 'monthly',
-                    'student_limit'    => intval($this->input->post('student_limit')),
-                    'parents_limit'    => intval($this->input->post('parents_limit')),
-                    'staff_limit'      => intval($this->input->post('staff_limit')),
-                    'teacher_limit'    => intval($this->input->post('teacher_limit')),
-                    'branch_limit'     => intval($this->input->post('branch_limit')),
+                    'student_limit'    => max(0, intval($this->input->post('student_limit'))),
+                    'parents_limit'    => max(0, intval($this->input->post('parents_limit'))),
+                    'staff_limit'      => max(0, intval($this->input->post('staff_limit'))),
+                    'teacher_limit'    => max(0, intval($this->input->post('teacher_limit'))),
+                    'branch_limit'     => max(0, intval($this->input->post('branch_limit'))),
                     'features'         => trim((string)$this->input->post('features')),
                     'modules'          => $modules_json,
                     'status'           => $this->input->post('status') ?? 'active'
@@ -2155,19 +2180,22 @@ class Admin extends CI_Controller {
                 $data['success'] = 'New Package Plan added successfully!';
             } elseif ($action === 'edit') {
                 $id = intval($this->input->post('id'));
+                $m_price = max(0, floatval($this->input->post('monthly_price')));
+                $y_price = max(0, floatval($this->input->post('yearly_price')));
+                $disc_p  = min(100, max(0, floatval($this->input->post('discount_percent'))));
                 $update_data = array(
                     'name'             => trim((string)$this->input->post('name')),
                     'is_recommended'   => intval($this->input->post('is_recommended')),
-                    'price'            => floatval($this->input->post('monthly_price')),
-                    'monthly_price'    => floatval($this->input->post('monthly_price')),
-                    'yearly_price'     => floatval($this->input->post('yearly_price')),
-                    'discount_percent' => floatval($this->input->post('discount_percent')),
+                    'price'            => $m_price,
+                    'monthly_price'    => $m_price,
+                    'yearly_price'     => $y_price,
+                    'discount_percent' => $disc_p,
                     'billing_cycle'    => $this->input->post('billing_cycle') ?? 'monthly',
-                    'student_limit'    => intval($this->input->post('student_limit')),
-                    'parents_limit'    => intval($this->input->post('parents_limit')),
-                    'staff_limit'      => intval($this->input->post('staff_limit')),
-                    'teacher_limit'    => intval($this->input->post('teacher_limit')),
-                    'branch_limit'     => intval($this->input->post('branch_limit')),
+                    'student_limit'    => max(0, intval($this->input->post('student_limit'))),
+                    'parents_limit'    => max(0, intval($this->input->post('parents_limit'))),
+                    'staff_limit'      => max(0, intval($this->input->post('staff_limit'))),
+                    'teacher_limit'    => max(0, intval($this->input->post('teacher_limit'))),
+                    'branch_limit'     => max(0, intval($this->input->post('branch_limit'))),
                     'features'         => trim((string)$this->input->post('features')),
                     'modules'          => $modules_json,
                     'status'           => $this->input->post('status') ?? 'active'
@@ -2802,7 +2830,7 @@ class Admin extends CI_Controller {
                 $total_price    = floatval($this->input->post('total_price'));
                 $validity_days  = intval($this->input->post('validity_days'));
                 $payment_method = trim((string)$this->input->post('payment_method')) ?: 'Manual Admin Recharge';
-                $transaction_id = trim((string)$this->input->post('transaction_id')) ?: ('ADM-' . strtoupper(substr(md5(uniqid(mt_rand(), true)), 0, 8)));
+                $transaction_id = trim((string)$this->input->post('transaction_id')) ?: ('ADM-' . strtoupper(bin2hex(random_bytes(4))));
                 $notes          = trim((string)$this->input->post('notes'));
 
                 if ($validity_days <= 0) {
@@ -2829,7 +2857,7 @@ class Admin extends CI_Controller {
 
                 // Compute sequential invoice number
                 $seq_count = $this->db->where('institution_id', $institution_id)->count_all_results('institution_sms_purchases') + 1;
-                $invoice_no = 'SMS-INV-' . date('Ym') . '-' . str_pad($seq_count, 3, '0', STR_PAD_LEFT) . rand(10, 99);
+                $invoice_no = 'SMS-INV-' . date('Ym') . '-' . str_pad($seq_count, 3, '0', STR_PAD_LEFT) . random_int(1000, 9999);
 
                 // Compute expiry date extension
                 $base_time = time();
@@ -2929,7 +2957,7 @@ class Admin extends CI_Controller {
         $data['purchases'] = $this->db->get()->result();
 
         // Fetch SMS broadcast requests
-        $data['requests'] = $this->db->order_by('id', 'DESC')->get('sms_requests')->result();
+        $data['requests'] = $this->db->order_by('id', 'DESC')->limit(500)->get('sms_requests')->result();
 
         // Summary KPI Metrics
         $total_purchased_sms = $this->db->where('payment_status', 'paid')
@@ -3137,7 +3165,7 @@ class Admin extends CI_Controller {
 
         $backup_dir = FCPATH . 'uploads/backups/';
         if (!file_exists($backup_dir)) {
-            @mkdir($backup_dir, 0777, TRUE);
+            @mkdir($backup_dir, 0755, TRUE);
         }
 
         $this->load->model('Institution_backup_model');
@@ -3312,7 +3340,7 @@ class Admin extends CI_Controller {
 
         $backup_dir = FCPATH . 'uploads/backups/';
         if (!file_exists($backup_dir)) {
-            @mkdir($backup_dir, 0777, TRUE);
+            @mkdir($backup_dir, 0755, TRUE);
         }
 
         $config['upload_path']   = $backup_dir;
@@ -3354,6 +3382,10 @@ class Admin extends CI_Controller {
         }
 
         $filename = basename(urldecode($filename));
+        if ($filename === '' || strtolower(pathinfo($filename, PATHINFO_EXTENSION)) !== 'zip') {
+            show_404();
+            return;
+        }
         $filepath = FCPATH . 'uploads/backups/' . $filename;
 
         if (file_exists($filepath)) {
@@ -3373,6 +3405,7 @@ class Admin extends CI_Controller {
         $inst = $this->db->get_where('institutions', array('id' => $id))->row();
 
         if ($inst) {
+            $this->session->unset_userdata(array('student_logged_in', 'student_id', 'parent_logged_in', 'parent_id', 'parent_active_child_id'));
             $this->session->set_userdata('active_institution_id', $inst->id);
             $this->session->set_userdata('active_institution_name', $inst->school_name);
             $this->session->set_userdata('institution_id', $inst->id);
@@ -3484,8 +3517,8 @@ class Admin extends CI_Controller {
         $data = array();
         $data['user'] = array('name' => $user->name, 'email' => $user->email, 'role' => $user->role);
 
-        if ($this->input->get('toggle')) {
-            $id = intval($this->input->get('toggle'));
+        if ($this->input->post('toggle_ip_id')) {
+            $id = intval($this->input->post('toggle_ip_id'));
             $row = $this->db->get_where('banned_ips', array('id' => $id))->row();
             if ($row) {
                 $new_active = !empty($row->is_active) ? 0 : 1;
@@ -3496,8 +3529,8 @@ class Admin extends CI_Controller {
                 ));
                 $data['success'] = $new_active ? 'IP address re-banned.' : 'IP address unbanned.';
             }
-        } elseif ($this->input->get('delete')) {
-            $this->db->where('id', intval($this->input->get('delete')))->delete('banned_ips');
+        } elseif ($this->input->post('delete_ip_id')) {
+            $this->db->where('id', intval($this->input->post('delete_ip_id')))->delete('banned_ips');
             $data['success'] = 'IP ban record removed.';
         }
 
@@ -3589,28 +3622,28 @@ class Admin extends CI_Controller {
         $data = array();
         $data['user'] = array('name' => $user->name, 'email' => $user->email, 'role' => $user->role);
 
-        if ($this->input->get('toggle')) {
-            $id = intval($this->input->get('toggle'));
+        if ($this->input->post('toggle_seo_id')) {
+            $id = intval($this->input->post('toggle_seo_id'));
             $row = $this->db->get_where('seo_configs', array('id' => $id))->row();
             if ($row) {
                 $this->db->where('id', $id)->update('seo_configs', array('is_active' => $row->is_active ? 0 : 1));
                 $data['success'] = 'SEO profile status updated.';
             }
-        } elseif ($this->input->get('delete')) {
-            $this->db->where('id', intval($this->input->get('delete')))->delete('seo_configs');
+        } elseif ($this->input->post('delete_seo_id')) {
+            $this->db->where('id', intval($this->input->post('delete_seo_id')))->delete('seo_configs');
             $data['success'] = 'SEO profile deleted.';
-        } elseif ($this->input->get('toggle_redir')) {
-            $id = intval($this->input->get('toggle_redir'));
+        } elseif ($this->input->post('toggle_redir_id')) {
+            $id = intval($this->input->post('toggle_redir_id'));
             $row = $this->db->get_where('url_redirects', array('id' => $id))->row();
             if ($row) {
                 $this->db->where('id', $id)->update('url_redirects', array('is_active' => $row->is_active ? 0 : 1));
                 $data['success'] = 'Redirect rule status updated.';
             }
-        } elseif ($this->input->get('delete_redir')) {
-            $this->db->where('id', intval($this->input->get('delete_redir')))->delete('url_redirects');
+        } elseif ($this->input->post('delete_redir_id')) {
+            $this->db->where('id', intval($this->input->post('delete_redir_id')))->delete('url_redirects');
             $data['success'] = 'Redirect rule deleted.';
-        } elseif ($this->input->get('clear_404')) {
-            $this->db->where('id', intval($this->input->get('clear_404')))->delete('seo_404_logs');
+        } elseif ($this->input->post('clear_404_id')) {
+            $this->db->where('id', intval($this->input->post('clear_404_id')))->delete('seo_404_logs');
             $data['success'] = '404 log entry cleared.';
         }
 

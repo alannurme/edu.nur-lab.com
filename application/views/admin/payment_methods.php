@@ -312,7 +312,7 @@
 
                         <div class="form-group">
                             <label><i class="fa-solid fa-key" style="color: #f59e0b; margin-right: 6px;"></i> API Secret Key / Token</label>
-                            <input type="text" name="api_key" class="form-control" value="<?php echo htmlspecialchars(!empty($gw->api_key) ? $gw->api_key : ''); ?>" placeholder="Enter API Secret Key" required>
+                            <input type="password" name="api_key" class="form-control" autocomplete="new-password" value="<?php echo htmlspecialchars(!empty($gw->api_key) ? $gw->api_key : ''); ?>" placeholder="Enter API Secret Key" required>
                             <div class="input-hint">Passed in the request header as <code>Authorization: Bearer YOUR_API_SECRET_KEY</code>.</div>
                         </div>
 

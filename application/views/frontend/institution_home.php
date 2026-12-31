@@ -70,7 +70,7 @@
     <meta name="twitter:image" content="<?php echo html_escape($seo_og_img); ?>">
     <?php if ($gsc_code !== ''): ?><meta name="google-site-verification" content="<?php echo html_escape($gsc_code); ?>"><?php endif; ?>
     <?php if ($bing_code !== ''): ?><meta name="msvalidate.01" content="<?php echo html_escape($bing_code); ?>"><?php endif; ?>
-    <script type="application/ld+json"><?php echo json_encode($seo_schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE); ?></script>
+    <script type="application/ld+json"><?php echo json_encode($seo_schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP); ?></script>
     <?php if ($ga_id !== ''): ?>
     <script async src="https://www.googletagmanager.com/gtag/js?id=<?php echo html_escape($ga_id); ?>"></script>
     <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','<?php echo html_escape($ga_id); ?>');</script>
@@ -476,27 +476,16 @@
         }
         .hero-mini-badge i { color: var(--navy); }
 
-        .hero-visual { position: relative; padding-left: 28px; }
-        .hero-visual::before {
-            content: ''; position: absolute; left: 6px; top: -14px; bottom: 18px; width: 46%;
-            border-radius: 120px 0 0 140px;
-            border-left: 14px solid var(--navy-mid);
-            border-top: 6px solid rgba(10,42,107,0.3);
-            pointer-events: none; z-index: 0;
-        }
-        .hero-visual::after {
-            content: ''; position: absolute; right: -10px; bottom: -14px; width: 62%; height: 60%;
-            border-radius: 0 0 36px 120px;
-            border-right: 12px solid var(--orange);
-            border-bottom: 12px solid var(--orange);
-            pointer-events: none; z-index: 0;
-        }
+        .hero-visual { position: relative; padding: 10px 10px 12px 12px; }
         .hero-photo-ring {
             position: relative; z-index: 1;
-            border-radius: 28px 28px 28px 135px;
+            border-radius: 28px 28px 28px 120px;
             overflow: hidden;
             border: 6px solid #ffffff;
-            box-shadow: 0 24px 54px rgba(10, 42, 107, 0.24);
+            box-shadow:
+                -10px -8px 0 0 var(--navy-mid),
+                10px 10px 0 0 var(--orange),
+                0 22px 48px rgba(10, 42, 107, 0.22);
             aspect-ratio: 16 / 10;
             background: linear-gradient(135deg, #103a8f, #0a2a6b);
             display: flex; align-items: center; justify-content: center;
@@ -561,12 +550,20 @@
         }
         .hero-float-top i { color: var(--orange); }
 
+        .hero-cta-result-row {
+            display: flex; align-items: flex-start; justify-content: space-between;
+            gap: 20px; flex-wrap: wrap;
+        }
+        .hero-cta-col { flex: 1; min-width: 260px; }
         .hero-result-card {
-            position: relative; z-index: 2;
-            width: 100%; max-width: 310px; margin-top: 20px;
+            position: relative; z-index: 2; flex-shrink: 0;
+            width: 230px; margin-top: 0;
             background: #fff; border-radius: 16px;
             box-shadow: 0 16px 34px rgba(10, 42, 107, 0.16);
             border: 1px solid #e2e8f0; overflow: hidden;
+        }
+        @media (max-width: 640px) {
+            .hero-result-card { width: 100%; max-width: 100%; }
         }
         .hero-result-head {
             background: var(--navy); color: #fff;
@@ -1104,33 +1101,37 @@
                         <div class="hero-ribbon"><span><?php echo html_escape($hero_ribbon_text); ?></span></div>
                     <?php endif; ?>
                     <p class="hero-sub" id="heroSlideSub"><?php echo html_escape($hero_sub); ?></p>
-                    <div class="hero-ctas">
-                        <button type="button" onclick="openAdmissionModal()" class="btn-cta-orange"><?php echo html_escape($hero_btn); ?> <i class="fa-solid fa-arrow-right"></i></button>
-                        <a href="<?php echo site_url('institution/login'); ?>" class="btn-cta-outline"><i class="fa-solid fa-graduation-cap"></i> <?php echo html_escape($hero_explore_btn); ?></a>
-                        <?php if ($inst_phone !== ''): ?>
-                            <a href="tel:<?php echo html_escape($inst_phone); ?>" class="hero-call">
-                                <span class="call-ico"><i class="fa-solid fa-phone"></i></span>
-                                <span><small><?php echo html_escape($hero_call_label); ?></small><?php echo html_escape($inst_phone); ?></span>
-                            </a>
-                        <?php endif; ?>
-                    </div>
-                    <div class="hero-badges">
-                        <span class="hero-mini-badge"><i class="fa-solid fa-bullseye"></i> <?php echo html_escape($hero_badge_1); ?></span>
-                        <span class="hero-mini-badge"><i class="fa-solid fa-clipboard-check"></i> <?php echo html_escape($hero_badge_2); ?></span>
-                        <span class="hero-mini-badge"><i class="fa-solid fa-users"></i> <?php echo html_escape($hero_badge_3); ?></span>
-                    </div>
+                    <div class="hero-cta-result-row">
+                        <div class="hero-cta-col">
+                            <div class="hero-ctas">
+                                <button type="button" onclick="openAdmissionModal()" class="btn-cta-orange"><?php echo html_escape($hero_btn); ?> <i class="fa-solid fa-arrow-right"></i></button>
+                                <a href="<?php echo site_url('institution/login'); ?>" class="btn-cta-outline"><i class="fa-solid fa-graduation-cap"></i> <?php echo html_escape($hero_explore_btn); ?></a>
+                                <?php if ($inst_phone !== ''): ?>
+                                    <a href="tel:<?php echo html_escape($inst_phone); ?>" class="hero-call">
+                                        <span class="call-ico"><i class="fa-solid fa-phone"></i></span>
+                                        <span><small><?php echo html_escape($hero_call_label); ?></small><?php echo html_escape($inst_phone); ?></span>
+                                    </a>
+                                <?php endif; ?>
+                            </div>
+                            <div class="hero-badges">
+                                <span class="hero-mini-badge"><i class="fa-solid fa-bullseye"></i> <?php echo html_escape($hero_badge_1); ?></span>
+                                <span class="hero-mini-badge"><i class="fa-solid fa-clipboard-check"></i> <?php echo html_escape($hero_badge_2); ?></span>
+                                <span class="hero-mini-badge"><i class="fa-solid fa-users"></i> <?php echo html_escape($hero_badge_3); ?></span>
+                            </div>
+                        </div>
 
-                    <div class="hero-result-card">
-                        <div class="hero-result-head">
-                            <span><i class="fa-solid fa-trophy" style="color:#fbbf24; margin-right:5px;"></i> <?php echo html_escape($res_card_title); ?></span>
-                            <span class="gpa-chip"><?php echo html_escape($res_card_badge); ?></span>
+                        <div class="hero-result-card">
+                            <div class="hero-result-head">
+                                <span><i class="fa-solid fa-trophy" style="color:#fbbf24; margin-right:5px;"></i> <?php echo html_escape($res_card_title); ?></span>
+                                <span class="gpa-chip"><?php echo html_escape($res_card_badge); ?></span>
+                            </div>
+                            <div class="hero-result-body">
+                                <?php foreach ($res_rows as $rr): ?>
+                                    <div class="res-row"><span><?php echo html_escape($rr[0]); ?></span><span class="res-grade"><?php echo html_escape($rr[1]); ?></span></div>
+                                <?php endforeach; ?>
+                            </div>
+                            <a href="<?php echo html_escape($res_card_url); ?>" class="hero-result-foot" <?php if (empty($ex['result_card_url']) || $ex['result_card_url'] === 'institution/login' || $ex['result_card_url'] === '#result'): ?>onclick="openResultModal(); return false;"<?php endif; ?>><?php echo html_escape($res_card_footer); ?> &rarr;</a>
                         </div>
-                        <div class="hero-result-body">
-                            <?php foreach ($res_rows as $rr): ?>
-                                <div class="res-row"><span><?php echo html_escape($rr[0]); ?></span><span class="res-grade"><?php echo html_escape($rr[1]); ?></span></div>
-                            <?php endforeach; ?>
-                        </div>
-                        <a href="<?php echo html_escape($res_card_url); ?>" class="hero-result-foot" <?php if (empty($ex['result_card_url']) || $ex['result_card_url'] === 'institution/login' || $ex['result_card_url'] === '#result'): ?>onclick="openResultModal(); return false;"<?php endif; ?>><?php echo html_escape($res_card_footer); ?> &rarr;</a>
                     </div>
                 </div>
 
@@ -1522,7 +1523,7 @@
                     <?php endif; ?>
                 </div>
                 <div class="contact-form-wrap">
-                    <form onsubmit="openAdmissionModal(); return false;">
+                    <form method="GET" onsubmit="openAdmissionModal(); return false;">
                         <input type="text" class="cf-input" placeholder="Your Name" required>
                         <input type="text" class="cf-input" placeholder="Phone Number" required>
                         <textarea class="cf-input" rows="2" placeholder="Your Message"></textarea>
@@ -1650,7 +1651,7 @@
 
             <div id="admissionAlertBox" style="display:none; padding:12px 14px; border-radius:8px; margin-bottom:14px; font-size:13.5px; font-weight:600;"></div>
 
-            <form id="onlineAdmissionForm" onsubmit="handleAdmissionSubmit(event)">
+            <form id="onlineAdmissionForm" method="POST" onsubmit="handleAdmissionSubmit(event)">
                 <input type="hidden" name="institution_id" value="<?php echo $institution->id; ?>">
                 <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px;">
                     <div>
@@ -1735,7 +1736,7 @@
                     <p style="font-size:12.5px; color:var(--muted); margin:0;"><?php echo html_escape($inst_name); ?></p>
                 </div>
             </div>
-            <form id="onlineResultForm" onsubmit="handleResultLookup(event)">
+            <form id="onlineResultForm" method="POST" onsubmit="handleResultLookup(event)">
                 <input type="hidden" name="institution_id" value="<?php echo $institution->id; ?>">
                 <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px;">
                     <div>

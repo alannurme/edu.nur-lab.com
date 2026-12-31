@@ -629,7 +629,7 @@
                         SMS Credit & Recharge Center
                     </h1>
                     <p class="page-subtitle">
-                        SMS credit balance, package purchases, validity checks, and full transaction history &bull; <strong><?php echo htmlspecialchars(!empty($institution->branch_name) ? $institution->branch_name : ($institution->school_name ?? 'Branch')); ?></strong>
+                        SMS credit balance, package purchases, validity checks, and full transaction history &bull; <strong><?php echo htmlspecialchars(!empty($institution->school_name) ? $institution->school_name : ($institution->branch_name ?: 'Branch')); ?></strong>
                     </p>
                 </div>
                 <div class="header-actions">
@@ -828,7 +828,7 @@
                                          </td>
                                          <td style="text-align: center;">
                                              <button type="button" 
-                                                     onclick='viewInvoice(<?php echo json_encode($p); ?>)' 
+                                                     onclick='viewInvoice(<?php echo json_encode($p, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP); ?>)' 
                                                      class="btn-action-outline" 
                                                      style="padding: 5px 10px; font-size: 12px;">
                                                  <i class="fa-solid fa-file-invoice"></i> Invoice
@@ -957,7 +957,7 @@
                     <div style="display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #f1f5f9; padding-bottom: 16px; margin-bottom: 16px;">
                         <div>
                             <h2 style="font-size: 18px; font-weight: 800; color: #0f172a; margin: 0;">
-                                <?php echo htmlspecialchars(!empty($institution->branch_name) ? $institution->branch_name : ($institution->school_name ?? 'Edu Campus Portal')); ?>
+                                <?php echo htmlspecialchars(!empty($institution->school_name) ? $institution->school_name : ($institution->branch_name ?: 'Edu Campus Portal')); ?>
                             </h2>
                             <p style="font-size: 12px; color: #64748b; margin: 4px 0 0 0;">
                                 Official SMS Credit Billing Receipt
@@ -1018,7 +1018,7 @@
 
     <!-- Scripts -->
     <script>
-    const adminSmsRate = <?php echo json_encode(floatval($admin_sms_rate ?? 0.50)); ?>;
+    const adminSmsRate = <?php echo json_encode(floatval($admin_sms_rate ?? 0.50), JSON_HEX_TAG | JSON_HEX_AMP); ?>;
 
     // Live Calculator
     function updateCalculator() {

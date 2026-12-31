@@ -664,7 +664,7 @@
 
                                 <div class="form-group">
                                     <label class="form-label">Change Password (Optional)</label>
-                                    <input type="text" name="plain_password" class="form-control" placeholder="Leave empty to keep existing password" value="<?php echo htmlspecialchars($parent->plain_password ?? ''); ?>">
+                                    <input type="password" name="plain_password" class="form-control" autocomplete="new-password" placeholder="Leave empty to keep existing password" value="">
                                     <span style="font-size: 11px; color: #94a3b8;">Enter new password if you wish to reset the parent login credentials.</span>
                                 </div>
                             </div>

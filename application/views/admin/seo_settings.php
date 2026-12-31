@@ -122,8 +122,14 @@
                                             <td><?php echo !empty($cfg->is_active) ? '<span class="badge-active">Active</span>' : '<span class="badge-off">Inactive</span>'; ?></td>
                                             <td style="white-space:nowrap;">
                                                 <a href="<?php echo site_url('admin/seo_settings?edit=' . intval($cfg->id)); ?>" class="btn-sm" style="background:#eff6ff; color:#1d4ed8;">Edit</a>
-                                                <a href="<?php echo site_url('admin/seo_settings?toggle=' . intval($cfg->id)); ?>" class="btn-sm" style="background:#fef3c7; color:#b45309;">Toggle</a>
-                                                <a href="<?php echo site_url('admin/seo_settings?delete=' . intval($cfg->id)); ?>" onclick="return confirm('Delete this SEO profile?');" class="btn-sm" style="background:#fef2f2; color:#991b1b;">Delete</a>
+                                                <form method="POST" action="<?php echo site_url('admin/seo_settings'); ?>" style="display:inline;">
+                                                    <input type="hidden" name="toggle_seo_id" value="<?php echo intval($cfg->id); ?>">
+                                                    <button type="submit" class="btn-sm" style="background:#fef3c7; color:#b45309; border:none; cursor:pointer;">Toggle</button>
+                                                </form>
+                                                <form method="POST" action="<?php echo site_url('admin/seo_settings'); ?>" style="display:inline;" onsubmit="return confirm('Delete this SEO profile?');">
+                                                    <input type="hidden" name="delete_seo_id" value="<?php echo intval($cfg->id); ?>">
+                                                    <button type="submit" class="btn-sm" style="background:#fef2f2; color:#991b1b; border:none; cursor:pointer;">Delete</button>
+                                                </form>
                                             </td>
                                         </tr>
                                     <?php endforeach; endif; ?>
@@ -155,8 +161,14 @@
                                         <td><strong><?php echo intval($redir->redirect_type); ?></strong></td>
                                         <td><?php echo !empty($redir->is_active) ? '<span class="badge-active">Active</span>' : '<span class="badge-off">Inactive</span>'; ?></td>
                                         <td style="white-space:nowrap;">
-                                            <a href="<?php echo site_url('admin/seo_settings?toggle_redir=' . intval($redir->id)); ?>" class="btn-sm" style="background:#fef3c7; color:#b45309;">Toggle</a>
-                                            <a href="<?php echo site_url('admin/seo_settings?delete_redir=' . intval($redir->id)); ?>" onclick="return confirm('Delete redirect rule?');" class="btn-sm" style="background:#fef2f2; color:#991b1b;">Delete</a>
+                                            <form method="POST" action="<?php echo site_url('admin/seo_settings'); ?>" style="display:inline;">
+                                                <input type="hidden" name="toggle_redir_id" value="<?php echo intval($redir->id); ?>">
+                                                <button type="submit" class="btn-sm" style="background:#fef3c7; color:#b45309; border:none; cursor:pointer;">Toggle</button>
+                                            </form>
+                                            <form method="POST" action="<?php echo site_url('admin/seo_settings'); ?>" style="display:inline;" onsubmit="return confirm('Delete redirect rule?');">
+                                                <input type="hidden" name="delete_redir_id" value="<?php echo intval($redir->id); ?>">
+                                                <button type="submit" class="btn-sm" style="background:#fef2f2; color:#991b1b; border:none; cursor:pointer;">Delete</button>
+                                            </form>
                                         </td>
                                     </tr>
                                 <?php endforeach; endif; ?>
@@ -179,7 +191,10 @@
                                         <td style="font-size:11.5px; color:#64748b; white-space:nowrap;"><?php echo date('d M, H:i', strtotime($b->last_seen)); ?></td>
                                         <td style="white-space:nowrap;">
                                             <button type="button" class="btn-sm" style="background:#eff6ff; color:#1d4ed8;" onclick="document.getElementById('redirSourceInput').value='<?php echo htmlspecialchars($b->path, ENT_QUOTES); ?>'; document.getElementById('redirSourceInput').focus();">Redirect</button>
-                                            <a href="<?php echo site_url('admin/seo_settings?clear_404=' . intval($b->id)); ?>" class="btn-sm" style="background:#f1f5f9; color:#334155;">Clear</a>
+                                            <form method="POST" action="<?php echo site_url('admin/seo_settings'); ?>" style="display:inline;">
+                                                <input type="hidden" name="clear_404_id" value="<?php echo intval($b->id); ?>">
+                                                <button type="submit" class="btn-sm" style="background:#f1f5f9; color:#334155; border:none; cursor:pointer;">Clear</button>
+                                            </form>
                                         </td>
                                     </tr>
                                 <?php endforeach; endif; ?>

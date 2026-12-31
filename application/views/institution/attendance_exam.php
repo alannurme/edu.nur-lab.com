@@ -559,7 +559,7 @@
                         Exam Hall & Invigilation Attendance
                     </h1>
                     <p class="page-subtitle">
-                        Candidate verification, admit roll checking & hall attendance verification for <strong><?php echo htmlspecialchars(!empty($institution->branch_name) ? $institution->branch_name : ($institution->school_name ?? 'Branch')); ?></strong>
+                        Candidate verification, admit roll checking & hall attendance verification for <strong><?php echo htmlspecialchars(!empty($institution->school_name) ? $institution->school_name : ($institution->branch_name ?: 'Branch')); ?></strong>
                     </p>
                 </div>
                 <div class="header-actions">

@@ -1265,7 +1265,7 @@
                             <span>Student ID Card Generation (CR80 Standard)</span>
                         </h1>
                         <p class="page-subtitle">
-                            Real-size PVC ID cards (54mm × 85.6mm) for <strong><?php echo htmlspecialchars(!empty($institution->branch_name) ? $institution->branch_name : ($institution->school_name ?? 'Branch')); ?></strong>. High-resolution print-ready on A4.
+                            Real-size PVC ID cards (54mm × 85.6mm) for <strong><?php echo htmlspecialchars(!empty($institution->school_name) ? $institution->school_name : ($institution->branch_name ?: 'Branch')); ?></strong>. High-resolution print-ready on A4.
                         </p>
                     </div>
                     <button type="button" onclick="triggerCardPrint()" class="btn-top-print">

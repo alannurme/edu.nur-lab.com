@@ -587,7 +587,7 @@
                             <span>Edit Student: <?php echo htmlspecialchars(trim(($student->first_name ?? '') . ' ' . ($student->last_name ?? ''))); ?></span>
                         </div>
                         <div class="admission-page-subtitle">
-                            Update profile details, class placement, roll number, and guardian contact for <strong><?php echo htmlspecialchars(!empty($institution->branch_name) ? $institution->branch_name : ($institution->school_name ?? 'Branch')); ?></strong>
+                            Update profile details, class placement, roll number, and guardian contact for <strong><?php echo htmlspecialchars(!empty($institution->school_name) ? $institution->school_name : ($institution->branch_name ?: 'Branch')); ?></strong>
                         </div>
                     </div>
                     <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
@@ -1383,7 +1383,7 @@
         // Store all sections in JavaScript memory
         const allSections = <?php echo json_encode(array_map(function($s) {
             return array('id' => $s->id, 'name' => $s->name, 'class_id' => $s->class_id ?? 0);
-        }, $sections)); ?>;
+        }, $sections), JSON_HEX_TAG | JSON_HEX_AMP); ?>;
 
         function filterSections(classId) {
             const sectionSelect = document.getElementById('field_section_id');
@@ -1425,7 +1425,7 @@
         // Store transport vehicles & routes in JavaScript memory
         const allVehicles = <?php echo json_encode(array_map(function($v) {
             return array('id' => $v->id, 'vehicle_no' => $v->vehicle_no, 'model' => $v->vehicle_model, 'route_id' => $v->route_id ?? 0);
-        }, $vehicles)); ?>;
+        }, $vehicles), JSON_HEX_TAG | JSON_HEX_AMP); ?>;
 
         const allRoutes = <?php echo json_encode(array_map(function($r) {
             return array(
@@ -1434,12 +1434,12 @@
                 'start_point' => $r->start_point ?? '',
                 'end_point' => $r->end_point ?? ''
             );
-        }, $routes)); ?>;
+        }, $routes), JSON_HEX_TAG | JSON_HEX_AMP); ?>;
 
         // Store hostel rooms in JavaScript memory
         const allHostelRooms = <?php echo json_encode(array_map(function($hr) {
             return array('id' => $hr->id, 'room_no' => $hr->room_no ?? ('Room #' . $hr->id), 'hostel_id' => $hr->hostel_id ?? 0);
-        }, $hostel_rooms)); ?>;
+        }, $hostel_rooms), JSON_HEX_TAG | JSON_HEX_AMP); ?>;
 
         function filterTransport(routeId) {
             const vSelect = document.getElementById('field_transport_vehicle');

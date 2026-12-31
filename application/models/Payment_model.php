@@ -486,17 +486,27 @@ class Payment_model extends CI_Model {
      */
     public function mark_invoice_as_paid($inv, $amount, $method_name, $trx_id) {
         $trx_id = trim((string)$trx_id);
+        $inst_id = intval($inv->institution_id);
         if ($trx_id !== '') {
-            $dup = $this->db->where('institution_id', $inv->institution_id)
-                            ->where('reference', $trx_id)
-                            ->count_all_results('office_transactions');
-            if ($dup > 0) {
+            $dup_inv = $this->db->where('institution_id', $inst_id)
+                                ->like('remarks', 'Trx ID: ' . $trx_id)
+                                ->count_all_results('fees_invoices');
+            if ($dup_inv > 0) {
+                return false;
+            }
+            $dup_tx = $this->db->where('institution_id', $inst_id)
+                               ->group_start()
+                                   ->where('reference', $trx_id)
+                                   ->or_like('description', $trx_id)
+                               ->group_end()
+                               ->count_all_results('office_transactions');
+            if ($dup_tx > 0) {
                 return false;
             }
         }
 
         $this->db->trans_start();
-        $fresh_inv = $this->db->where('id', $inv->id)->get('fees_invoices')->row();
+        $fresh_inv = $this->db->where('id', $inv->id)->where('institution_id', $inst_id)->get('fees_invoices')->row();
         if (!$fresh_inv || ($fresh_inv->status ?? '') === 'paid' || floatval($fresh_inv->due_amount) <= 0) {
             $this->db->trans_complete();
             return false;
@@ -504,31 +514,73 @@ class Payment_model extends CI_Model {
 
         $amount = floatval($amount);
         $total_payable = floatval($fresh_inv->amount) + floatval($fresh_inv->fine) - floatval($fresh_inv->discount);
-        $new_paid = min($total_payable, floatval($fresh_inv->paid_amount) + $amount);
+        $old_paid = floatval($fresh_inv->paid_amount);
+        $new_paid = min($total_payable, $old_paid + $amount);
         $new_due = max(0, $total_payable - $new_paid);
         $new_status = ($new_due <= 0) ? 'paid' : 'partially_paid';
 
-        $this->db->where('id', $fresh_inv->id)->update('fees_invoices', array(
+        $this->db->where('id', $fresh_inv->id)->where('institution_id', $inst_id)->update('fees_invoices', array(
             'paid_amount'    => $new_paid,
             'due_amount'     => $new_due,
             'payment_date'   => date('Y-m-d'),
             'payment_method' => $method_name,
             'status'         => $new_status,
-            'remarks'        => 'Auto Paid via ' . $method_name . '. Trx ID: ' . $trx_id,
+            'remarks'        => trim(($fresh_inv->remarks ?? '') . ' | Auto Paid via ' . $method_name . '. Trx ID: ' . $trx_id),
             'updated_at'     => date('Y-m-d H:i:s')
         ));
 
-        $this->db->insert('office_transactions', array(
-            'institution_id'   => $fresh_inv->institution_id,
-            'transaction_type' => 'deposit',
-            'voucher_no'       => 'AUTO-' . time() . '-' . mt_rand(10, 99),
-            'amount'           => $amount,
-            'date'             => date('Y-m-d'),
-            'pay_via'          => $method_name,
-            'reference'        => $trx_id,
-            'description'      => 'Automated fee payment for Invoice #' . $fresh_inv->invoice_no,
-            'created_at'       => date('Y-m-d H:i:s')
-        ));
+        // Sync with office_transactions using canonical FEE-{id} reference and update account balance
+        if ($new_paid > 0 && $this->db->table_exists('office_transactions') && $this->db->table_exists('office_accounts') && $this->db->table_exists('office_voucher_heads')) {
+            $ref_key = 'FEE-' . intval($fresh_inv->id);
+            $existing_tx = $this->db->where('institution_id', $inst_id)->where('reference', $ref_key)->get('office_transactions')->row();
+            $desc = 'Online fee payment for Invoice #' . $fresh_inv->invoice_no . ($trx_id !== '' ? ' (Trx ID: ' . $trx_id . ')' : '');
+            if ($existing_tx) {
+                $delta = $new_paid - floatval($existing_tx->amount ?? 0);
+                if (abs($delta) > 0.0001 && !empty($existing_tx->account_id)) {
+                    $this->db->set('current_balance', 'current_balance + (' . floatval($delta) . ')', FALSE);
+                    $this->db->where('id', intval($existing_tx->account_id))->where('institution_id', $inst_id)->update('office_accounts');
+                }
+                $this->db->where('id', intval($existing_tx->id))->where('institution_id', $inst_id)->update('office_transactions', array(
+                    'amount'      => $new_paid,
+                    'date'        => date('Y-m-d'),
+                    'pay_via'     => $method_name,
+                    'description' => $desc
+                ));
+            } else {
+                $acct = $this->db->where('institution_id', $inst_id)->where('status', 'active')->order_by('id', 'ASC')->get('office_accounts')->row();
+                if ($acct) {
+                    $head = $this->db->where('institution_id', $inst_id)->where('type', 'deposit')->where('name', 'Student Fees')->get('office_voucher_heads')->row();
+                    if (!$head) {
+                        $this->db->insert('office_voucher_heads', array(
+                            'institution_id' => $inst_id,
+                            'name'           => 'Student Fees',
+                            'type'           => 'deposit',
+                            'description'    => 'Auto-created for module sync',
+                            'status'         => 'active'
+                        ));
+                        $head_id = $this->db->insert_id();
+                    } else {
+                        $head_id = intval($head->id);
+                    }
+                    $this->db->insert('office_transactions', array(
+                        'institution_id'   => $inst_id,
+                        'transaction_type' => 'deposit',
+                        'voucher_no'       => 'DEP-' . date('Ymd') . '-' . random_int(100, 999),
+                        'account_id'       => intval($acct->id),
+                        'voucher_head_id'  => $head_id,
+                        'amount'           => $new_paid,
+                        'date'             => date('Y-m-d'),
+                        'pay_via'          => $method_name,
+                        'reference'        => $ref_key,
+                        'description'      => $desc,
+                        'created_by'       => 'Online Gateway',
+                        'created_at'       => date('Y-m-d H:i:s')
+                    ));
+                    $this->db->set('current_balance', 'current_balance + ' . floatval($new_paid), FALSE);
+                    $this->db->where('id', intval($acct->id))->where('institution_id', $inst_id)->update('office_accounts');
+                }
+            }
+        }
 
         $this->db->trans_complete();
         return $this->db->trans_status();

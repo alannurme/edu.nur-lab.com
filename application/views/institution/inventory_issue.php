@@ -1062,7 +1062,7 @@
                                         </td>
                                         <td>
                                             <span class="badge-status badge-<?php echo $iss->status; ?>" 
-                                                  onclick='openStatusModal(<?php echo json_encode($iss); ?>)' 
+                                                  onclick='openStatusModal(<?php echo json_encode($iss, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP); ?>)' 
                                                   title="Click to change status">
                                                 <i class="fa-solid fa-circle" style="font-size: 7px;"></i>
                                                 <?php echo ucfirst((string)($iss->status ?? '')); ?>
@@ -1072,7 +1072,7 @@
                                             <div style="display: inline-flex; align-items: center; gap: 6px;">
                                                 <!-- Print Slip / Gate Pass -->
                                                 <button type="button" class="btn-table-action print-btn" 
-                                                        onclick='openPrintSlipModal(<?php echo json_encode($iss); ?>)' 
+                                                        onclick='openPrintSlipModal(<?php echo json_encode($iss, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP); ?>)' 
                                                         title="Print Gate Pass / Issue Slip">
                                                     <i class="fa-solid fa-print"></i>
                                                 </button>
@@ -1080,7 +1080,7 @@
                                                 <!-- Return Action if issued -->
                                                 <?php if ($iss->status === 'issued'): ?>
                                                     <button type="button" class="btn-table-action return-btn" 
-                                                            onclick='openReturnModal(<?php echo json_encode($iss); ?>)' 
+                                                            onclick='openReturnModal(<?php echo json_encode($iss, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP); ?>)' 
                                                             title="Return item to inventory">
                                                         <i class="fa-solid fa-rotate-left"></i>
                                                     </button>
@@ -1088,7 +1088,7 @@
 
                                                 <!-- Delete Action -->
                                                 <button type="button" class="btn-table-action delete-btn" 
-                                                        onclick='confirmDeleteIssue(<?php echo json_encode($iss); ?>)' 
+                                                        onclick='confirmDeleteIssue(<?php echo json_encode($iss, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP); ?>)' 
                                                         title="Delete issue record">
                                                     <i class="fa-solid fa-trash-can"></i>
                                                 </button>

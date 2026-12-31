@@ -679,7 +679,7 @@
                             <span>Student Directory</span>
                         </div>
                         <div class="student-page-subtitle">
-                            All enrolled students database and profile records for <strong><?php echo htmlspecialchars(!empty($institution->branch_name) ? $institution->branch_name : ($institution->school_name ?? 'Branch')); ?></strong>
+                            All enrolled students database and profile records for <strong><?php echo htmlspecialchars(!empty($institution->school_name) ? $institution->school_name : ($institution->branch_name ?: 'Branch')); ?></strong>
                         </div>
                     </div>
                     <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
@@ -971,7 +971,7 @@
                                                         <a href="<?php echo site_url('institution/student_edit/' . $stu->id); ?>" class="action-dropdown-item">
                                                             <i class="fa-solid fa-pen-to-square" style="color:#d97706;"></i> Edit
                                                         </a>
-                                                        <button type="button" class="action-dropdown-item" onclick='closeAllActionMenus(); openCredentialModal(<?php echo json_encode($stu); ?>)'>
+                                                        <button type="button" class="action-dropdown-item" onclick='closeAllActionMenus(); openCredentialModal(<?php echo json_encode($stu, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP); ?>)'>
                                                             <i class="fa-solid fa-key" style="color:#7c3aed;"></i> Credential
                                                         </button>
                                                         <button type="button" class="action-dropdown-item is-danger" onclick="closeAllActionMenus(); confirmDeleteStudent(<?php echo $stu->id; ?>, '<?php echo htmlspecialchars(addslashes($stu->first_name . ' ' . $stu->last_name)); ?>', '<?php echo htmlspecialchars($stu->admission_no ?? '-'); ?>')">

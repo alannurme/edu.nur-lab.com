@@ -725,7 +725,7 @@
                                                     <i class="fa-solid fa-paper-plane"></i>
                                                 </a>
                                                 <!-- Edit Template -->
-                                                <button type="button" class="action-btn-circle btn-edit-act" title="Edit Template" onclick='editTpl(<?php echo json_encode($t); ?>)'>
+                                                <button type="button" class="action-btn-circle btn-edit-act" title="Edit Template" onclick='editTpl(<?php echo json_encode($t, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP); ?>)'>
                                                     <i class="fa-solid fa-pen-to-square"></i>
                                                 </button>
                                                 <!-- Delete Template -->

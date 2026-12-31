@@ -413,7 +413,7 @@
                                                 <?php endif; ?>
                                             </td>
                                             <td style="text-align: right;">
-                                                <button type="button" class="action-btn edit" title="Edit" onclick='openEditTypeModal(<?php echo json_encode($t); ?>)'>
+                                                <button type="button" class="action-btn edit" title="Edit" onclick='openEditTypeModal(<?php echo json_encode($t, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP); ?>)'>
                                                     <i class="fa-solid fa-pencil"></i>
                                                 </button>
                                                 <?php if(empty($t->is_default)): ?>

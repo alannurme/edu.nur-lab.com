@@ -596,7 +596,7 @@
                         Institutional Events & Schedules
                     </h1>
                     <p class="page-subtitle">
-                        Manage, organize, and publish academic functions, sports meets & programs for <strong><?php echo htmlspecialchars(!empty($institution->branch_name) ? $institution->branch_name : ($institution->school_name ?? 'Branch')); ?></strong>
+                        Manage, organize, and publish academic functions, sports meets & programs for <strong><?php echo htmlspecialchars(!empty($institution->school_name) ? $institution->school_name : ($institution->branch_name ?: 'Branch')); ?></strong>
                     </p>
                 </div>
                 <div class="header-actions">
@@ -811,7 +811,7 @@
                                             <?php endif; ?>
                                         </td>
                                         <td style="text-align: right; white-space: nowrap;">
-                                            <button class="action-btn btn-edit" title="Edit Event" onclick='editEvent(<?php echo json_encode($ev); ?>)'>
+                                            <button class="action-btn btn-edit" title="Edit Event" onclick='editEvent(<?php echo json_encode($ev, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP); ?>)'>
                                                 <i class="fa-solid fa-pen-to-square"></i>
                                             </button>
                                             <form method="POST" action="<?php echo site_url('institution/events_list'); ?>" style="display: inline;" onsubmit="return confirm('Are you sure you want to delete this event?');">

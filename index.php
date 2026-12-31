@@ -71,7 +71,10 @@ if (file_exists(__DIR__ . '/.env')) {
 	}
 }
 
-	define('ENVIRONMENT', isset($_SERVER['CI_ENV']) ? $_SERVER['CI_ENV'] : 'development');
+	$__is_local_host = in_array(($_SERVER['HTTP_HOST'] ?? ''), array('localhost', '127.0.0.1', '::1'), true)
+		|| strpos((string)($_SERVER['HTTP_HOST'] ?? ''), 'localhost:') === 0
+		|| strpos((string)($_SERVER['HTTP_HOST'] ?? ''), '127.0.0.1:') === 0;
+	define('ENVIRONMENT', isset($_SERVER['CI_ENV']) ? $_SERVER['CI_ENV'] : ($__is_local_host ? 'development' : 'production'));
 
 /*
  *---------------------------------------------------------------
