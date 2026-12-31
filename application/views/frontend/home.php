@@ -121,7 +121,7 @@
             --white: #ffffff;
         }
         body { background: var(--white); color: var(--slate); line-height: 1.6; overflow-x: hidden; }
-        .container { max-width: 1220px; margin: 0 auto; padding: 0 24px; }
+        .container { max-width: 1380px; margin: 0 auto; padding: 0 28px; }
 
         /* Dark Aurora Shell */
         .aurora-wrapper {
@@ -462,6 +462,20 @@
             color: #64748b; margin-top: 6px; margin-bottom: 4px;
         }
         .plan-card.popular .plan-modules-title { color: #94a3b8; }
+        .plan-modules-pills {
+            display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 14px; flex: 1; align-content: flex-start;
+        }
+        .plan-mod-pill {
+            display: inline-flex; align-items: center; gap: 5px;
+            font-size: 11px; font-weight: 600; line-height: 1.2;
+            padding: 5px 9px; border-radius: 999px;
+            background: #f1f5f9; border: 1px solid #e2e8f0; color: #334155;
+        }
+        .plan-mod-pill i { color: var(--emerald-dark); font-size: 10px; }
+        .plan-card.popular .plan-mod-pill {
+            background: rgba(16, 185, 129, 0.14); border-color: rgba(52, 211, 153, 0.28); color: #e2e8f0;
+        }
+        .plan-card.popular .plan-mod-pill i { color: #34d399; }
 
         /* Testimonials */
         .testimonials-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
@@ -985,11 +999,11 @@
 
                         <?php if (!empty($modules_list)): ?>
                             <div class="plan-modules-title">Modules (<?php echo count($modules_list); ?>)</div>
-                            <ul class="plan-features">
+                            <div class="plan-modules-pills">
                                 <?php foreach ($modules_list as $mod): ?>
-                                    <li><i class="fa-solid fa-check"></i> <span><?php echo htmlspecialchars($mod, ENT_QUOTES, 'UTF-8'); ?></span></li>
+                                    <span class="plan-mod-pill"><i class="fa-solid fa-check"></i> <?php echo htmlspecialchars($mod, ENT_QUOTES, 'UTF-8'); ?></span>
                                 <?php endforeach; ?>
-                            </ul>
+                            </div>
                         <?php else: ?>
                             <div style="flex:1;"></div>
                         <?php endif; ?>
