@@ -1,15 +1,15 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="bn">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?php echo html_escape($title); ?></title>
 
-    <!-- Google Fonts & Font Awesome -->
+    <!-- Fonts & Icons -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 
     <?php
     if (!function_exists('get_inst_img')) {
@@ -20,16 +20,14 @@
         }
     }
 
-    $theme_primary = !empty($frontend_settings->primary_color) ? $frontend_settings->primary_color : '#10b981';
-
     // Automatic SEO for every institution
-    $seo_inst_name = trim((string)($institution->school_name ?? $title ?? 'Institution'));
-    $seo_branch    = trim((string)($institution->branch_name ?? ''));
-    $seo_address   = trim((string)($institution->address ?? ''));
-    $seo_phone     = trim((string)($institution->phone ?? ''));
-    $seo_email     = trim((string)($institution->email ?? ''));
+    $seo_inst_name  = trim((string)($institution->school_name ?? $title ?? 'Institution'));
+    $seo_branch     = trim((string)($institution->branch_name ?? ''));
+    $seo_address    = trim((string)($institution->address ?? ''));
+    $seo_phone      = trim((string)($institution->phone ?? ''));
+    $seo_email      = trim((string)($institution->email ?? ''));
     $seo_full_title = $seo_inst_name . ($seo_branch !== '' ? ' - ' . $seo_branch : '') . ' | Official Website';
-    $seo_desc = trim((string)($frontend_settings->about_text ?? ''));
+    $seo_desc       = trim((string)($frontend_settings->about_text ?? ($frontend_settings->about_description ?? '')));
     if ($seo_desc === '') {
         $seo_desc = $seo_inst_name . ($seo_branch !== '' ? ' (' . $seo_branch . ')' : '') . ' — Official school website, admission portal, notice board, exam results, and online student services' . ($seo_address !== '' ? ' in ' . $seo_address : '') . '.';
     } else {
@@ -53,8 +51,8 @@
     if ($seo_phone !== '') { $seo_schema['telephone'] = $seo_phone; }
     if ($seo_email !== '') { $seo_schema['email'] = $seo_email; }
     if ($seo_address !== '') { $seo_schema['address'] = array('@type' => 'PostalAddress', 'streetAddress' => $seo_address); }
-    $ga_id    = trim((string)($integrations['seo_google_analytics'] ?? ''));
-    $gsc_code = trim((string)($integrations['seo_search_console'] ?? ''));
+    $ga_id     = trim((string)($integrations['seo_google_analytics'] ?? ''));
+    $gsc_code  = trim((string)($integrations['seo_search_console'] ?? ''));
     $bing_code = trim((string)($integrations['seo_bing_webmaster'] ?? ''));
     ?>
     <meta name="description" content="<?php echo html_escape($seo_desc); ?>">
@@ -79,1227 +77,1436 @@
     <?php endif; ?>
 
     <?php
-    // ---- Homepage content (editable from Institution Panel > Frontend Settings / Sliders / Features / Services / Gallery / News / Testimonials / FAQ) ----
+    // ---- All content editable from Institution Panel (frontend_setting + menus/sections/sliders/features/services/testimonials/faqs/galleries/news/classes) ----
+    $ex = array();
+    if (!empty($frontend_settings->extra_content)) {
+        $dec = json_decode((string)$frontend_settings->extra_content, true);
+        if (is_array($dec)) { $ex = $dec; }
+    }
+    $exv = function ($k, $default = '') use ($ex) {
+        return (isset($ex[$k]) && trim((string)$ex[$k]) !== '') ? trim((string)$ex[$k]) : $default;
+    };
+
     $inst_name   = trim((string)($institution->school_name ?? ''));
     $inst_branch = trim((string)($institution->branch_name ?? ''));
+    $inst_addr   = trim((string)($institution->address ?? ''));
+    $inst_phone  = trim((string)($institution->phone ?? ''));
+    $inst_email  = trim((string)($institution->email ?? ''));
+    $inst_logo   = !empty($institution->logo) ? get_inst_img($institution->logo) : '';
 
     $hero_title = !empty($frontend_settings->hero_title) ? $frontend_settings->hero_title : $inst_name;
-    $hero_sub   = !empty($frontend_settings->hero_subtitle) ? $frontend_settings->hero_subtitle : 'Empowering students through knowledge, character, and academic excellence.';
-    $hero_btn   = !empty($frontend_settings->hero_button_text) ? $frontend_settings->hero_button_text : 'Apply Now';
+    $hero_sub   = !empty($frontend_settings->hero_subtitle) ? $frontend_settings->hero_subtitle : 'পরীক্ষামুখী প্রস্তুতি, নিয়মিত মূল্যায়ন আর অভিজ্ঞ শিক্ষকদের গাইডলাইনে গড়ুন শক্ত ভিত্তি।';
+    $hero_btn   = !empty($frontend_settings->hero_button_text) ? $frontend_settings->hero_button_text : 'ভর্তির আবেদন';
     $hero_img   = !empty($frontend_settings->hero_image) ? get_inst_img($frontend_settings->hero_image) : (!empty($sliders[0]->image) ? get_inst_img($sliders[0]->image) : '');
 
-    $about_title = !empty($frontend_settings->about_title) ? $frontend_settings->about_title : 'Welcome to ' . $inst_name;
-    $about_desc  = !empty($frontend_settings->about_description) ? $frontend_settings->about_description : 'Welcome to our official digital campus. We foster academic excellence, moral discipline, and digital innovation to help every student reach their full potential.';
-    $about_img   = !empty($frontend_settings->about_image) ? get_inst_img($frontend_settings->about_image) : '';
+    $nav_login_text       = $exv('nav_login_text', 'Portal Login');
+    $hero_pill_text       = $exv('hero_pill_text', $inst_name);
+    $hero_ribbon_text     = $exv('hero_ribbon_text', $inst_branch);
+    $hero_call_label      = $exv('hero_call_label', 'কল করুন');
+    $hero_explore_btn     = $exv('hero_explore_btn_text', 'Portal Login');
+    $hero_badge_1         = $exv('hero_badge_1', 'পরীক্ষা প্রস্তুতি');
+    $hero_badge_2         = $exv('hero_badge_2', 'নিয়মিত মডেল টেস্ট');
+    $hero_badge_3         = $exv('hero_badge_3', 'ছোট ব্যাচে যত্ন');
+    $hero_float_badge     = $exv('hero_float_badge', !empty($frontend_settings->stat_result) ? $frontend_settings->stat_result . ' সাফল্য' : 'মানসম্মত শিক্ষা');
 
-    $stats_items = array(
-        array('value' => trim((string)($frontend_settings->stat_students ?? '')),   'label' => trim((string)($frontend_settings->stat_students_label ?? '')),   'icon' => 'fa-solid fa-user-graduate'),
-        array('value' => trim((string)($frontend_settings->stat_faculty ?? '')),    'label' => trim((string)($frontend_settings->stat_faculty_label ?? '')),    'icon' => 'fa-solid fa-chalkboard-user'),
-        array('value' => trim((string)($frontend_settings->stat_classrooms ?? '')), 'label' => trim((string)($frontend_settings->stat_classrooms_label ?? '')), 'icon' => 'fa-solid fa-school'),
-        array('value' => trim((string)($frontend_settings->stat_result ?? '')),     'label' => trim((string)($frontend_settings->stat_result_label ?? '')),     'icon' => 'fa-solid fa-award')
-    );
-    $default_stat_labels = array('Students Enrolled', 'Expert Faculty', 'Smart Classrooms', 'Board Pass Rate');
-    if ($stats_items[0]['value'] === '' && $stats_items[1]['value'] === '' && $stats_items[2]['value'] === '' && $stats_items[3]['value'] === '') {
-        $stats_items = array();
-    } else {
-        foreach ($stats_items as $si => $sv) {
-            if ($stats_items[$si]['label'] === '') { $stats_items[$si]['label'] = $default_stat_labels[$si]; }
-        }
+    $res_card_title  = $exv('result_card_title', 'পরীক্ষার ফলাফল');
+    $res_card_badge  = $exv('result_card_badge', 'A+');
+    $res_card_footer = $exv('result_card_footer', 'অনলাইনে ফলাফল দেখুন');
+    $res_card_url    = $exv('result_card_url', 'institution/login');
+    if (!preg_match('#^(https?://|#|\./|/)#i', $res_card_url)) { $res_card_url = site_url($res_card_url); }
+    $res_rows_raw = $exv('result_card_rows', "বাংলা | A+\nইংরেজি | A+\nগণিত | A+\nবিজ্ঞান | A+");
+    $res_rows = array();
+    foreach (preg_split('/\r\n|\r|\n/', $res_rows_raw) as $rl) {
+        $rl = trim($rl);
+        if ($rl === '') continue;
+        $parts = array_map('trim', explode('|', $rl, 2));
+        $res_rows[] = array($parts[0], isset($parts[1]) ? $parts[1] : 'A+');
     }
+
+    $prog1_kicker   = $exv('prog1_kicker', 'Kindergarten & Primary');
+    $prog1_title    = $exv('prog1_title', 'প্লে থেকে পঞ্চম শ্রেণী');
+    $prog1_desc     = $exv('prog1_desc', 'Play to Class 5 • ভিত্তি গড়ার যত্নে শেখা');
+    $prog1_btn_text = $exv('prog1_btn_text', 'বিস্তারিত জানুন');
+    $prog1_btn_url  = $exv('prog1_btn_url', '#academic-section');
+    $prog1_img      = !empty($ex['prog1_image']) ? get_inst_img($ex['prog1_image']) : (!empty($sliders[0]->image) ? get_inst_img($sliders[0]->image) : $hero_img);
+
+    $prog2_kicker   = $exv('prog2_kicker', 'Coaching Program');
+    $prog2_title    = $exv('prog2_title', 'কোচিং ক্লাস');
+    $prog2_desc     = $exv('prog2_desc', 'ষষ্ঠ থেকে দশম শ্রেণী • পরীক্ষামুখী প্রস্তুতি');
+    $prog2_btn_text = $exv('prog2_btn_text', 'ভর্তি করুন');
+    $prog2_btn_url  = $exv('prog2_btn_url', '#admission');
+
+    $about_title        = !empty($frontend_settings->about_title) ? $frontend_settings->about_title : 'শিশুর ভিত্তি গড়ে, ভবিষ্যতের জন্য প্রস্তুতি';
+    $about_desc         = !empty($frontend_settings->about_description) ? $frontend_settings->about_description : 'আমাদের প্রতিষ্ঠানে প্লে থেকে দশম শ্রেণী পর্যন্ত শিক্ষার্থীদের জন্য যত্নশীল, নিরাপদ ও প্রযুক্তিনির্ভর শিক্ষার পরিবেশ নিশ্চিত করা হয়।';
+    $about_img          = !empty($frontend_settings->about_image) ? get_inst_img($frontend_settings->about_image) : '';
+    $about_sub_img      = !empty($ex['about_sub_image']) ? get_inst_img($ex['about_sub_image']) : (!empty($galleries[0]->image) ? get_inst_img($galleries[0]->image) : '');
+    $about_badge        = $exv('about_badge', 'আমাদের সম্পর্কে');
+    $about_btn_text     = $exv('about_btn_text', 'আমাদের সম্পর্কে জানুন');
+    $about_btn_url      = $exv('about_btn_url', '#academic-section');
+    $about_quote        = $exv('about_quote', '');
+    $about_quote_author = $exv('about_quote_author', '');
+
+    $prog2_img = !empty($ex['prog2_image']) ? get_inst_img($ex['prog2_image']) : (!empty($sliders[1]->image) ? get_inst_img($sliders[1]->image) : ($about_img !== '' ? $about_img : $hero_img));
+
+    $academic_badge    = $exv('academic_badge', 'আমাদের একাডেমিক');
+    $academic_title    = $exv('academic_title', 'শ্রেণিভিত্তিক শিক্ষা কার্যক্রম');
+    $academic_subtitle = $exv('academic_subtitle', 'প্লে থেকে দশম শ্রেণী পর্যন্ত প্রতিটি ধাপে সাজানো পাঠদান ও মূল্যায়ন।');
+    $kg_band_title     = $exv('kg_band_title', 'KINDERGARTEN & PRIMARY');
+    $kg_band_subtitle  = $exv('kg_band_subtitle', 'প্লে থেকে পঞ্চম শ্রেণী');
+    $sec_band_title    = $exv('sec_band_title', 'COACHING PROGRAM');
+    $sec_band_subtitle = $exv('sec_band_subtitle', 'কোচিং ক্লাস ষষ্ঠ থেকে দশম শ্রেণী');
+    $kg_card_desc      = $exv('kg_card_desc', 'ভিত্তি গঠন ও নিয়মিত মূল্যায়ন');
+    $sec_card_desc     = $exv('sec_card_desc', 'নিয়মিত টেস্ট, সাজেশন ও রিভিশন');
+    $class_more_text   = $exv('class_more_text', 'বিস্তারিত');
+
+    $notice_badge     = $exv('notice_badge', 'নোটিশ বোর্ড');
+    $notice_all_text  = $exv('notice_all_text', 'সব নোটিশ দেখুন');
+    $gallery_all_text = $exv('gallery_all_text', 'সব ছবি দেখুন');
+
+    $faq_badge         = $exv('faq_badge', 'সাধারণ জিজ্ঞাসা');
+    $faq_title         = $exv('faq_title', 'আপনার প্রশ্নের উত্তর');
+    $faq_subtitle      = $exv('faq_subtitle', 'ভর্তি, ক্লাস, ফলাফল ও পোর্টাল নিয়ে সাধারণ প্রশ্নের উত্তর এখানে পাবেন।');
+    $faq_call_label    = $exv('faq_call_label', 'আরও জানতে কল করুন');
+    $faq_call_btn_text = $exv('faq_call_btn_text', 'সরাসরি যোগাযোগ');
+    $contact_note      = $exv('contact_note', 'আমাদের অফিসে সরাসরি আসুন অথবা ফোন / ইমেইলে যোগাযোগ করুন।');
+    $contact_btn_text  = $exv('contact_btn_text', 'বার্তা পাঠান');
+
+    $footer_col2_title = $exv('footer_col2_title', 'গুরুত্বপূর্ণ লিংক');
+    $footer_col3_title = $exv('footer_col3_title', 'আমাদের সেবা');
+    $footer_col4_title = $exv('footer_col4_title', 'যোগাযোগ');
+    $office_hours      = $exv('office_hours', '');
+    $footer_copyright  = $exv('footer_copyright', 'সর্বস্বত্ব সংরক্ষিত।');
+    $privacy_text      = $exv('privacy_text', 'প্রাইভেসি পলিসি');
+    $privacy_url       = $exv('privacy_url', '#');
+    $terms_text        = $exv('terms_text', 'শর্তাবলী');
+    $terms_url         = $exv('terms_url', '#');
 
     $map_embed   = trim((string)($frontend_settings->map_embed_url ?? ''));
     $footer_note = trim((string)($frontend_settings->footer_note ?? ''));
+    $notice_text = !empty($frontend_settings->notice_text) ? trim((string)$frontend_settings->notice_text) : '';
 
-    $notice_text = !empty($frontend_settings->notice_text)
-        ? $frontend_settings->notice_text
-        : (!empty($news_list) ? implode('  |  ', array_map(function ($n) {
-            return trim((string)($n->title ?? '')) . (!empty($n->publish_date) ? ' (' . $n->publish_date . ')' : '');
-        }, array_slice($news_list, 0, 5))) : '');
+    // Split classes into Kindergarten/Primary (numeric <= 5) and Coaching/Secondary (numeric >= 6)
+    $kg_classes = array();
+    $sec_classes = array();
+    if (!empty($classes)) {
+        foreach ($classes as $c) {
+            $num = isset($c->numeric_name) ? intval($c->numeric_name) : -1;
+            if ($num >= 6) {
+                $sec_classes[] = $c;
+            } else {
+                $kg_classes[] = $c;
+            }
+        }
+    }
+    $kg_colors  = array('#f97316', '#2563eb', '#10b981', '#7c3aed', '#f59e0b');
+    $sec_colors = array('#2563eb', '#f97316', '#10b981', '#7c3aed', '#ea580c');
+    $feature_icon_colors = array('#2563eb', '#f97316', '#0ea5e9', '#7c3aed');
+    $service_icon_colors = array('#38bdf8', '#f97316', '#60a5fa', '#fb923c');
+
+    $visible_sections = array();
+    if (!empty($sections)) {
+        foreach ($sections as $s) {
+            if ($s->is_visible == 1) {
+                $visible_sections[$s->section_name] = $s;
+            }
+        }
+    }
+    $has_sec = function ($name) use ($visible_sections, $sections) {
+        if (empty($sections)) return true;
+        return isset($visible_sections[$name]);
+    };
+    $sec_title_of = function ($name, $fallback) use ($visible_sections) {
+        if (isset($visible_sections[$name]) && !empty($visible_sections[$name]->section_title)) {
+            return $visible_sections[$name]->section_title;
+        }
+        return $fallback;
+    };
     ?>
 
     <style>
         :root {
-            --primary: <?php echo html_escape($theme_primary); ?>;
-            --primary-dark: #047857;
-            --navy: #0b1120;
-            --navy-soft: #111c33;
-            --emerald: #10b981;
-            --cyan: #06b6d4;
-            --text-heading: #0f172a;
-            --text-body: #475569;
-            --text-muted: #64748b;
-            --bg-light: #f8fafc;
-            --bg-alt: #f1f5f9;
-            --card-bg: #ffffff;
-            --border-color: #e2e8f0;
-            --radius-xl: 20px;
-            --radius-lg: 14px;
-            --radius-md: 10px;
+            --navy: #0a2a6b;
+            --navy-dark: #071e4d;
+            --navy-mid: #103a8f;
+            --orange: #f97316;
+            --orange-dark: #ea580c;
+            --sky: #e8f1ff;
+            --bg-soft: #f4f8ff;
+            --text: #1e293b;
+            --muted: #64748b;
+            --border: #e2e8f0;
+            --white: #ffffff;
         }
 
         html { scroll-behavior: smooth; }
         * { margin: 0; padding: 0; box-sizing: border-box; }
 
         body {
-            font-family: 'Plus Jakarta Sans', sans-serif;
-            background-color: #ffffff;
-            color: var(--text-body);
-            line-height: 1.6;
+            font-family: 'Hind Siliguri', 'Plus Jakarta Sans', sans-serif;
+            color: var(--text);
+            background: #ffffff;
+            line-height: 1.55;
             overflow-x: hidden;
         }
 
-        h1, h2, h3, h4, h5, h6 {
-            font-family: 'Outfit', sans-serif;
-            color: var(--text-heading);
-            letter-spacing: -0.02em;
-        }
-
-        a { color: inherit; }
+        a { color: inherit; text-decoration: none; }
 
         .container {
-            max-width: 1280px;
+            max-width: 1220px;
             margin: 0 auto;
-            padding: 0 28px;
+            padding: 0 22px;
         }
 
-        /* ================= NAVBAR ================= */
+        /* ========== TOP BAR ========== */
+        .topbar {
+            background: var(--navy-dark);
+            color: #dbeafe;
+            font-size: 12.5px;
+            padding: 7px 0;
+        }
+        .topbar-inner {
+            display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+        }
+        .topbar-left, .topbar-right {
+            display: flex; align-items: center; gap: 18px; flex-wrap: wrap;
+        }
+        .topbar i { color: var(--orange); margin-right: 5px; }
+        .topbar a:hover { color: #ffffff; }
+        .topbar-branch {
+            border-left: 1px solid rgba(255,255,255,0.2);
+            padding-left: 14px;
+            color: #93c5fd;
+            font-weight: 600;
+        }
+
+        /* ========== NAVBAR ========== */
         .header-navbar {
-            background: var(--navy);
-            position: sticky;
-            top: 0;
-            z-index: 1000;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            background: #ffffff;
+            position: sticky; top: 0; z-index: 1000;
+            box-shadow: 0 4px 18px rgba(10, 42, 107, 0.07);
+            border-bottom: 1px solid #eef2f7;
         }
-
-        .nav-container {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            height: 76px;
-            gap: 20px;
+        .nav-inner {
+            display: flex; align-items: center; justify-content: space-between;
+            gap: 18px; height: 74px;
         }
-
-        .brand-logo-link {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            text-decoration: none;
-            flex-shrink: 0;
-            max-width: 300px;
-        }
-
-        .brand-logo-img {
-            max-height: 46px;
-            max-width: 200px;
-            object-fit: contain;
-        }
-
-        .brand-logo-fallback { display: flex; align-items: center; gap: 12px; }
-
+        .brand-link { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+        .brand-logo-img { max-height: 50px; max-width: 190px; object-fit: contain; }
         .brand-avatar {
-            width: 42px; height: 42px;
-            border-radius: 12px;
-            background: linear-gradient(135deg, var(--emerald), var(--cyan));
-            color: #04121b;
+            width: 44px; height: 44px; border-radius: 50%;
+            background: linear-gradient(135deg, var(--navy), var(--navy-mid));
+            color: #fff; font-weight: 800; font-size: 19px;
             display: flex; align-items: center; justify-content: center;
-            font-weight: 900; font-size: 19px;
-            font-family: 'Outfit', sans-serif;
+            border: 2px solid var(--orange);
             flex-shrink: 0;
         }
-
-        .brand-titles h1 {
-            font-size: 16px; font-weight: 900;
-            color: #ffffff; line-height: 1.15;
-            text-transform: uppercase; letter-spacing: -0.2px;
-            white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220px;
+        .brand-text strong {
+            display: block; color: var(--navy); font-size: 15px; font-weight: 700; line-height: 1.15;
+            max-width: 210px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        .brand-text span {
+            display: block; font-size: 11px; color: var(--muted);
+            max-width: 210px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
         }
 
-        .brand-titles span {
-            font-size: 11.5px; color: #7dd3fc; font-weight: 700;
-            letter-spacing: 0.6px; display: block; margin-top: 2px;
-            white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220px;
+        .nav-links {
+            display: flex; align-items: center; gap: 18px; list-style: none;
+        }
+        .nav-links a {
+            font-size: 14.5px; font-weight: 600; color: #1e293b;
+            padding: 6px 2px; position: relative; white-space: nowrap;
+            transition: color 0.2s;
+        }
+        .nav-links a:hover, .nav-links a.active { color: var(--orange); }
+        .nav-links a.active::after {
+            content: ''; position: absolute; left: 0; right: 0; bottom: -2px;
+            height: 2.5px; border-radius: 4px; background: var(--orange);
         }
 
-        .nav-menu-links {
-            display: flex; align-items: center; gap: 22px;
-            list-style: none; flex-shrink: 1; margin: 0; padding: 0;
+        .nav-actions { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+        .btn-nav-login {
+            display: inline-flex; align-items: center; gap: 6px;
+            border: 1.5px solid #cbd5e1; background: #fff; color: var(--navy);
+            padding: 7px 16px; border-radius: 999px;
+            font-size: 13px; font-weight: 700; transition: all 0.2s; white-space: nowrap;
         }
-
-        .nav-menu-links li { white-space: nowrap; flex-shrink: 0; }
-
-        .nav-menu-links a {
-            color: #cbd5e1; font-weight: 600; font-size: 14px;
-            text-decoration: none; transition: color 0.2s ease; white-space: nowrap;
+        .btn-nav-login:hover { border-color: var(--navy); background: #f8fafc; }
+        .btn-nav-apply {
+            display: inline-flex; align-items: center; gap: 6px;
+            background: linear-gradient(135deg, var(--orange), var(--orange-dark));
+            color: #fff; border: none; cursor: pointer;
+            padding: 8px 18px; border-radius: 999px;
+            font-family: inherit; font-size: 13.5px; font-weight: 700;
+            box-shadow: 0 6px 16px rgba(249, 115, 22, 0.3);
+            transition: transform 0.2s; white-space: nowrap;
         }
+        .btn-nav-apply:hover { transform: translateY(-1px); }
 
-        .nav-menu-links a:hover, .nav-menu-links a.active { color: var(--emerald); }
-
-        .nav-buttons-group { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
-
-        .btn-pill {
-            display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-            padding: 9px 20px; border-radius: 999px;
-            font-size: 13.5px; font-weight: 700; text-decoration: none;
-            transition: all 0.2s ease; cursor: pointer; border: none; white-space: nowrap;
-        }
-
-        .btn-apply-now {
-            background: linear-gradient(135deg, var(--emerald), var(--cyan));
-            color: #04121b;
-            box-shadow: 0 6px 18px rgba(16, 185, 129, 0.28);
-        }
-
-        .btn-apply-now:hover { transform: translateY(-1px); color: #04121b; box-shadow: 0 10px 24px rgba(16, 185, 129, 0.36); }
-
-        .btn-student-login {
-            background: rgba(255, 255, 255, 0.07);
-            border: 1px solid rgba(255, 255, 255, 0.18);
-            color: #ffffff;
-        }
-
-        .btn-student-login:hover { background: rgba(255, 255, 255, 0.14); color: #ffffff; }
-
-        /* ================= HERO ================= */
-        .hero-banner-wrap {
+        /* ========== HERO ========== */
+        .hero-wrap {
             position: relative;
-            background: radial-gradient(1200px 480px at 12% -10%, rgba(16, 185, 129, 0.22), transparent 60%),
-                        radial-gradient(900px 420px at 88% 10%, rgba(6, 182, 212, 0.18), transparent 62%),
-                        linear-gradient(160deg, #0b1120 0%, #0e1a2f 55%, #0b1120 100%);
+            background: linear-gradient(160deg, #f3f8ff 0%, #e4efff 55%, #f8fbff 100%);
+            padding: 42px 0 32px;
             overflow: hidden;
-            padding: 64px 0 96px;
         }
+        .hero-wrap::before {
+            content: ''; position: absolute; right: -120px; top: -110px;
+            width: 620px; height: 620px; border-radius: 50%;
+            background: radial-gradient(circle, rgba(16,58,143,0.14), transparent 70%);
+            pointer-events: none;
+        }
+        .hero-dots {
+            position: absolute; width: 90px; height: 90px; opacity: 0.45; pointer-events: none;
+            background-image: radial-gradient(var(--orange) 2px, transparent 2px);
+            background-size: 16px 16px;
+        }
+        .hero-dots.tl { left: 12px; top: 24px; }
+        .hero-dots.br { right: 16px; bottom: 26px; background-image: radial-gradient(var(--navy) 2px, transparent 2px); }
 
         .hero-grid {
-            display: grid;
-            grid-template-columns: 1.05fr 0.95fr;
-            gap: 48px;
-            align-items: center;
-            position: relative;
-            z-index: 3;
+            display: grid; grid-template-columns: 1.05fr 0.95fr;
+            gap: 34px; align-items: center; position: relative; z-index: 2;
         }
-
-        .hero-badge-tag {
+        .hero-pill {
             display: inline-flex; align-items: center; gap: 8px;
-            background: rgba(16, 185, 129, 0.12);
-            border: 1px solid rgba(16, 185, 129, 0.35);
-            color: #6ee7b7; font-size: 12px; font-weight: 800;
-            padding: 6px 15px; border-radius: 999px; margin-bottom: 20px;
-            letter-spacing: 0.6px; text-transform: uppercase;
+            background: #ffffff; border: 1px solid #dbeafe;
+            border-radius: 999px; padding: 5px 14px 5px 6px;
+            font-size: 13px; font-weight: 700; color: var(--navy);
+            box-shadow: 0 4px 12px rgba(10,42,107,0.06);
+            margin-bottom: 16px;
         }
-
-        .hero-slide-title {
-            font-size: 46px; font-weight: 900; color: #ffffff;
-            line-height: 1.18; margin-bottom: 18px; letter-spacing: -0.8px;
+        .hero-pill .pill-ico {
+            width: 26px; height: 26px; border-radius: 50%;
+            background: var(--orange); color: #fff;
+            display: inline-flex; align-items: center; justify-content: center; font-size: 12px;
         }
-
-        .hero-slide-subtitle {
-            font-size: 16.5px; color: #a9b8cc; font-weight: 500;
-            margin-bottom: 30px; line-height: 1.75; max-width: 560px;
+        .hero-title {
+            font-size: 46px; font-weight: 700; color: var(--navy);
+            line-height: 1.12; margin-bottom: 12px; letter-spacing: -0.4px;
         }
-
-        .hero-slide-ctas { display: flex; gap: 12px; flex-wrap: wrap; }
-
-        .btn-hero-admission {
-            background: linear-gradient(135deg, var(--emerald), var(--cyan));
-            color: #04121b; padding: 13px 28px; border-radius: 999px;
-            font-weight: 800; font-size: 14.5px; text-decoration: none;
-            border: none; cursor: pointer;
-            box-shadow: 0 10px 26px rgba(16, 185, 129, 0.3);
-            transition: all 0.2s;
+        .hero-ribbon {
+            display: inline-block;
+            background: linear-gradient(135deg, var(--navy), var(--navy-mid));
+            color: #ffffff;
+            font-size: 28px; font-weight: 700;
+            padding: 8px 24px; border-radius: 10px;
+            transform: skewX(-6deg);
+            margin-bottom: 16px;
+            box-shadow: 0 10px 22px rgba(10, 42, 107, 0.22);
+            border-right: 6px solid var(--orange);
         }
-
-        .btn-hero-admission:hover { transform: translateY(-2px); }
-
-        .btn-hero-learn {
-            background: rgba(255, 255, 255, 0.07);
-            border: 1px solid rgba(255, 255, 255, 0.22);
-            color: #ffffff; padding: 13px 26px; border-radius: 999px;
-            font-weight: 700; font-size: 14.5px; text-decoration: none;
-            transition: all 0.2s;
+        .hero-ribbon span { display: inline-block; transform: skewX(6deg); }
+        .hero-sub {
+            font-size: 15.5px; color: #334155; max-width: 500px;
+            margin-bottom: 22px; line-height: 1.65;
         }
+        .hero-ctas { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
+        .btn-cta-orange {
+            display: inline-flex; align-items: center; gap: 8px;
+            background: linear-gradient(135deg, var(--orange), var(--orange-dark));
+            color: #fff; border: none; cursor: pointer; font-family: inherit;
+            padding: 12px 24px; border-radius: 999px;
+            font-size: 14.5px; font-weight: 700;
+            box-shadow: 0 8px 20px rgba(249, 115, 22, 0.34);
+            transition: transform 0.2s;
+        }
+        .btn-cta-orange:hover { transform: translateY(-2px); }
+        .btn-cta-outline {
+            display: inline-flex; align-items: center; gap: 7px;
+            background: #fff; border: 1.5px solid #cbd5e1; color: var(--navy);
+            padding: 11px 20px; border-radius: 999px;
+            font-size: 14px; font-weight: 700; transition: all 0.2s;
+        }
+        .btn-cta-outline:hover { border-color: var(--navy); }
+        .hero-call {
+            display: inline-flex; align-items: center; gap: 8px;
+            color: var(--navy); font-weight: 700; font-size: 15px;
+        }
+        .hero-call .call-ico {
+            width: 36px; height: 36px; border-radius: 50%;
+            background: var(--navy); color: #fff;
+            display: flex; align-items: center; justify-content: center; font-size: 14px;
+        }
+        .hero-call small { display: block; font-size: 11px; color: var(--muted); font-weight: 600; line-height: 1; }
 
-        .btn-hero-learn:hover { background: rgba(255, 255, 255, 0.16); color: #ffffff; }
+        .hero-badges { display: flex; gap: 18px; flex-wrap: wrap; }
+        .hero-mini-badge {
+            display: inline-flex; align-items: center; gap: 7px;
+            font-size: 13px; font-weight: 600; color: #334155;
+        }
+        .hero-mini-badge i { color: var(--navy); }
 
         .hero-visual { position: relative; }
-
-        .hero-visual-frame {
-            border-radius: 24px; overflow: hidden;
-            border: 1px solid rgba(255, 255, 255, 0.14);
-            background: rgba(255, 255, 255, 0.04);
-            box-shadow: 0 30px 70px rgba(0, 0, 0, 0.45);
-            aspect-ratio: 4 / 3;
-            display: flex; align-items: center; justify-content: center;
-        }
-
-        .hero-visual-frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
-
-        .hero-visual-placeholder {
-            width: 100%; height: 100%;
-            display: flex; flex-direction: column; align-items: center; justify-content: center;
-            gap: 12px; color: rgba(255, 255, 255, 0.45); font-size: 13px; font-weight: 700;
-        }
-
-        .hero-visual-placeholder i { font-size: 46px; color: rgba(16, 185, 129, 0.55); }
-
-        .hero-quote-card {
-            position: absolute; left: -18px; bottom: -26px;
-            background: rgba(11, 17, 32, 0.92);
-            border: 1px solid rgba(255, 255, 255, 0.14);
-            border-radius: 16px; padding: 16px 18px;
-            max-width: 280px;
-            backdrop-filter: blur(14px);
-            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
-        }
-
-        .hero-quote-card strong {
-            display: flex; align-items: center; gap: 7px;
-            color: #ffffff; font-size: 13px; font-weight: 800; margin-bottom: 8px;
-        }
-
-        .hero-quote-card strong i { color: var(--emerald); }
-
-        .hero-quote-card ul { list-style: none; display: flex; flex-direction: column; gap: 6px; }
-
-        .hero-quote-card li {
-            font-size: 11.5px; color: #9fb0c6; font-weight: 600;
-            display: flex; align-items: center; gap: 6px;
-        }
-
-        .hero-quote-card li i { color: var(--emerald); font-size: 10px; }
-
-        /* ================= STATS STRIP ================= */
-        .stats-strip-wrap { position: relative; z-index: 5; margin-top: -60px; }
-
-        .stats-strip {
-            background: #ffffff;
-            border-radius: 18px;
-            border: 1px solid var(--border-color);
-            box-shadow: 0 18px 40px rgba(15, 23, 42, 0.09);
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        .hero-photo-ring {
+            position: relative;
+            border-radius: 26px 26px 26px 120px;
             overflow: hidden;
-        }
-
-        .stat-cell { padding: 24px 18px; text-align: center; border-right: 1px solid #eef2f7; }
-
-        .stat-cell:last-child { border-right: none; }
-
-        .stat-cell i { font-size: 20px; color: var(--emerald); margin-bottom: 8px; display: block; }
-
-        .stat-cell .stat-value {
-            font-family: 'Outfit', sans-serif;
-            font-size: 28px; font-weight: 900; color: var(--text-heading);
-            line-height: 1.1; letter-spacing: -0.5px;
-        }
-
-        .stat-cell .stat-label { font-size: 12.5px; color: var(--text-muted); font-weight: 700; margin-top: 4px; }
-
-        /* ================= NOTICE TICKER ================= */
-        .notices-ticker-bar { background: #0b1120; padding: 11px 0; }
-
-        .notices-ticker-bar .container { display: flex; align-items: center; gap: 16px; }
-
-        .ticker-badge-red {
-            background: linear-gradient(135deg, var(--emerald), var(--cyan));
-            color: #04121b; font-weight: 900;
-            padding: 4px 13px; border-radius: 999px;
-            font-size: 11px; letter-spacing: 0.6px; text-transform: uppercase;
-            flex-shrink: 0;
-        }
-
-        .ticker-marquee-wrapper {
-            flex: 1; overflow: hidden; white-space: nowrap;
-            font-weight: 600; color: #cbd5e1; font-size: 13.5px;
-        }
-
-        /* ================= SECTION HEADINGS ================= */
-        .section-block-padding { padding: 74px 0; }
-
-        .sec-heading-wrapper { margin-bottom: 40px; }
-
-        .sec-heading-wrapper.center { text-align: center; }
-
-        .sec-badge-pill {
-            display: inline-block; font-size: 11.5px; font-weight: 900;
-            color: var(--emerald); text-transform: uppercase;
-            letter-spacing: 1.6px; margin-bottom: 8px;
-        }
-
-        .sec-heading-wrapper h2 {
-            font-size: 32px; font-weight: 900; color: var(--text-heading);
-            margin-bottom: 8px; letter-spacing: -0.6px;
-        }
-
-        .sec-heading-wrapper p { color: var(--text-muted); font-size: 15px; }
-
-        /* ================= ABOUT ================= */
-        .about-grid { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 52px; align-items: center; }
-
-        .about-text h2 { font-size: 32px; font-weight: 900; margin-bottom: 16px; letter-spacing: -0.6px; }
-
-        .about-text p { font-size: 15px; color: var(--text-body); line-height: 1.85; margin-bottom: 18px; }
-
-        .about-points { list-style: none; display: flex; flex-direction: column; gap: 10px; margin-bottom: 22px; }
-
-        .about-points li {
-            font-size: 14px; font-weight: 700; color: #334155;
-            display: flex; align-items: flex-start; gap: 9px;
-        }
-
-        .about-points li i { color: var(--emerald); margin-top: 4px; font-size: 12px; }
-
-        .about-visual-main {
-            border-radius: 22px; overflow: hidden;
-            border: 1px solid var(--border-color);
-            box-shadow: 0 20px 50px rgba(15, 23, 42, 0.12);
-            aspect-ratio: 4 / 3;
+            border: 5px solid #ffffff;
+            box-shadow: 0 22px 50px rgba(10, 42, 107, 0.2);
+            aspect-ratio: 16 / 11;
+            background: linear-gradient(135deg, #103a8f, #0a2a6b);
             display: flex; align-items: center; justify-content: center;
-            background: var(--bg-alt);
+        }
+        .hero-photo-ring::before {
+            content: ''; position: absolute; inset: -10px;
+            border-radius: inherit;
+            border: 4px solid var(--orange);
+            z-index: -1;
+        }
+        .hero-photo-ring img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .hero-photo-empty { color: rgba(255,255,255,0.65); text-align: center; padding: 20px; }
+        .hero-photo-empty i { font-size: 48px; margin-bottom: 10px; display: block; color: var(--orange); }
+
+        .hero-float-top {
+            position: absolute; top: 14px; right: 14px;
+            background: #fff; border-radius: 999px;
+            padding: 7px 14px; font-size: 12.5px; font-weight: 700; color: var(--navy);
+            box-shadow: 0 10px 24px rgba(10,42,107,0.16);
+            display: flex; align-items: center; gap: 7px;
+        }
+        .hero-float-top i { color: var(--orange); }
+
+        .hero-result-card {
+            position: absolute; left: -24px; bottom: -22px;
+            width: 215px; background: #fff; border-radius: 14px;
+            box-shadow: 0 18px 40px rgba(10, 42, 107, 0.18);
+            border: 1px solid #e2e8f0; overflow: hidden;
+        }
+        .hero-result-head {
+            background: var(--navy); color: #fff;
+            padding: 9px 12px; display: flex; align-items: center; justify-content: space-between;
+            font-size: 12px; font-weight: 700;
+        }
+        .hero-result-head .gpa-chip {
+            background: #10b981; color: #fff; font-size: 10px; font-weight: 800;
+            padding: 2px 7px; border-radius: 999px;
+        }
+        .hero-result-body { padding: 8px 12px; }
+        .res-row {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 4px 0; border-bottom: 1px dashed #eef2f7; font-size: 12px; font-weight: 600;
+        }
+        .res-row:last-child { border-bottom: none; }
+        .res-grade {
+            background: var(--orange); color: #fff; font-size: 10px; font-weight: 800;
+            width: 22px; height: 18px; border-radius: 4px;
+            display: inline-flex; align-items: center; justify-content: center;
+        }
+        .hero-result-foot {
+            display: block; text-align: center; background: #f1f5f9;
+            padding: 7px; font-size: 11.5px; font-weight: 700; color: var(--navy);
+        }
+        .hero-result-foot:hover { background: #e2e8f0; }
+
+        /* ========== DUAL PROGRAM CARDS ========== */
+        .program-cards-row {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 22px;
+            margin-top: 38px; position: relative; z-index: 3;
+        }
+        .prog-card {
+            border-radius: 18px; overflow: hidden;
+            display: grid; grid-template-columns: 0.9fr 1.1fr;
+            min-height: 175px;
+            box-shadow: 0 12px 30px rgba(10, 42, 107, 0.1);
+            border: 1px solid #dbeafe;
+        }
+        .prog-card.light { background: #ffffff; }
+        .prog-card.dark {
+            background: linear-gradient(135deg, var(--navy-dark), var(--navy-mid));
+            color: #fff; border-color: var(--navy);
+        }
+        .prog-card-img { background: #dbeafe; overflow: hidden; position: relative; }
+        .prog-card-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .prog-card-img .img-ph {
+            width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;
+            color: var(--navy); font-size: 38px; opacity: 0.4;
+        }
+        .prog-card.dark .prog-card-img .img-ph { color: #fff; }
+        .prog-card-body { padding: 20px; display: flex; flex-direction: column; justify-content: center; }
+        .prog-kicker {
+            font-size: 10.5px; font-weight: 800; letter-spacing: 0.6px; text-transform: uppercase;
+            color: var(--muted); margin-bottom: 4px;
+        }
+        .prog-card.dark .prog-kicker {
+            display: inline-block; align-self: flex-start;
+            background: var(--orange); color: #fff; padding: 2px 9px; border-radius: 999px;
+        }
+        .prog-card h3 { font-size: 22px; font-weight: 700; color: var(--navy); line-height: 1.2; margin-bottom: 4px; }
+        .prog-card.dark h3 { color: #fb923c; }
+        .prog-card p { font-size: 13px; color: var(--muted); margin-bottom: 12px; }
+        .prog-card.dark p { color: #cbd5e1; }
+        .prog-btn-light {
+            align-self: flex-start; display: inline-flex; align-items: center; gap: 6px;
+            border: 1.5px solid #cbd5e1; border-radius: 999px; padding: 6px 14px;
+            font-size: 12.5px; font-weight: 700; color: var(--navy);
+        }
+        .prog-btn-light:hover { border-color: var(--navy); }
+        .prog-btn-dark {
+            align-self: flex-start; display: inline-flex; align-items: center; gap: 6px;
+            background: var(--orange); color: #fff; border: none; cursor: pointer; font-family: inherit;
+            border-radius: 999px; padding: 7px 16px; font-size: 12.5px; font-weight: 700;
         }
 
-        .about-visual-main img { width: 100%; height: 100%; object-fit: cover; display: block; }
-
-        .about-visual-main i { font-size: 52px; color: #cbd5e1; }
-
-        .about-sign { margin-top: 18px; padding-top: 16px; border-top: 1px dashed var(--border-color); }
-
-        .principal-sign-title { font-weight: 900; font-size: 15px; color: var(--text-heading); }
-
-        .principal-designation { font-size: 12.5px; color: var(--text-muted); display: block; margin-top: 2px; }
-
-        .btn-soft-link {
-            display: inline-flex; align-items: center; gap: 8px;
-            font-size: 14px; font-weight: 800; color: var(--emerald);
-            text-decoration: none;
+        /* ========== 4 FEATURE TILES ========== */
+        .feature-strip {
+            display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px;
+            margin: 26px 0 18px;
         }
-
-        .btn-soft-link:hover { color: var(--primary-dark); }
-
-        /* ================= CARD GRIDS ================= */
-        .facilities-grid-4 {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-            gap: 20px;
+        .feat-tile {
+            background: #fff; border: 1px solid #e5edf8; border-radius: 14px;
+            padding: 14px 16px; display: flex; align-items: center; gap: 12px;
+            box-shadow: 0 4px 14px rgba(10,42,107,0.04);
+            transition: transform 0.2s, box-shadow 0.2s;
         }
-
-        .facility-card-item {
-            background: var(--card-bg);
-            border-radius: var(--radius-lg);
-            border: 1px solid var(--border-color);
-            padding: 24px 22px;
-            transition: all 0.25s ease;
-            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+        .feat-tile:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(10,42,107,0.09); }
+        .feat-ico {
+            width: 44px; height: 44px; border-radius: 12px; color: #fff;
+            display: flex; align-items: center; justify-content: center; font-size: 19px; flex-shrink: 0;
         }
+        .feat-tile strong { display: block; font-size: 14px; color: var(--navy); line-height: 1.25; }
+        .feat-tile span { display: block; font-size: 12px; color: var(--muted); }
 
-        .facility-card-item:hover {
-            transform: translateY(-4px);
-            border-color: rgba(16, 185, 129, 0.5);
-            box-shadow: 0 16px 34px rgba(16, 185, 129, 0.12);
+        /* ========== DARK NAVY SERVICE BAR ========== */
+        .service-bar {
+            background: linear-gradient(135deg, var(--navy-dark), var(--navy-mid));
+            border-radius: 14px; padding: 16px 20px;
+            display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
+            box-shadow: 0 12px 26px rgba(10, 42, 107, 0.2);
+            margin-bottom: 10px;
         }
-
-        .facility-icon-outline {
-            width: 46px; height: 46px; border-radius: 12px;
-            background: rgba(16, 185, 129, 0.1);
-            color: var(--emerald);
+        .srv-item {
+            display: flex; align-items: center; justify-content: space-between; gap: 10px;
+            padding: 4px 12px; border-right: 1px solid rgba(255,255,255,0.14);
+            color: #fff; transition: opacity 0.2s;
+        }
+        .srv-item:last-child { border-right: none; }
+        .srv-item:hover { opacity: 0.88; }
+        .srv-left { display: flex; align-items: center; gap: 11px; }
+        .srv-ico {
+            width: 38px; height: 38px; border-radius: 10px;
             display: flex; align-items: center; justify-content: center;
-            font-size: 20px; margin-bottom: 16px;
-            border: 1px solid rgba(16, 185, 129, 0.22);
+            color: #fff; font-size: 17px; flex-shrink: 0;
         }
+        .srv-item strong { display: block; font-size: 13.5px; line-height: 1.2; }
+        .srv-item small { display: block; font-size: 11.5px; color: #bfdbfe; }
+        .srv-item > i { font-size: 12px; color: rgba(255,255,255,0.65); }
 
-        .facility-card-item h3 { font-size: 16.5px; font-weight: 800; margin-bottom: 7px; }
-
-        .facility-card-item p { font-size: 13px; color: var(--text-muted); line-height: 1.65; }
-
-        .section-alt { background: var(--bg-light); border-top: 1px solid var(--border-color); border-bottom: 1px solid var(--border-color); }
-
-        /* ================= GALLERY ================= */
-        .events-photo-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-            gap: 16px;
+        /* ========== NOTICE TICKER ========== */
+        .ticker-bar {
+            background: #fff7ed; border: 1px solid #fed7aa; border-radius: 12px;
+            padding: 8px 14px; margin: 16px 0 0;
+            display: flex; align-items: center; gap: 12px;
         }
-
-        .event-tile-item {
-            position: relative; border-radius: 14px; overflow: hidden;
-            height: 200px; border: 1px solid var(--border-color);
-            cursor: pointer; background: var(--navy);
+        .ticker-pill {
+            background: var(--orange); color: #fff; font-size: 11.5px; font-weight: 700;
+            padding: 3px 12px; border-radius: 999px; flex-shrink: 0;
         }
+        .ticker-bar marquee { font-size: 13.5px; font-weight: 600; color: var(--navy); }
 
-        .event-tile-item img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.35s ease, opacity 0.25s ease; }
-
-        .event-tile-item:hover img { transform: scale(1.06); opacity: 0.86; }
-
-        .event-tile-overlay {
-            position: absolute; bottom: 0; left: 0; right: 0;
-            background: linear-gradient(180deg, transparent 0%, rgba(11, 17, 32, 0.92) 100%);
-            padding: 14px; color: #ffffff; font-weight: 700; font-size: 13.5px;
-            display: flex; align-items: center; justify-content: space-between; gap: 8px;
+        /* ========== SECTION SHARED ========== */
+        .section-pad { padding: 62px 0; position: relative; }
+        .sec-head-center { text-align: center; margin-bottom: 34px; }
+        .sec-pill {
+            display: inline-block; padding: 4px 16px; border-radius: 999px;
+            font-size: 12.5px; font-weight: 700; margin-bottom: 10px;
         }
+        .sec-pill.blue { background: #eaf2ff; color: var(--navy); border: 1px solid #cfe0ff; }
+        .sec-pill.orange { background: var(--orange); color: #fff; }
+        .sec-head-center h2 {
+            font-size: 34px; font-weight: 700; color: var(--navy);
+            display: inline-block; position: relative; padding-bottom: 8px;
+        }
+        .sec-head-center h2::after {
+            content: ''; position: absolute; left: 10%; right: 10%; bottom: 0;
+            height: 3.5px; border-radius: 4px; background: var(--orange);
+        }
+        .sec-head-center p { color: var(--muted); font-size: 14.5px; margin-top: 8px; }
 
-        /* ================= NEWS ================= */
-        .news-card-item { cursor: pointer; }
+        /* ========== ABOUT ========== */
+        .about-bg {
+            background: radial-gradient(700px 360px at 8% 50%, #e4efff 0%, transparent 70%), #f8fbff;
+        }
+        .about-grid {
+            display: grid; grid-template-columns: 1fr 1.05fr; gap: 46px; align-items: center;
+        }
+        .about-collage { position: relative; min-height: 360px; }
+        .collage-main {
+            width: 82%; aspect-ratio: 4/3; border-radius: 26px; overflow: hidden;
+            border: 5px solid #fff; box-shadow: 0 20px 44px rgba(10,42,107,0.16);
+            background: #dbeafe; display: flex; align-items: center; justify-content: center;
+        }
+        .collage-main img { width: 100%; height: 100%; object-fit: cover; }
+        .collage-main i { font-size: 56px; color: var(--navy); opacity: 0.35; }
+        .collage-sub {
+            position: absolute; right: 0; bottom: 0; width: 46%; aspect-ratio: 4/3;
+            border-radius: 20px; overflow: hidden;
+            border: 5px solid #fff; box-shadow: 0 14px 30px rgba(10,42,107,0.16);
+            background: #e2e8f0;
+        }
+        .collage-sub img { width: 100%; height: 100%; object-fit: cover; }
+        .collage-badge {
+            position: absolute; left: 8px; bottom: 16px;
+            background: #fff; border-radius: 12px; padding: 9px 14px;
+            box-shadow: 0 10px 24px rgba(10,42,107,0.14);
+            display: flex; align-items: center; gap: 9px; max-width: 230px;
+        }
+        .collage-badge img { width: 34px; height: 34px; object-fit: contain; }
+        .collage-badge strong { display: block; font-size: 12px; color: var(--navy); line-height: 1.2; }
+        .collage-badge span { display: block; font-size: 10.5px; color: var(--muted); }
 
-        .news-meta {
+        .about-copy h2 { font-size: 36px; font-weight: 700; color: var(--navy); line-height: 1.2; margin-bottom: 14px; }
+        .about-copy h2 span { color: var(--navy-mid); border-bottom: 3px solid var(--orange); }
+        .about-copy > p { font-size: 15px; color: #334155; margin-bottom: 20px; line-height: 1.7; }
+        .about-bottom { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 18px; align-items: center; }
+        .about-checks { list-style: none; display: flex; flex-direction: column; gap: 9px; margin-bottom: 18px; }
+        .about-checks li { display: flex; align-items: center; gap: 9px; font-size: 14px; font-weight: 600; color: #1e293b; }
+        .about-checks li i { color: var(--orange); font-size: 15px; }
+        .quote-card {
+            background: #fff; border: 1px solid #e2e8f0; border-radius: 16px;
+            padding: 18px 14px; text-align: center;
+            box-shadow: 0 10px 24px rgba(10,42,107,0.08);
+        }
+        .quote-card .q-avatar {
+            width: 58px; height: 58px; border-radius: 50%; margin: 0 auto 10px;
+            background: linear-gradient(135deg, var(--navy), var(--navy-mid));
+            color: #fff; font-weight: 800; font-size: 22px;
+            display: flex; align-items: center; justify-content: center;
+            overflow: hidden; border: 3px solid #fed7aa;
+        }
+        .quote-card .q-avatar img { width: 100%; height: 100%; object-fit: cover; }
+        .quote-card p { font-size: 12.5px; color: #334155; font-style: italic; margin-bottom: 6px; }
+        .quote-card strong { font-size: 12px; color: var(--navy); }
+
+        /* ========== ACADEMIC CLASSES ========== */
+        .class-band-head {
+            display: inline-flex; align-items: center; gap: 10px;
+            padding: 7px 18px 7px 8px; border-radius: 10px;
+            font-size: 15px; font-weight: 700; margin-bottom: 16px;
+        }
+        .class-band-head.light { background: #fff; border: 1px solid #e2e8f0; color: var(--navy); box-shadow: 0 4px 12px rgba(10,42,107,0.05); }
+        .class-band-head.dark { background: var(--navy); color: #fff; padding-left: 18px; }
+        .class-band-head .band-ico {
+            width: 30px; height: 30px; border-radius: 8px;
+            background: var(--orange); color: #fff;
+            display: flex; align-items: center; justify-content: center; font-size: 14px;
+        }
+        .class-grid-5 {
+            display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px;
+            margin-bottom: 28px;
+        }
+        .class-card {
+            background: #fff; border: 1px solid #e2e8f0; border-radius: 14px;
+            overflow: hidden; text-align: center;
+            box-shadow: 0 6px 18px rgba(10,42,107,0.05);
+            transition: transform 0.2s, box-shadow 0.2s;
+            display: flex; flex-direction: column;
+        }
+        .class-card:hover { transform: translateY(-4px); box-shadow: 0 14px 30px rgba(10,42,107,0.12); }
+        .class-card-top {
+            height: 112px; position: relative; overflow: hidden;
+            background: #dbeafe; display: flex; align-items: center; justify-content: center;
+        }
+        .class-card-top img { width: 100%; height: 100%; object-fit: cover; }
+        .class-card-top .c-ph { font-size: 32px; color: var(--navy); opacity: 0.35; }
+        .class-num-badge {
+            position: absolute; top: 8px; left: 8px;
+            width: 30px; height: 30px; border-radius: 8px;
+            color: #fff; font-weight: 800; font-size: 14px;
+            display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+        }
+        .class-card-body { padding: 14px 12px 12px; flex: 1; display: flex; flex-direction: column; }
+        .class-card-body h4 { font-size: 17px; font-weight: 700; margin-bottom: 4px; }
+        .class-card-body p { font-size: 12px; color: var(--muted); flex: 1; margin-bottom: 10px; }
+        .class-more {
+            display: block; border-top: 1px solid #f1f5f9; padding-top: 8px;
+            font-size: 12.5px; font-weight: 700; color: var(--navy);
+        }
+        .class-more:hover { color: var(--orange); }
+
+        /* ========== NOTICE & GALLERY ========== */
+        .notice-gallery-bg {
+            background: linear-gradient(180deg, #eaf2ff 0%, #f5f9ff 65%, #ffffff 100%);
+            border-radius: 40px 40px 0 0;
+        }
+        .ng-head-row {
+            display: flex; align-items: flex-end; justify-content: space-between;
+            gap: 16px; margin-bottom: 26px; flex-wrap: wrap;
+        }
+        .ng-links a {
+            display: inline-flex; align-items: center; gap: 6px;
+            font-size: 13.5px; font-weight: 700; color: var(--navy); margin-left: 16px;
+        }
+        .ng-links a:hover { color: var(--orange); }
+        .notice-cards-row {
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 28px;
+        }
+        .notice-card {
+            background: #fff; border: 1px solid #dbeafe; border-radius: 14px;
+            padding: 16px; cursor: pointer;
+            box-shadow: 0 6px 16px rgba(10,42,107,0.05);
+            transition: transform 0.2s, border-color 0.2s;
+        }
+        .notice-card:hover { transform: translateY(-3px); border-color: var(--orange); }
+        .notice-card .n-meta {
             display: flex; align-items: center; gap: 8px;
-            font-size: 11.5px; font-weight: 800; color: var(--emerald);
-            margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.4px;
+            font-size: 11.5px; font-weight: 700; color: var(--orange); margin-bottom: 6px;
+        }
+        .notice-card .n-meta span.n-date { color: var(--muted); }
+        .notice-card h4 { font-size: 15.5px; font-weight: 700; color: var(--navy); margin-bottom: 5px; }
+        .notice-card p { font-size: 12.5px; color: var(--muted); }
+
+        .gallery-grid-3 {
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px;
+        }
+        .gal-tile {
+            position: relative; border-radius: 14px; overflow: hidden;
+            height: 205px; cursor: pointer;
+            border: 3px solid #fff;
+            box-shadow: 0 10px 24px rgba(10,42,107,0.1);
+            background: #dbeafe;
+        }
+        .gal-tile img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.35s; }
+        .gal-tile:hover img { transform: scale(1.06); }
+        .gal-cap {
+            position: absolute; left: 10px; bottom: 10px;
+            background: var(--navy); color: #fff;
+            font-size: 12px; font-weight: 700; padding: 4px 12px; border-radius: 999px;
         }
 
-        .news-meta .news-date { color: var(--text-muted); font-weight: 700; text-transform: none; letter-spacing: 0; }
-
-        /* ================= TESTIMONIALS + FAQ ================= */
-        .split-grid { display: grid; grid-template-columns: 0.9fr 1.1fr; gap: 44px; align-items: start; }
-
-        .testimonial-card {
-            background: #ffffff; border: 1px solid var(--border-color);
-            border-radius: var(--radius-lg); padding: 20px; margin-bottom: 14px;
+        /* ========== FAQ ========== */
+        .faq-grid { display: grid; grid-template-columns: 0.8fr 1.2fr; gap: 40px; align-items: start; }
+        .faq-side h2 { font-size: 32px; font-weight: 700; color: var(--navy); margin-bottom: 8px; line-height: 1.2; }
+        .faq-side > p { font-size: 14px; color: var(--muted); margin-bottom: 18px; }
+        .faq-call-card {
+            background: linear-gradient(135deg, var(--navy-dark), var(--navy-mid));
+            border-radius: 16px; padding: 18px; color: #fff;
+            box-shadow: 0 14px 28px rgba(10,42,107,0.22);
         }
-
-        .testimonial-stars { color: #f59e0b; font-size: 12px; margin-bottom: 10px; letter-spacing: 2px; }
-
-        .testimonial-card p { font-size: 13.5px; color: var(--text-body); font-style: italic; line-height: 1.7; }
-
-        .testimonial-person { display: flex; align-items: center; gap: 10px; margin-top: 14px; }
-
-        .testimonial-person img { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; }
-
-        .testimonial-avatar {
-            width: 36px; height: 36px; border-radius: 50%;
-            background: linear-gradient(135deg, var(--emerald), var(--cyan));
-            color: #04121b; display: flex; align-items: center; justify-content: center;
-            font-weight: 900; font-size: 14px; flex-shrink: 0;
+        .faq-call-top { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+        .faq-call-top i { font-size: 26px; color: #fff; }
+        .faq-call-top small { display: block; font-size: 12px; color: #bfdbfe; }
+        .faq-call-top strong { font-size: 20px; font-weight: 700; letter-spacing: 0.3px; }
+        .faq-call-btn {
+            display: flex; align-items: center; justify-content: center; gap: 7px;
+            width: 100%; background: var(--orange); color: #fff;
+            border-radius: 999px; padding: 9px 14px; font-size: 13.5px; font-weight: 700;
         }
-
-        .testimonial-person strong { font-size: 13.5px; color: var(--text-heading); display: block; }
-
-        .testimonial-person span { font-size: 11.5px; color: var(--text-muted); }
 
         .faq-item {
-            background: #ffffff; border: 1px solid var(--border-color);
-            border-radius: 12px; margin-bottom: 10px; overflow: hidden;
+            background: #fff; border: 1px solid #e2e8f0; border-radius: 12px;
+            margin-bottom: 10px; overflow: hidden; transition: all 0.2s;
         }
-
-        .faq-item.active { border-color: rgba(16, 185, 129, 0.6); box-shadow: 0 6px 18px rgba(16, 185, 129, 0.1); }
-
-        .faq-question {
-            padding: 16px 20px; font-weight: 800; font-size: 14.5px;
-            color: var(--text-heading); cursor: pointer;
-            display: flex; align-items: center; justify-content: space-between; gap: 12px;
-            user-select: none;
+        .faq-item.active { border-color: #fdba74; background: #fffaf5; }
+        .faq-q {
+            padding: 14px 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+            cursor: pointer; font-weight: 700; font-size: 14.5px; color: var(--navy); user-select: none;
         }
+        .faq-q .q-num { color: var(--navy); margin-right: 6px; }
+        .faq-q .q-ico {
+            width: 26px; height: 26px; border-radius: 50%; flex-shrink: 0;
+            background: #eff6ff; color: var(--navy);
+            display: flex; align-items: center; justify-content: center; font-size: 11px;
+            transition: transform 0.2s, background 0.2s;
+        }
+        .faq-item.active .faq-q .q-ico { background: var(--orange); color: #fff; transform: rotate(180deg); }
+        .faq-a { padding: 0 18px 14px; font-size: 13.5px; color: #475569; display: none; line-height: 1.65; }
+        .faq-item.active .faq-a { display: block; }
 
-        .faq-question i { color: var(--emerald); font-size: 12px; transition: transform 0.2s; }
+        /* ========== MAP + CONTACT CARD ========== */
+        .contact-card {
+            display: grid; grid-template-columns: 1fr 1.1fr; gap: 22px;
+            background: #fff; border: 1px solid #e2e8f0; border-radius: 18px;
+            padding: 14px; box-shadow: 0 12px 30px rgba(10,42,107,0.08);
+            margin-top: 34px;
+        }
+        .map-box {
+            border-radius: 12px; overflow: hidden; min-height: 220px; background: #e8f1ff;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .map-box iframe { width: 100%; height: 100%; min-height: 220px; border: 0; display: block; }
+        .map-fallback { padding: 24px; text-align: center; color: var(--navy); }
+        .map-fallback i { font-size: 32px; color: var(--orange); margin-bottom: 8px; display: block; }
+        .contact-form-wrap { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 16px; align-items: center; padding: 6px 8px 6px 0; }
+        .cf-input {
+            width: 100%; border: 1px solid #cbd5e1; border-radius: 8px;
+            padding: 9px 12px; font-family: inherit; font-size: 13.5px;
+            margin-bottom: 9px; outline: none;
+        }
+        .cf-input:focus { border-color: var(--orange); }
+        .cf-submit {
+            width: 100%; background: var(--orange); color: #fff; border: none; cursor: pointer;
+            padding: 10px; border-radius: 8px; font-family: inherit; font-size: 14px; font-weight: 700;
+        }
+        .cf-note { font-size: 13px; color: var(--muted); border-left: 1px solid #e2e8f0; padding-left: 14px; line-height: 1.6; }
 
-        .faq-item.active .faq-question i { transform: rotate(180deg); }
-
-        .faq-answer { padding: 0 20px 16px; color: var(--text-muted); font-size: 13.5px; line-height: 1.7; display: none; }
-
-        /* ================= CTA BAND ================= */
-        .cta-band {
-            background: radial-gradient(900px 320px at 15% 0%, rgba(16, 185, 129, 0.28), transparent 60%),
-                        linear-gradient(135deg, #0b1120, #0e1a2f);
-            border-radius: 22px; padding: 40px;
+        /* ========== FOOTER ========== */
+        .wave-top { line-height: 0; margin-top: 40px; }
+        .wave-top svg { width: 100%; height: 54px; display: block; }
+        .main-footer { background: var(--navy-dark); color: #cbd5e1; padding: 26px 0 18px; }
+        .footer-grid {
+            display: grid; grid-template-columns: 1.3fr 1fr 1fr 1.1fr; gap: 28px;
+            padding-bottom: 24px; border-bottom: 1px solid rgba(255,255,255,0.12);
+        }
+        .f-brand { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+        .f-brand strong { color: #fff; font-size: 14.5px; display: block; line-height: 1.2; }
+        .f-brand span { color: #93c5fd; font-size: 11px; }
+        .f-about { font-size: 12.5px; color: #cbd5e1; margin-bottom: 12px; line-height: 1.6; }
+        .f-social { display: flex; gap: 8px; }
+        .f-social a {
+            width: 30px; height: 30px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            color: #fff; font-size: 13px; background: rgba(255,255,255,0.14);
+        }
+        .f-social a.fb { background: #1877f2; }
+        .f-social a.yt { background: #ef4444; }
+        .f-social a.tw { background: #0f172a; border: 1px solid rgba(255,255,255,0.2); }
+        .footer-grid h4 { color: #fff; font-size: 14px; font-weight: 700; margin-bottom: 10px; }
+        .f-links { list-style: none; display: flex; flex-direction: column; gap: 7px; font-size: 13px; }
+        .f-links a:hover { color: var(--orange); }
+        .f-contact { list-style: none; display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
+        .f-contact li { display: flex; align-items: flex-start; gap: 8px; }
+        .f-contact i { color: var(--orange); margin-top: 3px; }
+        .footer-bottom {
             display: flex; align-items: center; justify-content: space-between;
-            gap: 24px; flex-wrap: wrap;
+            padding-top: 14px; font-size: 12px; color: #93c5fd; flex-wrap: wrap; gap: 8px;
         }
 
-        .cta-band h2 { color: #ffffff; font-size: 26px; font-weight: 900; margin-bottom: 6px; }
-
-        .cta-band p { color: #9fb0c6; font-size: 14px; }
-
-        /* ================= FOOTER ================= */
-        .main-footer { background: var(--navy); color: #94a3b8; padding: 56px 0 26px; margin-top: 74px; }
-
-        .footer-cols {
-            display: grid;
-            grid-template-columns: 1.4fr 1fr 1fr 1.1fr;
-            gap: 36px;
-            margin-bottom: 36px;
-        }
-
-        .footer-brand { display: flex; align-items: center; gap: 11px; margin-bottom: 14px; }
-
-        .footer-brand .brand-avatar { width: 38px; height: 38px; font-size: 17px; border-radius: 11px; }
-
-        .footer-brand strong { color: #ffffff; font-size: 15px; font-weight: 900; display: block; line-height: 1.2; }
-
-        .footer-brand span { font-size: 11px; color: #7dd3fc; font-weight: 700; }
-
-        .footer-about-text { font-size: 13px; color: #8fa1b8; line-height: 1.7; margin-bottom: 16px; }
-
-        .footer-col h4 {
-            color: #ffffff; font-size: 14px; font-weight: 800;
-            margin-bottom: 14px; text-transform: uppercase; letter-spacing: 0.6px;
-        }
-
-        .footer-info-list, .footer-nav-list { list-style: none; display: flex; flex-direction: column; gap: 10px; }
-
-        .footer-info-list li {
-            font-size: 13px; color: #8fa1b8;
-            display: flex; align-items: flex-start; gap: 9px; line-height: 1.5;
-        }
-
-        .footer-info-list li i { color: var(--emerald); margin-top: 3px; font-size: 12px; }
-
-        .footer-nav-list a { color: #8fa1b8; text-decoration: none; font-size: 13px; transition: color 0.2s; }
-
-        .footer-nav-list a:hover { color: var(--emerald); }
-
-        .social-btns { display: flex; gap: 9px; margin-top: 14px; }
-
-        .social-btn {
-            width: 34px; height: 34px; border-radius: 50%;
-            background: rgba(255, 255, 255, 0.07);
-            border: 1px solid rgba(255, 255, 255, 0.12);
-            color: #ffffff; display: flex; align-items: center; justify-content: center;
-            text-decoration: none; transition: all 0.2s; font-size: 13px;
-        }
-
-        .social-btn:hover { background: var(--emerald); color: #04121b; border-color: var(--emerald); }
-
-        .footer-map-frame {
-            border-radius: 12px; overflow: hidden;
-            border: 1px solid rgba(255, 255, 255, 0.12);
-            margin-top: 12px; height: 130px;
-        }
-
-        .footer-map-frame iframe { width: 100%; height: 100%; border: 0; display: block; }
-
-        .footer-bottom-bar {
-            border-top: 1px solid rgba(255, 255, 255, 0.08);
-            padding-top: 20px; text-align: center;
-            font-size: 12.5px; color: #64748b;
-        }
-
-        /* ================= MODALS ================= */
+        /* ========== MODALS ========== */
         .modal-backdrop {
-            position: fixed; top: 0; left: 0; right: 0; bottom: 0;
-            background: rgba(11, 17, 32, 0.82);
-            backdrop-filter: blur(6px);
-            z-index: 99999; display: none;
-            align-items: center; justify-content: center; padding: 24px;
+            position: fixed; inset: 0; background: rgba(7, 30, 77, 0.78);
+            backdrop-filter: blur(5px); z-index: 99999; display: none;
+            align-items: center; justify-content: center; padding: 20px;
         }
-
-        .modal-dialog-box {
-            background: #ffffff; border-radius: var(--radius-xl);
-            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35);
-            width: 100%; max-width: 720px; max-height: 88vh;
-            overflow-y: auto; position: relative; padding: 32px;
+        .modal-box {
+            background: #fff; border-radius: 18px; width: 100%; max-width: 680px;
+            max-height: 88vh; overflow-y: auto; position: relative; padding: 28px;
+            box-shadow: 0 24px 50px rgba(0,0,0,0.3);
         }
-
-        .modal-close-btn {
-            position: absolute; top: 16px; right: 16px;
-            border: none; background: #f1f5f9;
-            width: 34px; height: 34px; border-radius: 50%;
-            cursor: pointer; display: flex; align-items: center; justify-content: center;
-            color: #64748b; font-size: 15px;
+        .modal-close {
+            position: absolute; top: 14px; right: 14px; width: 34px; height: 34px;
+            border-radius: 50%; border: none; background: #f1f5f9; color: #64748b;
+            cursor: pointer; font-size: 15px;
         }
+        .modal-close:hover { background: #fee2e2; color: #ef4444; }
 
-        .modal-close-btn:hover { background: #fee2e2; color: #ef4444; }
-
-        /* ================= RESPONSIVE ================= */
+        /* ========== RESPONSIVE ========== */
         @media (max-width: 1024px) {
-            .hero-grid { grid-template-columns: 1fr; gap: 36px; }
-            .hero-visual { max-width: 560px; }
-            .hero-quote-card { left: 0; bottom: -20px; }
-            .about-grid { grid-template-columns: 1fr; gap: 32px; }
-            .split-grid { grid-template-columns: 1fr; gap: 32px; }
-            .footer-cols { grid-template-columns: 1fr 1fr; }
-            .nav-menu-links { display: none; }
+            .nav-links { display: none; }
+            .hero-grid { grid-template-columns: 1fr; }
+            .hero-result-card { left: 10px; bottom: 10px; }
+            .program-cards-row { grid-template-columns: 1fr; }
+            .feature-strip { grid-template-columns: repeat(2, 1fr); }
+            .service-bar { grid-template-columns: repeat(2, 1fr); }
+            .srv-item { border-right: none; }
+            .about-grid, .faq-grid, .contact-card { grid-template-columns: 1fr; }
+            .class-grid-5 { grid-template-columns: repeat(2, 1fr); }
+            .notice-cards-row, .gallery-grid-3 { grid-template-columns: repeat(2, 1fr); }
+            .footer-grid { grid-template-columns: 1fr 1fr; }
         }
-
         @media (max-width: 640px) {
-            .container { padding: 0 18px; }
-            .hero-slide-title { font-size: 31px; }
-            .hero-banner-wrap { padding: 44px 0 84px; }
-            .hero-quote-card { position: static; margin-top: 16px; max-width: 100%; }
-            .sec-heading-wrapper h2, .about-text h2 { font-size: 25px; }
-            .section-block-padding { padding: 52px 0; }
-            .footer-cols { grid-template-columns: 1fr; }
-            .cta-band { padding: 28px 22px; }
-            .nav-buttons-group .btn-student-login { display: none; }
+            .container { padding: 0 14px; }
+            .hero-title { font-size: 32px; }
+            .hero-ribbon { font-size: 20px; }
+            .hero-result-card { display: none; }
+            .prog-card { grid-template-columns: 1fr; }
+            .prog-card-img { height: 150px; }
+            .feature-strip, .service-bar, .class-grid-5, .notice-cards-row, .gallery-grid-3, .about-bottom, .contact-form-wrap, .footer-grid { grid-template-columns: 1fr; }
+            .cf-note { border-left: none; padding-left: 0; border-top: 1px solid #e2e8f0; padding-top: 10px; }
+            .btn-nav-login { display: none; }
         }
     </style>
 </head>
 <body>
 
+    <!-- Top Info Bar -->
+    <div class="topbar">
+        <div class="container topbar-inner">
+            <div class="topbar-left">
+                <?php if ($inst_addr !== ''): ?><span><i class="fa-solid fa-location-dot"></i><?php echo html_escape($inst_addr); ?></span><?php endif; ?>
+                <?php if ($inst_email !== ''): ?><a href="mailto:<?php echo html_escape($inst_email); ?>"><i class="fa-solid fa-envelope"></i><?php echo html_escape($inst_email); ?></a><?php endif; ?>
+            </div>
+            <div class="topbar-right">
+                <?php if ($inst_phone !== ''): ?><a href="tel:<?php echo html_escape($inst_phone); ?>"><i class="fa-solid fa-phone"></i><?php echo html_escape($inst_phone); ?></a><?php endif; ?>
+                <?php if ($inst_branch !== ''): ?><span class="topbar-branch"><?php echo html_escape($inst_branch); ?></span><?php endif; ?>
+            </div>
+        </div>
+    </div>
+
     <!-- Header Navbar -->
     <header class="header-navbar">
-        <div class="container nav-container">
-            <a href="<?php echo base_url($institution->alias_url ? $institution->alias_url : ''); ?>" class="brand-logo-link">
-                <?php if (!empty($institution->logo)): ?>
-                    <img src="<?php echo get_inst_img($institution->logo); ?>" alt="<?php echo html_escape($inst_name); ?>" class="brand-logo-img">
+        <div class="container nav-inner">
+            <a href="<?php echo base_url($institution->alias_url ? $institution->alias_url : ''); ?>" class="brand-link">
+                <?php if ($inst_logo !== ''): ?>
+                    <img src="<?php echo $inst_logo; ?>" alt="<?php echo html_escape($inst_name); ?>" class="brand-logo-img">
                 <?php else: ?>
-                    <div class="brand-logo-fallback">
-                        <div class="brand-avatar"><?php echo strtoupper(substr($inst_name, 0, 1)); ?></div>
-                        <div class="brand-titles">
-                            <h1><?php echo html_escape($inst_name); ?></h1>
-                            <?php if ($inst_branch !== ''): ?>
-                                <span><?php echo html_escape($inst_branch); ?></span>
-                            <?php endif; ?>
-                        </div>
-                    </div>
+                    <div class="brand-avatar"><?php echo strtoupper(substr($inst_name, 0, 1)); ?></div>
                 <?php endif; ?>
+                <div class="brand-text">
+                    <strong><?php echo html_escape($inst_name); ?></strong>
+                    <?php if ($inst_branch !== '' || $inst_addr !== ''): ?>
+                        <span><?php echo html_escape($inst_branch !== '' ? $inst_branch : $inst_addr); ?></span>
+                    <?php endif; ?>
+                </div>
             </a>
 
             <?php if (!empty($menus)): ?>
-                <ul class="nav-menu-links">
-                    <?php foreach ($menus as $idx => $m): ?>
-                        <li><a href="<?php echo html_escape((string)($m->link ?? '')); ?>" class="<?php echo ($idx === 0) ? 'active' : ''; ?>"><?php echo html_escape((string)($m->title ?? '')); ?></a></li>
+                <ul class="nav-links">
+                    <?php foreach (array_slice($menus, 0, 8) as $idx => $m): ?>
+                        <li><a href="<?php echo html_escape((string)($m->link ?? '#')); ?>" class="<?php echo $idx === 0 ? 'active' : ''; ?>"><?php echo html_escape((string)($m->title ?? '')); ?></a></li>
                     <?php endforeach; ?>
                 </ul>
             <?php endif; ?>
 
-            <div class="nav-buttons-group">
-                <a href="<?php echo site_url('institution/login'); ?>" class="btn-pill btn-student-login">Portal Login</a>
-                <button type="button" onclick="openAdmissionModal()" class="btn-pill btn-apply-now"><?php echo html_escape($hero_btn); ?></button>
+            <div class="nav-actions">
+                <a href="<?php echo site_url('institution/login'); ?>" class="btn-nav-login"><i class="fa-solid fa-user"></i> <?php echo html_escape($nav_login_text); ?></a>
+                <button type="button" onclick="openAdmissionModal()" class="btn-nav-apply"><?php echo html_escape($hero_btn); ?> <i class="fa-solid fa-arrow-right"></i></button>
             </div>
         </div>
     </header>
 
-    <?php
-    $visible_map = array();
-    if (!empty($sections)) {
-        foreach ($sections as $s) {
-            if ($s->is_visible == 1) {
-                $visible_map[] = $s;
-            }
-        }
-    } else {
-        $defaults = array(
-            'hero' => 'Hero Banner',
-            'features' => 'Features & Highlights',
-            'about' => 'About Campus Information',
-            'services' => 'Campus Digital Services',
-            'notice' => 'Notice & Announcements',
-            'testimonials' => 'Testimonials & Reviews',
-            'faq' => 'Frequently Asked Questions (FAQ)',
-            'gallery' => 'Photo Gallery',
-            'news' => 'Latest News & Events'
-        );
-        foreach ($defaults as $k => $t) {
-            $visible_map[] = (object) array('section_name' => $k, 'section_title' => $t, 'is_visible' => 1);
-        }
-    }
-    ?>
+    <!-- HERO SECTION -->
+    <?php if ($has_sec('hero')): ?>
+    <section class="hero-wrap" id="heroSlider">
+        <div class="hero-dots tl"></div>
+        <div class="hero-dots br"></div>
+        <div class="container">
+            <div class="hero-grid">
+                <div>
+                    <div class="hero-pill">
+                        <span class="pill-ico"><i class="fa-solid fa-book-open"></i></span>
+                        <span><?php echo html_escape($hero_pill_text); ?></span>
+                    </div>
+                    <h1 class="hero-title"><?php echo html_escape($hero_title); ?></h1>
+                    <?php if ($hero_ribbon_text !== ''): ?>
+                        <div class="hero-ribbon"><span><?php echo html_escape($hero_ribbon_text); ?></span></div>
+                    <?php endif; ?>
+                    <p class="hero-sub"><?php echo html_escape($hero_sub); ?></p>
+                    <div class="hero-ctas">
+                        <button type="button" onclick="openAdmissionModal()" class="btn-cta-orange"><?php echo html_escape($hero_btn); ?> <i class="fa-solid fa-arrow-right"></i></button>
+                        <a href="<?php echo site_url('institution/login'); ?>" class="btn-cta-outline"><i class="fa-solid fa-graduation-cap"></i> <?php echo html_escape($hero_explore_btn); ?></a>
+                        <?php if ($inst_phone !== ''): ?>
+                            <a href="tel:<?php echo html_escape($inst_phone); ?>" class="hero-call">
+                                <span class="call-ico"><i class="fa-solid fa-phone"></i></span>
+                                <span><small><?php echo html_escape($hero_call_label); ?></small><?php echo html_escape($inst_phone); ?></span>
+                            </a>
+                        <?php endif; ?>
+                    </div>
+                    <div class="hero-badges">
+                        <span class="hero-mini-badge"><i class="fa-solid fa-bullseye"></i> <?php echo html_escape($hero_badge_1); ?></span>
+                        <span class="hero-mini-badge"><i class="fa-solid fa-clipboard-check"></i> <?php echo html_escape($hero_badge_2); ?></span>
+                        <span class="hero-mini-badge"><i class="fa-solid fa-users"></i> <?php echo html_escape($hero_badge_3); ?></span>
+                    </div>
+                </div>
 
-    <!-- DYNAMIC HOMEPAGE SECTIONS LOOP -->
-    <?php foreach ($visible_map as $sec): ?>
-        <?php
-        $sec_name  = $sec->section_name;
-        $sec_title = !empty($sec->section_title) ? $sec->section_title : '';
-        ?>
-
-        <!-- 1. HERO BANNER -->
-        <?php if ($sec_name === 'hero'): ?>
-            <section class="hero-banner-wrap" id="heroSlider">
-                <div class="container hero-grid">
-                    <div class="hero-copy">
-                        <div class="hero-badge-tag"><i class="fa-solid fa-graduation-cap"></i> <?php echo html_escape($inst_name . ($inst_branch !== '' ? ' • ' . $inst_branch : '')); ?></div>
-                        <h1 class="hero-slide-title"><?php echo html_escape($hero_title); ?></h1>
-                        <p class="hero-slide-subtitle"><?php echo html_escape($hero_sub); ?></p>
-                        <div class="hero-slide-ctas">
-                            <button type="button" onclick="openAdmissionModal()" class="btn-hero-admission"><?php echo html_escape($hero_btn); ?></button>
-                            <a href="#about-section" class="btn-hero-learn">Explore Campus</a>
-                        </div>
+                <div class="hero-visual">
+                    <div class="hero-photo-ring">
+                        <?php if ($hero_img !== ''): ?>
+                            <img src="<?php echo $hero_img; ?>" alt="<?php echo html_escape($inst_name); ?>">
+                        <?php else: ?>
+                            <div class="hero-photo-empty">
+                                <i class="fa-solid fa-school"></i>
+                                <span>Institution Panel থেকে Hero Image যুক্ত করুন</span>
+                            </div>
+                        <?php endif; ?>
+                        <div class="hero-float-top"><i class="fa-solid fa-bullseye"></i> <?php echo html_escape($hero_float_badge); ?></div>
                     </div>
 
-                    <div class="hero-visual">
-                        <div class="hero-visual-frame">
-                            <?php if ($hero_img !== ''): ?>
-                                <img src="<?php echo $hero_img; ?>" alt="<?php echo html_escape($inst_name); ?>">
-                            <?php else: ?>
-                                <div class="hero-visual-placeholder">
-                                    <i class="fa-solid fa-school-flag"></i>
-                                    <span>Hero image can be set from Institution Panel</span>
-                                </div>
-                            <?php endif; ?>
+                    <div class="hero-result-card">
+                        <div class="hero-result-head">
+                            <span><i class="fa-solid fa-trophy" style="color:#fbbf24; margin-right:4px;"></i> <?php echo html_escape($res_card_title); ?></span>
+                            <span class="gpa-chip"><?php echo html_escape($res_card_badge); ?></span>
                         </div>
+                        <div class="hero-result-body">
+                            <?php foreach ($res_rows as $rr): ?>
+                                <div class="res-row"><span><?php echo html_escape($rr[0]); ?></span><span class="res-grade"><?php echo html_escape($rr[1]); ?></span></div>
+                            <?php endforeach; ?>
+                        </div>
+                        <a href="<?php echo html_escape($res_card_url); ?>" class="hero-result-foot"><?php echo html_escape($res_card_footer); ?> &rarr;</a>
+                    </div>
+                </div>
+            </div>
 
-                        <?php if (!empty($features)): ?>
-                            <div class="hero-quote-card">
-                                <strong><i class="fa-solid fa-circle-check"></i> Why families choose us</strong>
-                                <ul>
-                                    <?php foreach (array_slice($features, 0, 3) as $hf): ?>
-                                        <li><i class="fa-solid fa-check"></i> <?php echo html_escape((string)($hf->title ?? '')); ?></li>
-                                    <?php endforeach; ?>
-                                </ul>
-                            </div>
+            <!-- Dual Program Cards -->
+            <div class="program-cards-row">
+                <div class="prog-card light">
+                    <div class="prog-card-img">
+                        <?php if ($prog1_img !== ''): ?>
+                            <img src="<?php echo $prog1_img; ?>" alt="<?php echo html_escape($prog1_title); ?>">
+                        <?php else: ?>
+                            <div class="img-ph"><i class="fa-solid fa-child-reaching"></i></div>
+                        <?php endif; ?>
+                    </div>
+                    <div class="prog-card-body">
+                        <span class="prog-kicker"><?php echo html_escape($prog1_kicker); ?></span>
+                        <h3><?php echo html_escape($prog1_title); ?></h3>
+                        <p><?php echo html_escape($prog1_desc); ?></p>
+                        <a href="<?php echo html_escape($prog1_btn_url); ?>" class="prog-btn-light"><?php echo html_escape($prog1_btn_text); ?> &rarr;</a>
+                    </div>
+                </div>
+
+                <div class="prog-card dark">
+                    <div class="prog-card-body">
+                        <span class="prog-kicker"><?php echo html_escape($prog2_kicker); ?></span>
+                        <h3><?php echo html_escape($prog2_title); ?></h3>
+                        <p><?php echo html_escape($prog2_desc); ?></p>
+                        <?php if ($prog2_btn_url === '#admission'): ?>
+                            <button type="button" onclick="openAdmissionModal()" class="prog-btn-dark"><?php echo html_escape($prog2_btn_text); ?> &rarr;</button>
+                        <?php else: ?>
+                            <a href="<?php echo html_escape($prog2_btn_url); ?>" class="prog-btn-dark"><?php echo html_escape($prog2_btn_text); ?> &rarr;</a>
+                        <?php endif; ?>
+                    </div>
+                    <div class="prog-card-img">
+                        <?php if ($prog2_img !== ''): ?>
+                            <img src="<?php echo $prog2_img; ?>" alt="<?php echo html_escape($prog2_title); ?>">
+                        <?php else: ?>
+                            <div class="img-ph"><i class="fa-solid fa-user-graduate"></i></div>
                         <?php endif; ?>
                     </div>
                 </div>
-            </section>
+            </div>
 
-            <!-- STATS STRIP -->
-            <?php if (!empty($stats_items)): ?>
-                <div class="stats-strip-wrap">
-                    <div class="container">
-                        <div class="stats-strip">
-                            <?php foreach ($stats_items as $st): ?>
-                                <?php if ($st['value'] === '') continue; ?>
-                                <div class="stat-cell">
-                                    <i class="<?php echo html_escape($st['icon']); ?>"></i>
-                                    <div class="stat-value"><?php echo html_escape($st['value']); ?></div>
-                                    <div class="stat-label"><?php echo html_escape($st['label']); ?></div>
+            <!-- 4 Feature Tiles -->
+            <?php if ($has_sec('features') && !empty($features)): ?>
+                <div class="feature-strip" id="features-section">
+                    <?php foreach (array_slice($features, 0, 4) as $fi => $feat): ?>
+                        <div class="feat-tile">
+                            <div class="feat-ico" style="background: <?php echo $feature_icon_colors[$fi % 4]; ?>;"><i class="<?php echo html_escape($feat->icon ?: 'fa-solid fa-star'); ?>"></i></div>
+                            <div>
+                                <strong><?php echo html_escape((string)($feat->title ?? '')); ?></strong>
+                                <span><?php echo html_escape(mb_substr((string)($feat->description ?? ''), 0, 42)); ?></span>
+                            </div>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
+
+            <!-- Dark Navy Service Bar -->
+            <?php if ($has_sec('services') && !empty($services)): ?>
+                <div class="service-bar" id="services-section">
+                    <?php foreach (array_slice($services, 0, 4) as $si => $srv): ?>
+                        <a href="<?php echo site_url('institution/login'); ?>" class="srv-item">
+                            <div class="srv-left">
+                                <div class="srv-ico" style="background: <?php echo $service_icon_colors[$si % 4]; ?>;"><i class="<?php echo html_escape($srv->icon ?: 'fa-solid fa-bolt'); ?>"></i></div>
+                                <div>
+                                    <strong><?php echo html_escape((string)($srv->title ?? '')); ?></strong>
+                                    <small><?php echo html_escape(mb_substr((string)($srv->description ?? ''), 0, 32)); ?></small>
                                 </div>
-                            <?php endforeach; ?>
-                        </div>
-                    </div>
+                            </div>
+                            <i class="fa-solid fa-chevron-right"></i>
+                        </a>
+                    <?php endforeach; ?>
                 </div>
             <?php endif; ?>
 
-            <!-- LATEST NOTICES TICKER -->
             <?php if ($notice_text !== ''): ?>
-                <div class="notices-ticker-bar" style="margin-top:<?php echo !empty($stats_items) ? '34' : '0'; ?>px;">
-                    <div class="container">
-                        <span class="ticker-badge-red">Latest Notices</span>
-                        <div class="ticker-marquee-wrapper">
-                            <marquee behavior="scroll" direction="left" scrollamount="5"><?php echo html_escape($notice_text); ?></marquee>
-                        </div>
-                    </div>
+                <div class="ticker-bar">
+                    <span class="ticker-pill">নোটিশ</span>
+                    <marquee behavior="scroll" direction="left" scrollamount="5"><?php echo html_escape($notice_text); ?></marquee>
                 </div>
             <?php endif; ?>
-        <?php endif; ?>
+        </div>
+    </section>
+    <?php endif; ?>
 
-        <!-- 2. ABOUT CAMPUS -->
-        <?php if ($sec_name === 'about'): ?>
-            <section id="about-section" class="section-block-padding">
-                <div class="container about-grid">
-                    <div class="about-text">
-                        <span class="sec-badge-pill">About Us</span>
-                        <h2><?php echo html_escape($about_title); ?></h2>
-                        <p><?php echo nl2br(html_escape($about_desc)); ?></p>
+    <!-- ABOUT SECTION -->
+    <?php if ($has_sec('about')): ?>
+    <section class="section-pad about-bg" id="about-section">
+        <div class="container about-grid">
+            <div class="about-collage">
+                <div class="collage-main">
+                    <?php if ($about_img !== ''): ?>
+                        <img src="<?php echo $about_img; ?>" alt="About Campus">
+                    <?php elseif ($hero_img !== ''): ?>
+                        <img src="<?php echo $hero_img; ?>" alt="About Campus">
+                    <?php else: ?>
+                        <i class="fa-solid fa-building-columns"></i>
+                    <?php endif; ?>
+                </div>
+                <?php if ($about_sub_img !== ''): ?>
+                    <div class="collage-sub"><img src="<?php echo $about_sub_img; ?>" alt="Campus"></div>
+                <?php endif; ?>
+                <div class="collage-badge">
+                    <?php if ($inst_logo !== ''): ?><img src="<?php echo $inst_logo; ?>" alt="Logo"><?php endif; ?>
+                    <div>
+                        <strong><?php echo html_escape($inst_name); ?></strong>
+                        <?php if ($inst_branch !== ''): ?><span><?php echo html_escape($inst_branch); ?></span><?php endif; ?>
+                    </div>
+                </div>
+            </div>
 
+            <div class="about-copy">
+                <span class="sec-pill orange"><?php echo html_escape($about_badge); ?></span>
+                <h2><?php echo html_escape($about_title); ?></h2>
+                <p><?php echo nl2br(html_escape($about_desc)); ?></p>
+                <div class="about-bottom">
+                    <div>
                         <?php if (!empty($features)): ?>
-                            <ul class="about-points">
+                            <ul class="about-checks">
                                 <?php foreach (array_slice($features, 0, 4) as $af): ?>
-                                    <li><i class="fa-solid fa-circle-check"></i> <span><strong><?php echo html_escape((string)($af->title ?? '')); ?></strong><?php echo !empty($af->description) ? ' — ' . html_escape((string)$af->description) : ''; ?></span></li>
+                                    <li><i class="fa-regular fa-circle-check"></i> <?php echo html_escape((string)($af->title ?? '')); ?></li>
                                 <?php endforeach; ?>
                             </ul>
                         <?php endif; ?>
-
-                        <a href="#features-section" class="btn-soft-link">Learn More <i class="fa-solid fa-arrow-right"></i></a>
-
-                        <div class="about-sign">
-                            <div class="principal-sign-title"><?php echo html_escape($inst_name); ?></div>
-                            <span class="principal-designation">Academic Management<?php echo $inst_branch !== '' ? ' • ' . html_escape($inst_branch) : ''; ?></span>
-                        </div>
+                        <a href="<?php echo html_escape($about_btn_url); ?>" class="btn-cta-orange"><?php echo html_escape($about_btn_text); ?> <i class="fa-solid fa-arrow-right"></i></a>
                     </div>
-
-                    <div class="about-visual">
-                        <div class="about-visual-main">
-                            <?php if ($about_img !== ''): ?>
-                                <img src="<?php echo $about_img; ?>" alt="About Campus">
+                    <?php $lead_t = !empty($testimonials[0]) ? $testimonials[0] : null; ?>
+                    <div class="quote-card">
+                        <div class="q-avatar">
+                            <?php if ($lead_t && !empty($lead_t->avatar)): ?>
+                                <img src="<?php echo get_inst_img($lead_t->avatar); ?>" alt="">
                             <?php else: ?>
-                                <i class="fa-solid fa-building-columns"></i>
+                                <?php echo strtoupper(substr($lead_t ? (string)($lead_t->name ?? 'A') : $inst_name, 0, 1)); ?>
                             <?php endif; ?>
                         </div>
+                        <p>"<?php echo html_escape($about_quote !== '' ? $about_quote : ($lead_t ? (string)($lead_t->quote ?? '') : 'প্রতিটি শিশুর সম্ভাবনাকে আমরা লালন করি যত্ন ও দায়িত্বের সাথে।')); ?>"</p>
+                        <strong>— <?php echo html_escape($about_quote_author !== '' ? $about_quote_author : ($lead_t ? (string)($lead_t->designation ?: $lead_t->name) : 'প্রতিষ্ঠাতা ও প্রধান শিক্ষক')); ?></strong>
                     </div>
                 </div>
-            </section>
-        <?php endif; ?>
-
-        <!-- 3. FEATURES / FACILITIES -->
-        <?php if ($sec_name === 'features'): ?>
-            <section id="features-section" class="section-block-padding section-alt">
-                <div class="container">
-                    <div class="sec-heading-wrapper center">
-                        <span class="sec-badge-pill">Our Campus</span>
-                        <h2><?php echo html_escape($sec_title ?: 'Facilities & Features'); ?></h2>
-                        <p>Everything a modern learner needs, under one roof</p>
-                    </div>
-                    <div class="facilities-grid-4">
-                        <?php if (!empty($features)): ?>
-                            <?php foreach ($features as $feat): ?>
-                                <div class="facility-card-item">
-                                    <div class="facility-icon-outline"><i class="<?php echo html_escape($feat->icon ?: 'fa-solid fa-star'); ?>"></i></div>
-                                    <h3><?php echo html_escape((string)($feat->title ?? '')); ?></h3>
-                                    <p><?php echo html_escape((string)($feat->description ?? '')); ?></p>
-                                </div>
-                            <?php endforeach; ?>
-                        <?php endif; ?>
-                    </div>
-                </div>
-            </section>
-        <?php endif; ?>
-
-        <!-- 4. DIGITAL SERVICES -->
-        <?php if ($sec_name === 'services'): ?>
-            <section id="services-section" class="section-block-padding">
-                <div class="container">
-                    <div class="sec-heading-wrapper center">
-                        <span class="sec-badge-pill">Digital Portal</span>
-                        <h2><?php echo html_escape($sec_title ?: 'Campus Digital Services'); ?></h2>
-                        <p>Integrated portal features for academic and administrative operations</p>
-                    </div>
-                    <div class="facilities-grid-4">
-                        <?php if (!empty($services)): ?>
-                            <?php foreach ($services as $srv): ?>
-                                <div class="facility-card-item">
-                                    <div class="facility-icon-outline"><i class="<?php echo html_escape($srv->icon ?: 'fa-solid fa-cubes'); ?>"></i></div>
-                                    <h3><?php echo html_escape((string)($srv->title ?? '')); ?></h3>
-                                    <p><?php echo html_escape((string)($srv->description ?? '')); ?></p>
-                                </div>
-                            <?php endforeach; ?>
-                        <?php endif; ?>
-                    </div>
-                </div>
-            </section>
-        <?php endif; ?>
-
-        <!-- 5. NOTICE BOARD -->
-        <?php if ($sec_name === 'notice'): ?>
-            <section id="notice-section" class="section-block-padding section-alt">
-                <div class="container">
-                    <div class="sec-heading-wrapper center">
-                        <span class="sec-badge-pill">Announcements</span>
-                        <h2><?php echo html_escape($sec_title ?: 'Notice & Circulars'); ?></h2>
-                        <p>Official notices and academic announcements</p>
-                    </div>
-                    <?php if (!empty($news_list)): ?>
-                        <div class="facilities-grid-4">
-                            <?php foreach (array_slice($news_list, 0, 4) as $news): ?>
-                                <div class="facility-card-item news-card-item" onclick='openNewsModal(<?php echo htmlspecialchars(json_encode((string)($news->title ?? '')), ENT_QUOTES, "UTF-8"); ?>, <?php echo htmlspecialchars(json_encode((string)($news->category ?? '')), ENT_QUOTES, "UTF-8"); ?>, <?php echo htmlspecialchars(json_encode((string)($news->publish_date ?? '')), ENT_QUOTES, "UTF-8"); ?>, <?php echo htmlspecialchars(json_encode((string)($news->content ?? '')), ENT_QUOTES, "UTF-8"); ?>)'>
-                                    <div class="news-meta">
-                                        <span><?php echo html_escape($news->category ?: 'Notice'); ?></span>
-                                        <span class="news-date"><?php echo html_escape((string)($news->publish_date ?? '')); ?></span>
-                                    </div>
-                                    <h3><?php echo html_escape((string)($news->title ?? '')); ?></h3>
-                                    <p><?php echo html_escape(substr(strip_tags((string)($news->content ?? '')), 0, 100)) . '...'; ?></p>
-                                </div>
-                            <?php endforeach; ?>
-                        </div>
-                    <?php endif; ?>
-                </div>
-            </section>
-        <?php endif; ?>
-
-        <!-- 6. PHOTO GALLERY -->
-        <?php if ($sec_name === 'gallery'): ?>
-            <section id="gallery-section" class="section-block-padding">
-                <div class="container">
-                    <div class="sec-heading-wrapper center">
-                        <span class="sec-badge-pill">Captured Moments</span>
-                        <h2><?php echo html_escape($sec_title ?: 'Our Vibrant Campus Gallery'); ?></h2>
-                        <p>Photo gallery of campus celebrations and activities</p>
-                    </div>
-                    <?php if (!empty($galleries)): ?>
-                        <div class="events-photo-grid">
-                            <?php foreach (array_slice($galleries, 0, 8) as $g): ?>
-                                <div class="event-tile-item" onclick="openLightbox('<?php echo get_inst_img($g->image); ?>', '<?php echo html_escape(addslashes((string)($g->title ?? ''))); ?>')">
-                                    <?php if (!empty($g->image)): ?>
-                                        <img src="<?php echo get_inst_img($g->image); ?>" alt="<?php echo html_escape((string)($g->title ?? 'Gallery')); ?>" loading="lazy">
-                                    <?php endif; ?>
-                                    <div class="event-tile-overlay">
-                                        <span><?php echo html_escape((string)($g->title ?? '')); ?></span>
-                                        <i class="fa-solid fa-expand"></i>
-                                    </div>
-                                </div>
-                            <?php endforeach; ?>
-                        </div>
-                    <?php endif; ?>
-                </div>
-            </section>
-        <?php endif; ?>
-
-        <!-- 7. NEWS & EVENTS -->
-        <?php if ($sec_name === 'news'): ?>
-            <section id="news-section" class="section-block-padding section-alt">
-                <div class="container">
-                    <div class="sec-heading-wrapper center">
-                        <span class="sec-badge-pill">News & Events</span>
-                        <h2><?php echo html_escape($sec_title ?: 'Latest News & Campus Events'); ?></h2>
-                        <p>Stories, achievements and upcoming activities</p>
-                    </div>
-                    <?php if (!empty($news_list)): ?>
-                        <div class="facilities-grid-4">
-                            <?php foreach (array_slice($news_list, 0, 6) as $news): ?>
-                                <div class="facility-card-item news-card-item" onclick='openNewsModal(<?php echo htmlspecialchars(json_encode((string)($news->title ?? '')), ENT_QUOTES, "UTF-8"); ?>, <?php echo htmlspecialchars(json_encode((string)($news->category ?? '')), ENT_QUOTES, "UTF-8"); ?>, <?php echo htmlspecialchars(json_encode((string)($news->publish_date ?? '')), ENT_QUOTES, "UTF-8"); ?>, <?php echo htmlspecialchars(json_encode((string)($news->content ?? '')), ENT_QUOTES, "UTF-8"); ?>)'>
-                                    <div class="news-meta">
-                                        <span><?php echo html_escape($news->category ?: 'Event'); ?></span>
-                                        <span class="news-date"><?php echo html_escape((string)($news->publish_date ?? '')); ?></span>
-                                    </div>
-                                    <h3><?php echo html_escape((string)($news->title ?? '')); ?></h3>
-                                    <p><?php echo html_escape(substr(strip_tags((string)($news->content ?? '')), 0, 110)) . '...'; ?></p>
-                                    <span class="btn-soft-link" style="margin-top:12px;">Read More <i class="fa-solid fa-arrow-right"></i></span>
-                                </div>
-                            <?php endforeach; ?>
-                        </div>
-                    <?php endif; ?>
-                </div>
-            </section>
-        <?php endif; ?>
-
-        <!-- 8. TESTIMONIALS -->
-        <?php if ($sec_name === 'testimonials'): ?>
-            <section id="testimonials-section" class="section-block-padding">
-                <div class="container split-grid">
-                    <div>
-                        <div class="sec-heading-wrapper">
-                            <span class="sec-badge-pill">Feedback</span>
-                            <h2><?php echo html_escape($sec_title ?: 'What Parents Say'); ?></h2>
-                        </div>
-                        <?php if (!empty($testimonials)): ?>
-                            <?php foreach (array_slice($testimonials, 0, 3) as $t): ?>
-                                <div class="testimonial-card">
-                                    <div class="testimonial-stars"><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i></div>
-                                    <p>"<?php echo html_escape((string)($t->quote ?? '')); ?>"</p>
-                                    <div class="testimonial-person">
-                                        <?php if (!empty($t->avatar)): ?>
-                                            <img src="<?php echo get_inst_img($t->avatar); ?>" alt="<?php echo html_escape((string)($t->name ?? '')); ?>">
-                                        <?php else: ?>
-                                            <div class="testimonial-avatar"><?php echo strtoupper(substr((string)($t->name ?? 'A'), 0, 1)); ?></div>
-                                        <?php endif; ?>
-                                        <div>
-                                            <strong><?php echo html_escape((string)($t->name ?? '')); ?></strong>
-                                            <span><?php echo html_escape((string)($t->designation ?? '')); ?></span>
-                                        </div>
-                                    </div>
-                                </div>
-                            <?php endforeach; ?>
-                        <?php endif; ?>
-                    </div>
-
-                    <div id="faq-section">
-                        <div class="sec-heading-wrapper">
-                            <span class="sec-badge-pill">FAQ</span>
-                            <h2>Frequently Asked Questions</h2>
-                        </div>
-                        <?php if (!empty($faqs)): ?>
-                            <div class="faq-accordion-box">
-                                <?php foreach ($faqs as $f): ?>
-                                    <div class="faq-item">
-                                        <div class="faq-question" onclick="toggleFaq(this)">
-                                            <span><?php echo html_escape((string)($f->question ?? '')); ?></span>
-                                            <i class="fa-solid fa-chevron-down"></i>
-                                        </div>
-                                        <div class="faq-answer">
-                                            <?php echo html_escape((string)($f->answer ?? '')); ?>
-                                        </div>
-                                    </div>
-                                <?php endforeach; ?>
-                            </div>
-                        <?php endif; ?>
-                    </div>
-                </div>
-            </section>
-        <?php endif; ?>
-
-        <!-- 9. FAQ (standalone, only when testimonials section is hidden) -->
-        <?php if ($sec_name === 'faq'): ?>
-            <section id="faq-section" class="section-block-padding">
-                <div class="container">
-                    <div class="sec-heading-wrapper center">
-                        <span class="sec-badge-pill">FAQ</span>
-                        <h2><?php echo html_escape($sec_title ?: 'Frequently Asked Questions'); ?></h2>
-                        <p>Find answers to common queries</p>
-                    </div>
-                    <?php if (!empty($faqs)): ?>
-                        <div class="faq-accordion-box" style="max-width:820px; margin:0 auto;">
-                            <?php foreach ($faqs as $f): ?>
-                                <div class="faq-item">
-                                    <div class="faq-question" onclick="toggleFaq(this)">
-                                        <span><?php echo html_escape((string)($f->question ?? '')); ?></span>
-                                        <i class="fa-solid fa-chevron-down"></i>
-                                    </div>
-                                    <div class="faq-answer">
-                                        <?php echo html_escape((string)($f->answer ?? '')); ?>
-                                    </div>
-                                </div>
-                            <?php endforeach; ?>
-                        </div>
-                    <?php endif; ?>
-                </div>
-            </section>
-        <?php endif; ?>
-
-    <?php endforeach; ?>
-
-    <!-- CTA BAND -->
-    <section class="container" style="padding-bottom: 10px;">
-        <div class="cta-band">
-            <div>
-                <h2>Admission Open for the New Session</h2>
-                <p>Submit the online application form and our admission desk will contact you.</p>
             </div>
-            <div style="display:flex; gap:10px; flex-wrap:wrap;">
-                <button type="button" onclick="openAdmissionModal()" class="btn-hero-admission"><?php echo html_escape($hero_btn); ?></button>
-                <a href="<?php echo site_url('institution/login'); ?>" class="btn-hero-learn">Portal Login</a>
+        </div>
+    </section>
+    <?php endif; ?>
+
+    <!-- ACADEMIC CLASSES -->
+    <?php if (!empty($classes)): ?>
+    <section class="section-pad" id="academic-section">
+        <div class="container">
+            <div class="sec-head-center">
+                <span class="sec-pill blue"><?php echo html_escape($academic_badge); ?></span><br>
+                <h2><?php echo html_escape($academic_title); ?></h2>
+                <p><?php echo html_escape($academic_subtitle); ?></p>
+            </div>
+
+            <?php if (!empty($kg_classes)): ?>
+                <div class="class-band-head light">
+                    <span class="band-ico"><i class="fa-solid fa-book-open"></i></span>
+                    <span><?php echo html_escape($kg_band_title); ?> <small style="font-weight:500; color:var(--muted);"><?php echo html_escape($kg_band_subtitle); ?></small></span>
+                </div>
+                <div class="class-grid-5">
+                    <?php foreach (array_slice($kg_classes, 0, 5) as $ci => $c): ?>
+                        <?php $g_img = !empty($galleries[$ci]->image) ? get_inst_img($galleries[$ci]->image) : ''; ?>
+                        <div class="class-card">
+                            <div class="class-card-top">
+                                <?php if ($g_img !== ''): ?>
+                                    <img src="<?php echo $g_img; ?>" alt="<?php echo html_escape((string)($c->name ?? '')); ?>" loading="lazy">
+                                <?php else: ?>
+                                    <i class="fa-solid fa-book-open-reader c-ph"></i>
+                                <?php endif; ?>
+                            </div>
+                            <div class="class-card-body">
+                                <h4 style="color: <?php echo $kg_colors[$ci % 5]; ?>;"><?php echo html_escape((string)($c->name ?? '')); ?></h4>
+                                <p><?php echo html_escape($kg_card_desc); ?></p>
+                                <a href="#contact-section" class="class-more" onclick="openAdmissionModal(); return false;"><?php echo html_escape($class_more_text); ?> &rarr;</a>
+                            </div>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
+
+            <?php if (!empty($sec_classes)): ?>
+                <div class="class-band-head dark">
+                    <span><?php echo html_escape($sec_band_title); ?> <small style="font-weight:400; color:#bfdbfe;"><?php echo html_escape($sec_band_subtitle); ?></small></span>
+                </div>
+                <div class="class-grid-5">
+                    <?php foreach (array_slice($sec_classes, 0, 5) as $ci => $c): ?>
+                        <?php $g_img = !empty($galleries[($ci + 5) % max(1, count($galleries))]->image) ? get_inst_img($galleries[($ci + 5) % max(1, count($galleries))]->image) : ''; ?>
+                        <div class="class-card">
+                            <div class="class-card-top">
+                                <?php if ($g_img !== ''): ?>
+                                    <img src="<?php echo $g_img; ?>" alt="<?php echo html_escape((string)($c->name ?? '')); ?>" loading="lazy">
+                                <?php else: ?>
+                                    <i class="fa-solid fa-chalkboard-user c-ph"></i>
+                                <?php endif; ?>
+                                <span class="class-num-badge" style="background: <?php echo $sec_colors[$ci % 5]; ?>;"><?php echo html_escape((string)($c->numeric_name ?? ($ci + 6))); ?></span>
+                            </div>
+                            <div class="class-card-body">
+                                <h4 style="color: var(--navy);"><?php echo html_escape((string)($c->name ?? '')); ?></h4>
+                                <p><?php echo html_escape($sec_card_desc); ?></p>
+                                <a href="#contact-section" class="class-more" onclick="openAdmissionModal(); return false;"><?php echo html_escape($class_more_text); ?> &rarr;</a>
+                            </div>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
+        </div>
+    </section>
+    <?php endif; ?>
+
+    <!-- NOTICE BOARD & GALLERY -->
+    <?php if ($has_sec('notice') || $has_sec('gallery')): ?>
+    <section class="section-pad notice-gallery-bg" id="notice-section">
+        <div class="container">
+            <div class="sec-head-center" style="margin-bottom:20px;">
+                <span class="sec-pill blue"><?php echo html_escape($notice_badge); ?></span><br>
+                <h2><?php echo html_escape($sec_title_of('notice', 'সাম্প্রতিক নোটিশ ও ঘোষণা')); ?></h2>
+            </div>
+
+            <div class="ng-head-row">
+                <div></div>
+                <div class="ng-links">
+                    <?php if (!empty($news_list)): ?><a href="#notice-section"><?php echo html_escape($notice_all_text); ?> &rarr;</a><?php endif; ?>
+                    <?php if (!empty($galleries)): ?><a href="#gallery-section"><?php echo html_escape($gallery_all_text); ?> &rarr;</a><?php endif; ?>
+                </div>
+            </div>
+
+            <?php if ($has_sec('notice') && !empty($news_list)): ?>
+                <div class="notice-cards-row">
+                    <?php foreach (array_slice($news_list, 0, 3) as $news): ?>
+                        <div class="notice-card" onclick='openNewsModal(<?php echo htmlspecialchars(json_encode((string)($news->title ?? '')), ENT_QUOTES, "UTF-8"); ?>, <?php echo htmlspecialchars(json_encode((string)($news->category ?? '')), ENT_QUOTES, "UTF-8"); ?>, <?php echo htmlspecialchars(json_encode((string)($news->publish_date ?? '')), ENT_QUOTES, "UTF-8"); ?>, <?php echo htmlspecialchars(json_encode((string)($news->content ?? '')), ENT_QUOTES, "UTF-8"); ?>)'>
+                            <div class="n-meta">
+                                <span><?php echo html_escape($news->category ?: 'নোটিশ'); ?></span>
+                                <span class="n-date">&bull; <?php echo html_escape((string)($news->publish_date ?? '')); ?></span>
+                            </div>
+                            <h4><?php echo html_escape((string)($news->title ?? '')); ?></h4>
+                            <p><?php echo html_escape(mb_substr(strip_tags((string)($news->content ?? '')), 0, 85)) . '...'; ?></p>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
+
+            <?php if ($has_sec('gallery') && !empty($galleries)): ?>
+                <div class="gallery-grid-3" id="gallery-section">
+                    <?php foreach (array_slice($galleries, 0, 6) as $g): ?>
+                        <div class="gal-tile" onclick="openLightbox('<?php echo get_inst_img($g->image); ?>', '<?php echo html_escape(addslashes((string)($g->title ?? ''))); ?>')">
+                            <?php if (!empty($g->image)): ?>
+                                <img src="<?php echo get_inst_img($g->image); ?>" alt="<?php echo html_escape((string)($g->title ?? 'Gallery')); ?>" loading="lazy">
+                            <?php endif; ?>
+                            <?php if (!empty($g->title)): ?>
+                                <span class="gal-cap"><?php echo html_escape((string)$g->title); ?></span>
+                            <?php endif; ?>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
+        </div>
+    </section>
+    <?php endif; ?>
+
+    <!-- FAQ + MAP/CONTACT -->
+    <section class="section-pad" id="faq-section">
+        <div class="container">
+            <?php if ($has_sec('faq')): ?>
+            <div class="faq-grid">
+                <div class="faq-side">
+                    <span class="sec-pill blue"><?php echo html_escape($faq_badge); ?></span>
+                    <h2><?php echo html_escape($faq_title); ?></h2>
+                    <p><?php echo html_escape($faq_subtitle); ?></p>
+                    <div class="faq-call-card">
+                        <div class="faq-call-top">
+                            <i class="fa-solid fa-phone-volume"></i>
+                            <div>
+                                <small><?php echo html_escape($faq_call_label); ?></small>
+                                <strong><?php echo html_escape($inst_phone !== '' ? $inst_phone : 'যোগাযোগ করুন'); ?></strong>
+                            </div>
+                        </div>
+                        <a href="<?php echo $inst_phone !== '' ? 'tel:' . html_escape($inst_phone) : '#contact-section'; ?>" class="faq-call-btn"><?php echo html_escape($faq_call_btn_text); ?> &rarr;</a>
+                    </div>
+                </div>
+
+                <div>
+                    <?php if (!empty($faqs)): ?>
+                        <?php foreach ($faqs as $idx => $f): ?>
+                            <div class="faq-item <?php echo $idx === 0 ? 'active' : ''; ?>">
+                                <div class="faq-q" onclick="toggleFaq(this)">
+                                    <span><span class="q-num"><?php echo ($idx + 1) . '.'; ?></span><?php echo html_escape((string)($f->question ?? '')); ?></span>
+                                    <span class="q-ico"><i class="fa-solid fa-chevron-down"></i></span>
+                                </div>
+                                <div class="faq-a"><?php echo html_escape((string)($f->answer ?? '')); ?></div>
+                            </div>
+                        <?php endforeach; ?>
+                    <?php endif; ?>
+                </div>
+            </div>
+            <?php endif; ?>
+
+            <!-- Map + Contact Form -->
+            <div class="contact-card" id="contact-section">
+                <div class="map-box">
+                    <?php if ($map_embed !== ''): ?>
+                        <iframe src="<?php echo html_escape($map_embed); ?>" loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="Campus Map"></iframe>
+                    <?php else: ?>
+                        <div class="map-fallback">
+                            <i class="fa-solid fa-map-location-dot"></i>
+                            <strong><?php echo html_escape($inst_name); ?></strong><br>
+                            <span style="font-size:13px; color:var(--muted);"><?php echo html_escape($inst_addr); ?></span>
+                        </div>
+                    <?php endif; ?>
+                </div>
+                <div class="contact-form-wrap">
+                    <form onsubmit="openAdmissionModal(); return false;">
+                        <input type="text" class="cf-input" placeholder="আপনার নাম" required>
+                        <input type="text" class="cf-input" placeholder="মোবাইল নম্বর" required>
+                        <textarea class="cf-input" rows="2" placeholder="আপনার বার্তা"></textarea>
+                        <button type="submit" class="cf-submit"><?php echo html_escape($contact_btn_text); ?> &rarr;</button>
+                    </form>
+                    <div class="cf-note">
+                        <?php echo html_escape($contact_note); ?>
+                        <?php if ($inst_phone !== ''): ?><br><strong style="color:var(--navy);"><?php echo html_escape($inst_phone); ?></strong><?php endif; ?>
+                    </div>
+                </div>
             </div>
         </div>
     </section>
 
-    <!-- Footer -->
-    <footer id="contact-section" class="main-footer">
+    <!-- Wave + Footer -->
+    <div class="wave-top">
+        <svg viewBox="0 0 1440 70" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M0,42 C320,8 620,62 980,30 C1180,12 1340,22 1440,36 L1440,70 L0,70 Z" fill="#f97316"/>
+            <path d="M0,50 C340,14 660,68 1020,36 C1220,18 1360,30 1440,42 L1440,70 L0,70 Z" fill="#071e4d"/>
+        </svg>
+    </div>
+    <footer class="main-footer">
         <div class="container">
-            <div class="footer-cols">
-                <div class="footer-col">
-                    <div class="footer-brand">
-                        <div class="brand-avatar"><?php echo strtoupper(substr($inst_name, 0, 1)); ?></div>
+            <div class="footer-grid">
+                <div>
+                    <div class="f-brand">
+                        <?php if ($inst_logo !== ''): ?>
+                            <img src="<?php echo $inst_logo; ?>" alt="Logo" style="width:40px; height:40px; object-fit:contain; background:#fff; border-radius:50%; padding:3px;">
+                        <?php else: ?>
+                            <div class="brand-avatar" style="width:40px; height:40px; font-size:17px;"><?php echo strtoupper(substr($inst_name, 0, 1)); ?></div>
+                        <?php endif; ?>
                         <div>
                             <strong><?php echo html_escape($inst_name); ?></strong>
                             <span><?php echo html_escape($inst_branch !== '' ? $inst_branch : 'Official Website'); ?></span>
                         </div>
                     </div>
-                    <p class="footer-about-text"><?php echo html_escape($footer_note !== '' ? $footer_note : mb_substr(strip_tags($about_desc), 0, 140)); ?></p>
-                    <div class="social-btns">
-                        <?php if (!empty($frontend_settings->facebook_url)): ?>
-                            <a href="<?php echo html_escape((string)$frontend_settings->facebook_url); ?>" target="_blank" rel="noopener" class="social-btn" aria-label="Facebook"><i class="fa-brands fa-facebook-f"></i></a>
-                        <?php endif; ?>
-                        <?php if (!empty($frontend_settings->youtube_url)): ?>
-                            <a href="<?php echo html_escape((string)$frontend_settings->youtube_url); ?>" target="_blank" rel="noopener" class="social-btn" aria-label="YouTube"><i class="fa-brands fa-youtube"></i></a>
-                        <?php endif; ?>
-                        <?php if (!empty($frontend_settings->twitter_url)): ?>
-                            <a href="<?php echo html_escape((string)$frontend_settings->twitter_url); ?>" target="_blank" rel="noopener" class="social-btn" aria-label="X"><i class="fa-brands fa-x-twitter"></i></a>
-                        <?php endif; ?>
+                    <p class="f-about"><?php echo html_escape($footer_note !== '' ? $footer_note : mb_substr(strip_tags($about_desc), 0, 130)); ?></p>
+                    <div class="f-social">
+                        <?php if (!empty($frontend_settings->facebook_url)): ?><a class="fb" href="<?php echo html_escape((string)$frontend_settings->facebook_url); ?>" target="_blank" rel="noopener"><i class="fa-brands fa-facebook-f"></i></a><?php endif; ?>
+                        <?php if (!empty($frontend_settings->youtube_url)): ?><a class="yt" href="<?php echo html_escape((string)$frontend_settings->youtube_url); ?>" target="_blank" rel="noopener"><i class="fa-brands fa-youtube"></i></a><?php endif; ?>
+                        <?php if (!empty($frontend_settings->twitter_url)): ?><a class="tw" href="<?php echo html_escape((string)$frontend_settings->twitter_url); ?>" target="_blank" rel="noopener"><i class="fa-brands fa-x-twitter"></i></a><?php endif; ?>
                     </div>
                 </div>
 
-                <div class="footer-col">
-                    <h4>Quick Links</h4>
-                    <?php if (!empty($menus)): ?>
-                        <ul class="footer-nav-list">
-                            <?php foreach (array_slice($menus, 0, 6) as $m): ?>
-                                <li><a href="<?php echo html_escape((string)($m->link ?? '')); ?>"><?php echo html_escape((string)($m->title ?? '')); ?></a></li>
-                            <?php endforeach; ?>
-                        </ul>
-                    <?php endif; ?>
-                </div>
-
-                <div class="footer-col">
-                    <h4>Portals</h4>
-                    <ul class="footer-nav-list">
-                        <li><a href="<?php echo site_url('institution/login'); ?>">Student Portal</a></li>
-                        <li><a href="<?php echo site_url('institution/login'); ?>">Parent Portal</a></li>
-                        <li><a href="<?php echo site_url('institution/login'); ?>">Teacher Portal</a></li>
-                        <li><a href="<?php echo site_url('institution/login'); ?>">Admin Panel</a></li>
+                <div>
+                    <h4><?php echo html_escape($footer_col2_title); ?></h4>
+                    <ul class="f-links">
+                        <?php if (!empty($menus)): foreach (array_slice($menus, 0, 5) as $m): ?>
+                            <li><a href="<?php echo html_escape((string)($m->link ?? '#')); ?>"><?php echo html_escape((string)($m->title ?? '')); ?></a></li>
+                        <?php endforeach; endif; ?>
                     </ul>
                 </div>
 
-                <div class="footer-col">
-                    <h4>Contact Us</h4>
-                    <ul class="footer-info-list">
-                        <?php if (!empty($institution->address)): ?>
-                            <li><i class="fa-solid fa-location-dot"></i> <span><?php echo html_escape((string)$institution->address); ?></span></li>
-                        <?php endif; ?>
-                        <?php if (!empty($institution->phone)): ?>
-                            <li><i class="fa-solid fa-phone"></i> <span><?php echo html_escape((string)$institution->phone); ?></span></li>
-                        <?php endif; ?>
-                        <?php if (!empty($institution->email)): ?>
-                            <li><i class="fa-solid fa-envelope"></i> <span><?php echo html_escape((string)$institution->email); ?></span></li>
-                        <?php endif; ?>
+                <div>
+                    <h4><?php echo html_escape($footer_col3_title); ?></h4>
+                    <ul class="f-links">
+                        <li><a href="#" onclick="openAdmissionModal(); return false;">অনলাইন ভর্তি</a></li>
+                        <li><a href="<?php echo site_url('institution/login'); ?>">অনলাইন ফলাফল</a></li>
+                        <li><a href="<?php echo site_url('institution/login'); ?>">Student / Parent Portal</a></li>
+                        <li><a href="#notice-section">নোটিশ বোর্ড</a></li>
                     </ul>
-                    <?php if ($map_embed !== ''): ?>
-                        <div class="footer-map-frame">
-                            <iframe src="<?php echo html_escape($map_embed); ?>" loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="Campus Location"></iframe>
-                        </div>
-                    <?php endif; ?>
+                </div>
+
+                <div>
+                    <h4><?php echo html_escape($footer_col4_title); ?></h4>
+                    <ul class="f-contact">
+                        <?php if ($inst_addr !== ''): ?><li><i class="fa-solid fa-location-dot"></i> <span><?php echo html_escape($inst_addr); ?></span></li><?php endif; ?>
+                        <?php if ($inst_phone !== ''): ?><li><i class="fa-solid fa-phone"></i> <span><?php echo html_escape($inst_phone); ?></span></li><?php endif; ?>
+                        <?php if ($inst_email !== ''): ?><li><i class="fa-solid fa-envelope"></i> <span><?php echo html_escape($inst_email); ?></span></li><?php endif; ?>
+                        <?php if ($office_hours !== ''): ?><li><i class="fa-solid fa-clock"></i> <span><?php echo html_escape($office_hours); ?></span></li><?php endif; ?>
+                    </ul>
                 </div>
             </div>
 
-            <div class="footer-bottom-bar">
-                <p>&copy; <?php echo date('Y'); ?> <strong style="color:#cbd5e1;"><?php echo html_escape($inst_name); ?></strong>. All Rights Reserved.</p>
+            <div class="footer-bottom">
+                <span>&copy; <?php echo date('Y'); ?> <?php echo html_escape($inst_name); ?>। <?php echo html_escape($footer_copyright); ?></span>
+                <span><a href="<?php echo html_escape($privacy_url); ?>"><?php echo html_escape($privacy_text); ?></a> &nbsp;|&nbsp; <a href="<?php echo html_escape($terms_url); ?>"><?php echo html_escape($terms_text); ?></a></span>
             </div>
         </div>
     </footer>
 
     <!-- Lightbox Modal -->
     <div id="lightboxModal" class="modal-backdrop" onclick="closeModal('lightboxModal')">
-        <div class="modal-dialog-box" onclick="event.stopPropagation()" style="text-align: center; max-width: 780px;">
-            <button type="button" class="modal-close-btn" onclick="closeModal('lightboxModal')"><i class="fa-solid fa-xmark"></i></button>
-            <img id="lightboxImg" src="" alt="" style="width: 100%; max-height: 500px; object-fit: contain; border-radius: 12px; margin-bottom: 14px;">
-            <h3 id="lightboxTitle" style="font-size: 18px; font-weight: 800; color: var(--text-heading);"></h3>
+        <div class="modal-box" onclick="event.stopPropagation()" style="text-align:center; max-width:780px;">
+            <button type="button" class="modal-close" onclick="closeModal('lightboxModal')"><i class="fa-solid fa-xmark"></i></button>
+            <img id="lightboxImg" src="" alt="" style="width:100%; max-height:500px; object-fit:contain; border-radius:12px; margin-bottom:12px;">
+            <h3 id="lightboxTitle" style="font-size:18px; color:var(--navy);"></h3>
         </div>
     </div>
 
-    <!-- Article Modal -->
+    <!-- News Modal -->
     <div id="newsModal" class="modal-backdrop" onclick="closeModal('newsModal')">
-        <div class="modal-dialog-box" onclick="event.stopPropagation()" style="max-width: 700px;">
-            <button type="button" class="modal-close-btn" onclick="closeModal('newsModal')"><i class="fa-solid fa-xmark"></i></button>
-            <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 12px;">
-                <span id="modalCategory" style="background: rgba(16,185,129,0.12); color: var(--emerald); font-weight: 800; padding: 2px 9px; border-radius: 6px; font-size: 11.5px; text-transform: uppercase;">Category</span>
-                <span id="modalDate" style="font-size: 12.5px; color: var(--text-muted);"><i class="fa-regular fa-calendar"></i> Date</span>
+        <div class="modal-box" onclick="event.stopPropagation()">
+            <button type="button" class="modal-close" onclick="closeModal('newsModal')"><i class="fa-solid fa-xmark"></i></button>
+            <div style="display:flex; align-items:center; gap:10px; margin-bottom:10px;">
+                <span id="modalCategory" style="background:#fff7ed; color:var(--orange); font-weight:700; padding:2px 10px; border-radius:999px; font-size:12px;"></span>
+                <span id="modalDate" style="font-size:12.5px; color:var(--muted);"></span>
             </div>
-            <h2 id="modalTitle" style="font-size: 23px; font-weight: 900; color: var(--text-heading); margin-bottom: 14px; line-height: 1.3;">Article Title</h2>
-            <div id="modalContent" style="color: var(--text-body); font-size: 14.5px; line-height: 1.8;"></div>
+            <h2 id="modalTitle" style="font-size:22px; color:var(--navy); margin-bottom:12px;"></h2>
+            <div id="modalContent" style="font-size:14.5px; color:#334155; line-height:1.8;"></div>
         </div>
     </div>
 
     <!-- Online Admission Modal -->
     <div id="admissionModal" class="modal-backdrop" onclick="closeModal('admissionModal')">
-        <div class="modal-dialog-box" onclick="event.stopPropagation()" style="max-width: 680px;">
-            <button type="button" class="modal-close-btn" onclick="closeModal('admissionModal')"><i class="fa-solid fa-xmark"></i></button>
-            <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 20px;">
-                <div style="width: 44px; height: 44px; border-radius: 12px; background: rgba(16, 185, 129, 0.12); color: var(--emerald); display: flex; align-items: center; justify-content: center; font-size: 19px;">
+        <div class="modal-box" onclick="event.stopPropagation()">
+            <button type="button" class="modal-close" onclick="closeModal('admissionModal')"><i class="fa-solid fa-xmark"></i></button>
+            <div style="display:flex; align-items:center; gap:12px; margin-bottom:18px;">
+                <div style="width:44px; height:44px; border-radius:12px; background:#fff7ed; color:var(--orange); display:flex; align-items:center; justify-content:center; font-size:20px;">
                     <i class="fa-solid fa-file-signature"></i>
                 </div>
                 <div>
-                    <h2 style="font-size: 19px; font-weight: 800; color: var(--text-heading); margin: 0;">Online Admission Application</h2>
-                    <p style="font-size: 12.5px; color: var(--text-muted); margin: 2px 0 0;"><?php echo html_escape($inst_name . ($inst_branch !== '' ? ' - ' . $inst_branch : '')); ?></p>
+                    <h2 style="font-size:19px; color:var(--navy); margin:0;">অনলাইন ভর্তির আবেদন</h2>
+                    <p style="font-size:12.5px; color:var(--muted); margin:0;"><?php echo html_escape($inst_name . ($inst_branch !== '' ? ' - ' . $inst_branch : '')); ?></p>
                 </div>
             </div>
 
-            <div id="admissionAlertBox" style="display: none; padding: 12px 16px; border-radius: 8px; margin-bottom: 16px; font-size: 13.5px; font-weight: 600;"></div>
+            <div id="admissionAlertBox" style="display:none; padding:12px 14px; border-radius:8px; margin-bottom:14px; font-size:13.5px; font-weight:600;"></div>
 
             <form id="onlineAdmissionForm" onsubmit="handleAdmissionSubmit(event)">
                 <input type="hidden" name="institution_id" value="<?php echo $institution->id; ?>">
-
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px;">
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px;">
                     <div>
-                        <label style="display: block; font-size: 12.5px; font-weight: 700; color: #1e293b; margin-bottom: 5px;">First Name <span style="color: #ef4444;">*</span></label>
-                        <input type="text" name="first_name" required placeholder="Student First Name" style="width: 100%; padding: 10px 12px; border: 1.5px solid #e2e8f0; border-radius: 8px; font-size: 13.5px; outline: none; box-sizing: border-box;">
+                        <label style="display:block; font-size:12.5px; font-weight:700; margin-bottom:4px;">First Name *</label>
+                        <input type="text" name="first_name" required class="cf-input" style="margin:0;">
                     </div>
                     <div>
-                        <label style="display: block; font-size: 12.5px; font-weight: 700; color: #1e293b; margin-bottom: 5px;">Last Name <span style="color: #ef4444;">*</span></label>
-                        <input type="text" name="last_name" required placeholder="Student Last Name" style="width: 100%; padding: 10px 12px; border: 1.5px solid #e2e8f0; border-radius: 8px; font-size: 13.5px; outline: none; box-sizing: border-box;">
+                        <label style="display:block; font-size:12.5px; font-weight:700; margin-bottom:4px;">Last Name *</label>
+                        <input type="text" name="last_name" required class="cf-input" style="margin:0;">
                     </div>
                 </div>
-
-                <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; margin-bottom: 14px;">
+                <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; margin-bottom:12px;">
                     <div>
-                        <label style="display: block; font-size: 12.5px; font-weight: 700; color: #1e293b; margin-bottom: 5px;">Gender <span style="color: #ef4444;">*</span></label>
-                        <select name="gender" required style="width: 100%; padding: 10px 12px; border: 1.5px solid #e2e8f0; border-radius: 8px; font-size: 13.5px; outline: none; background: #ffffff; box-sizing: border-box;">
+                        <label style="display:block; font-size:12.5px; font-weight:700; margin-bottom:4px;">Gender *</label>
+                        <select name="gender" required class="cf-input" style="margin:0; background:#fff;">
                             <option value="Male">Male</option>
                             <option value="Female">Female</option>
                             <option value="Other">Other</option>
                         </select>
                     </div>
                     <div>
-                        <label style="display: block; font-size: 12.5px; font-weight: 700; color: #1e293b; margin-bottom: 5px;">Date of Birth</label>
-                        <input type="date" name="dob" style="width: 100%; padding: 9px 12px; border: 1.5px solid #e2e8f0; border-radius: 8px; font-size: 13px; outline: none; box-sizing: border-box;">
+                        <label style="display:block; font-size:12.5px; font-weight:700; margin-bottom:4px;">Date of Birth</label>
+                        <input type="date" name="dob" class="cf-input" style="margin:0;">
                     </div>
                     <div>
-                        <label style="display: block; font-size: 12.5px; font-weight: 700; color: #1e293b; margin-bottom: 5px;">Target Class <span style="color: #ef4444;">*</span></label>
-                        <select name="class_id" required style="width: 100%; padding: 10px 12px; border: 1.5px solid #e2e8f0; border-radius: 8px; font-size: 13.5px; outline: none; background: #ffffff; box-sizing: border-box;">
+                        <label style="display:block; font-size:12.5px; font-weight:700; margin-bottom:4px;">Target Class *</label>
+                        <select name="class_id" required class="cf-input" style="margin:0; background:#fff;">
                             <option value="">Select Class</option>
-                            <?php if (!empty($classes)): ?>
-                                <?php foreach ($classes as $c): ?>
-                                    <option value="<?php echo $c->id; ?>"><?php echo html_escape((string)($c->name ?? '')); ?></option>
-                                <?php endforeach; ?>
-                            <?php endif; ?>
+                            <?php if (!empty($classes)): foreach ($classes as $c): ?>
+                                <option value="<?php echo $c->id; ?>"><?php echo html_escape((string)($c->name ?? '')); ?></option>
+                            <?php endforeach; endif; ?>
                         </select>
                     </div>
                 </div>
-
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px;">
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px;">
                     <div>
-                        <label style="display: block; font-size: 12.5px; font-weight: 700; color: #1e293b; margin-bottom: 5px;">Contact Phone <span style="color: #ef4444;">*</span></label>
-                        <input type="text" name="phone" required placeholder="017xxxxxxxx" style="width: 100%; padding: 10px 12px; border: 1.5px solid #e2e8f0; border-radius: 8px; font-size: 13.5px; outline: none; box-sizing: border-box;">
+                        <label style="display:block; font-size:12.5px; font-weight:700; margin-bottom:4px;">Contact Phone *</label>
+                        <input type="text" name="phone" required placeholder="017xxxxxxxx" class="cf-input" style="margin:0;">
                     </div>
                     <div>
-                        <label style="display: block; font-size: 12.5px; font-weight: 700; color: #1e293b; margin-bottom: 5px;">Email Address</label>
-                        <input type="email" name="email" placeholder="student@example.com" style="width: 100%; padding: 10px 12px; border: 1.5px solid #e2e8f0; border-radius: 8px; font-size: 13.5px; outline: none; box-sizing: border-box;">
+                        <label style="display:block; font-size:12.5px; font-weight:700; margin-bottom:4px;">Email</label>
+                        <input type="email" name="email" class="cf-input" style="margin:0;">
                     </div>
                 </div>
-
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px;">
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px;">
                     <div>
-                        <label style="display: block; font-size: 12.5px; font-weight: 700; color: #1e293b; margin-bottom: 5px;">Guardian Name <span style="color: #ef4444;">*</span></label>
-                        <input type="text" name="guardian_name" required placeholder="Guardian / Parent Name" style="width: 100%; padding: 10px 12px; border: 1.5px solid #e2e8f0; border-radius: 8px; font-size: 13.5px; outline: none; box-sizing: border-box;">
+                        <label style="display:block; font-size:12.5px; font-weight:700; margin-bottom:4px;">Guardian Name *</label>
+                        <input type="text" name="guardian_name" required class="cf-input" style="margin:0;">
                     </div>
                     <div>
-                        <label style="display: block; font-size: 12.5px; font-weight: 700; color: #1e293b; margin-bottom: 5px;">Guardian Relation</label>
-                        <select name="guardian_relation" style="width: 100%; padding: 10px 12px; border: 1.5px solid #e2e8f0; border-radius: 8px; font-size: 13.5px; outline: none; background: #ffffff; box-sizing: border-box;">
+                        <label style="display:block; font-size:12.5px; font-weight:700; margin-bottom:4px;">Relation</label>
+                        <select name="guardian_relation" class="cf-input" style="margin:0; background:#fff;">
                             <option value="Father">Father</option>
                             <option value="Mother">Mother</option>
                             <option value="Guardian">Guardian</option>
@@ -1307,17 +1514,13 @@
                         </select>
                     </div>
                 </div>
-
-                <div style="margin-bottom: 18px;">
-                    <label style="display: block; font-size: 12.5px; font-weight: 700; color: #1e293b; margin-bottom: 5px;">Address</label>
-                    <textarea name="address" rows="2" placeholder="Present Address / Location" style="width: 100%; padding: 10px 12px; border: 1.5px solid #e2e8f0; border-radius: 8px; font-size: 13.5px; outline: none; box-sizing: border-box; resize: vertical;"></textarea>
+                <div style="margin-bottom:16px;">
+                    <label style="display:block; font-size:12.5px; font-weight:700; margin-bottom:4px;">Address</label>
+                    <textarea name="address" rows="2" class="cf-input" style="margin:0; resize:vertical;"></textarea>
                 </div>
-
-                <div style="display: flex; align-items: center; justify-content: flex-end; gap: 10px; border-top: 1px solid #f1f5f9; padding-top: 16px;">
-                    <button type="button" onclick="closeModal('admissionModal')" style="padding: 10px 18px; border-radius: 8px; border: 1px solid #cbd5e1; background: #ffffff; color: #475569; font-weight: 700; font-size: 13.5px; cursor: pointer;">Cancel</button>
-                    <button type="submit" id="admissionSubmitBtn" style="padding: 10px 24px; border-radius: 8px; border: none; background: linear-gradient(135deg, #10b981, #06b6d4); color: #04121b; font-weight: 800; font-size: 13.5px; cursor: pointer; box-shadow: 0 4px 12px rgba(16, 185, 129, 0.25);">
-                        <i class="fa-solid fa-paper-plane" style="margin-right: 5px;"></i> Submit Application
-                    </button>
+                <div style="display:flex; justify-content:flex-end; gap:10px;">
+                    <button type="button" onclick="closeModal('admissionModal')" class="btn-nav-login" style="cursor:pointer;">Cancel</button>
+                    <button type="submit" id="admissionSubmitBtn" class="btn-nav-apply"><i class="fa-solid fa-paper-plane"></i> Submit Application</button>
                 </div>
             </form>
         </div>
@@ -1325,97 +1528,63 @@
 
     <script>
         function openAdmissionModal() {
-            const modal = document.getElementById('admissionModal');
-            if (modal) {
-                const alertBox = document.getElementById('admissionAlertBox');
-                if (alertBox) alertBox.style.display = 'none';
-                modal.style.display = 'flex';
+            const m = document.getElementById('admissionModal');
+            if (m) {
+                const a = document.getElementById('admissionAlertBox');
+                if (a) a.style.display = 'none';
+                m.style.display = 'flex';
             }
         }
-
         function handleAdmissionSubmit(e) {
             e.preventDefault();
             const form = document.getElementById('onlineAdmissionForm');
-            const submitBtn = document.getElementById('admissionSubmitBtn');
-            const alertBox = document.getElementById('admissionAlertBox');
-            const formData = new FormData(form);
-
-            submitBtn.disabled = true;
-            submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Submitting...';
-
-            fetch('<?php echo site_url("institution/submit_online_admission"); ?>', {
-                method: 'POST',
-                body: formData
-            })
-            .then(res => res.json())
-            .then(data => {
-                submitBtn.disabled = false;
-                submitBtn.innerHTML = '<i class="fa-solid fa-paper-plane" style="margin-right: 5px;"></i> Submit Application';
-
-                if (data.status === 'success') {
-                    alertBox.style.display = 'block';
-                    alertBox.style.background = '#dcfce7';
-                    alertBox.style.color = '#15803d';
-                    alertBox.style.border = '1px solid #bbf7d0';
-                    alertBox.innerHTML = '<i class="fa-solid fa-circle-check" style="margin-right: 6px;"></i> ';
-                    alertBox.appendChild(document.createTextNode(data.message || ''));
-                    form.reset();
-                    setTimeout(() => { closeModal('admissionModal'); }, 4000);
-                } else {
-                    alertBox.style.display = 'block';
-                    alertBox.style.background = '#fee2e2';
-                    alertBox.style.color = '#b91c1c';
-                    alertBox.style.border = '1px solid #fecaca';
-                    alertBox.innerHTML = '<i class="fa-solid fa-circle-exclamation" style="margin-right: 6px;"></i> ' + (data.message || 'Submission failed.');
-                }
-            })
-            .catch(() => {
-                submitBtn.disabled = false;
-                submitBtn.innerHTML = '<i class="fa-solid fa-paper-plane" style="margin-right: 5px;"></i> Submit Application';
-                alertBox.style.display = 'block';
-                alertBox.style.background = '#fee2e2';
-                alertBox.style.color = '#b91c1c';
-                alertBox.style.border = '1px solid #fecaca';
-                alertBox.innerHTML = '<i class="fa-solid fa-circle-exclamation" style="margin-right: 6px;"></i> Submission error. Please try again.';
-            });
+            const btn = document.getElementById('admissionSubmitBtn');
+            const box = document.getElementById('admissionAlertBox');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Submitting...';
+            fetch('<?php echo site_url("institution/submit_online_admission"); ?>', { method: 'POST', body: new FormData(form) })
+                .then(r => r.json())
+                .then(d => {
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Submit Application';
+                    box.style.display = 'block';
+                    if (d.status === 'success') {
+                        box.style.background = '#dcfce7'; box.style.color = '#15803d'; box.style.border = '1px solid #bbf7d0';
+                        box.textContent = d.message || 'আবেদন সফলভাবে জমা হয়েছে।';
+                        form.reset();
+                        setTimeout(() => closeModal('admissionModal'), 3500);
+                    } else {
+                        box.style.background = '#fee2e2'; box.style.color = '#b91c1c'; box.style.border = '1px solid #fecaca';
+                        box.textContent = d.message || 'Submission failed.';
+                    }
+                })
+                .catch(() => {
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Submit Application';
+                    box.style.display = 'block';
+                    box.style.background = '#fee2e2'; box.style.color = '#b91c1c'; box.style.border = '1px solid #fecaca';
+                    box.textContent = 'Submission error. Please try again.';
+                });
         }
-
-        function toggleFaq(element) {
-            const item = element.parentElement;
-            const answer = item.querySelector('.faq-answer');
-            const isActive = item.classList.contains('active');
-
-            document.querySelectorAll('.faq-item').forEach(i => {
-                i.classList.remove('active');
-                const a = i.querySelector('.faq-answer');
-                if (a) a.style.display = 'none';
-            });
-
-            if (!isActive) {
-                item.classList.add('active');
-                answer.style.display = 'block';
-            }
+        function toggleFaq(el) {
+            const item = el.parentElement;
+            const active = item.classList.contains('active');
+            document.querySelectorAll('.faq-item').forEach(i => i.classList.remove('active'));
+            if (!active) item.classList.add('active');
         }
-
         function openLightbox(url, title) {
             document.getElementById('lightboxImg').src = url;
             document.getElementById('lightboxTitle').innerText = title;
             document.getElementById('lightboxModal').style.display = 'flex';
         }
-
         function openNewsModal(title, category, date, content) {
             document.getElementById('modalTitle').innerText = title || '';
             document.getElementById('modalCategory').innerText = category || '';
-            const dateEl = document.getElementById('modalDate');
-            dateEl.innerHTML = '<i class="fa-regular fa-calendar"></i> ';
-            dateEl.appendChild(document.createTextNode(date || ''));
+            document.getElementById('modalDate').innerText = date || '';
             document.getElementById('modalContent').innerText = content || '';
             document.getElementById('newsModal').style.display = 'flex';
         }
-
-        function closeModal(modalId) {
-            document.getElementById(modalId).style.display = 'none';
-        }
+        function closeModal(id) { document.getElementById(id).style.display = 'none'; }
     </script>
 </body>
 </html>

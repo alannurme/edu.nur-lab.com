@@ -4461,6 +4461,28 @@ class Institution extends CI_Controller {
         $institution = $this->_check_auth();
         if (!$institution) redirect('institution/login');
 
+        // Self-heal optional columns on inst_frontend_settings so live DB never errors
+        if ($this->db->table_exists('inst_frontend_settings')) {
+            $ensure_cols = array(
+                'stat_students'         => "VARCHAR(100) NULL DEFAULT ''",
+                'stat_faculty'          => "VARCHAR(100) NULL DEFAULT ''",
+                'stat_classrooms'       => "VARCHAR(100) NULL DEFAULT ''",
+                'stat_result'           => "VARCHAR(100) NULL DEFAULT ''",
+                'stat_students_label'   => "VARCHAR(150) NULL DEFAULT ''",
+                'stat_faculty_label'    => "VARCHAR(150) NULL DEFAULT ''",
+                'stat_classrooms_label' => "VARCHAR(150) NULL DEFAULT ''",
+                'stat_result_label'     => "VARCHAR(150) NULL DEFAULT ''",
+                'map_embed_url'         => "TEXT NULL",
+                'footer_note'           => "TEXT NULL",
+                'extra_content'         => "LONGTEXT NULL"
+            );
+            foreach ($ensure_cols as $col => $def) {
+                if (!$this->db->field_exists($col, 'inst_frontend_settings')) {
+                    $this->db->query("ALTER TABLE `inst_frontend_settings` ADD COLUMN `{$col}` {$def}");
+                }
+            }
+        }
+
         $setting = $this->db->get_where('inst_frontend_settings', array('institution_id' => $institution->id))->row();
         if (!$setting) {
             $this->db->insert('inst_frontend_settings', array(
@@ -4471,7 +4493,63 @@ class Institution extends CI_Controller {
             $setting = $this->db->get_where('inst_frontend_settings', array('institution_id' => $institution->id))->row();
         }
 
+        $existing_extra = array();
+        if (!empty($setting->extra_content)) {
+            $dec = json_decode((string)$setting->extra_content, true);
+            if (is_array($dec)) {
+                $existing_extra = $dec;
+            }
+        }
+
         if ($this->input->post()) {
+            $inst_dir_name = 'institution_' . $institution->id;
+            $inst_dir_path = FCPATH . 'uploads/' . $inst_dir_name . '/';
+            if (!is_dir($inst_dir_path)) {
+                @mkdir($inst_dir_path, 0755, true);
+            }
+
+            $extra_keys = array(
+                'nav_login_text', 'hero_pill_text', 'hero_ribbon_text', 'hero_call_label',
+                'hero_explore_btn_text', 'hero_badge_1', 'hero_badge_2', 'hero_badge_3', 'hero_float_badge',
+                'result_card_title', 'result_card_badge', 'result_card_rows', 'result_card_footer', 'result_card_url',
+                'prog1_kicker', 'prog1_title', 'prog1_desc', 'prog1_btn_text', 'prog1_btn_url',
+                'prog2_kicker', 'prog2_title', 'prog2_desc', 'prog2_btn_text', 'prog2_btn_url',
+                'about_badge', 'about_btn_text', 'about_btn_url', 'about_quote', 'about_quote_author',
+                'academic_badge', 'academic_title', 'academic_subtitle',
+                'kg_band_title', 'kg_band_subtitle', 'sec_band_title', 'sec_band_subtitle',
+                'kg_card_desc', 'sec_card_desc', 'class_more_text',
+                'notice_badge', 'notice_all_text', 'gallery_all_text',
+                'faq_badge', 'faq_title', 'faq_subtitle', 'faq_call_label', 'faq_call_btn_text',
+                'contact_note', 'contact_btn_text',
+                'footer_col2_title', 'footer_col3_title', 'footer_col4_title',
+                'office_hours', 'footer_copyright', 'privacy_text', 'privacy_url', 'terms_text', 'terms_url'
+            );
+            $new_extra = $existing_extra;
+            foreach ($extra_keys as $ek) {
+                if ($this->input->post('extra_' . $ek) !== null) {
+                    $new_extra[$ek] = trim((string)$this->input->post('extra_' . $ek));
+                }
+            }
+
+            // Optional image uploads for program cards & about secondary photo
+            $extra_img_fields = array('prog1_image', 'prog2_image', 'about_sub_image');
+            foreach ($extra_img_fields as $img_field) {
+                if (!empty($_FILES[$img_field]['name'])) {
+                    $config = array('upload_path' => $inst_dir_path, 'allowed_types' => 'jpg|jpeg|png|gif|webp', 'encrypt_name' => TRUE);
+                    $this->load->library('upload', $config);
+                    $this->upload->initialize($config);
+                    if ($this->upload->do_upload($img_field)) {
+                        $up = $this->upload->data();
+                        $new_extra[$img_field] = $inst_dir_name . '/' . $up['file_name'];
+                    }
+                } elseif ($this->input->post($img_field . '_file_manager')) {
+                    $sel = str_replace(array('../', '..\\'), '', trim((string)$this->input->post($img_field . '_file_manager')));
+                    if ($sel !== '' && file_exists(FCPATH . 'uploads/' . $sel)) {
+                        $new_extra[$img_field] = $sel;
+                    }
+                }
+            }
+
             $update_data = array(
                 'hero_title'        => trim((string)$this->input->post('hero_title')),
                 'hero_subtitle'     => trim((string)$this->input->post('hero_subtitle')),
@@ -4492,14 +4570,9 @@ class Institution extends CI_Controller {
                 'stat_classrooms_label' => trim((string)$this->input->post('stat_classrooms_label')),
                 'stat_result_label'     => trim((string)$this->input->post('stat_result_label')),
                 'map_embed_url'     => trim((string)$this->input->post('map_embed_url')),
-                'footer_note'       => trim((string)$this->input->post('footer_note'))
+                'footer_note'       => trim((string)$this->input->post('footer_note')),
+                'extra_content'     => json_encode($new_extra, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)
             );
-
-            $inst_dir_name = 'institution_' . $institution->id;
-            $inst_dir_path = FCPATH . 'uploads/' . $inst_dir_name . '/';
-            if (!is_dir($inst_dir_path)) {
-                @mkdir($inst_dir_path, 0755, true);
-            }
 
             if (!empty($_FILES['hero_image']['name'])) {
                 $config = array('upload_path' => $inst_dir_path, 'allowed_types' => 'jpg|jpeg|png|gif|webp', 'encrypt_name' => TRUE);
@@ -4586,6 +4659,7 @@ class Institution extends CI_Controller {
         $data = array(
             'institution'          => $institution,
             'setting'              => $setting,
+            'extra'                => $existing_extra,
             'file_manager_images'  => $fm_images,
             'success'              => $this->session->flashdata('success') ?? '',
             'error'                => $this->session->flashdata('error') ?? ''

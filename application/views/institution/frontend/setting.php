@@ -503,6 +503,324 @@
                             </button>
                         </div>
                     </div>
+
+                    <?php
+                    $ex = (isset($extra) && is_array($extra)) ? $extra : array();
+                    $ev = function ($k, $d = '') use ($ex) {
+                        return html_escape(isset($ex[$k]) && $ex[$k] !== '' ? (string)$ex[$k] : $d);
+                    };
+                    ?>
+
+                    <!-- Hero Extra Controls -->
+                    <div class="settings-card">
+                        <div class="settings-header">
+                            <h3><i class="fa-solid fa-sliders" style="color:#0a2a6b;"></i> Hero Extra Texts, Badges &amp; Result Card</h3>
+                        </div>
+                        <div class="form-grid-2">
+                            <div class="form-group">
+                                <label>Navbar Login Button Text</label>
+                                <input type="text" name="extra_nav_login_text" class="form-control" value="<?php echo $ev('nav_login_text'); ?>" placeholder="Portal Login">
+                            </div>
+                            <div class="form-group">
+                                <label>Hero Top Pill Text</label>
+                                <input type="text" name="extra_hero_pill_text" class="form-control" value="<?php echo $ev('hero_pill_text'); ?>" placeholder="খালি থাকলে স্কুলের নাম দেখাবে">
+                            </div>
+                            <div class="form-group">
+                                <label>Hero Ribbon / Highlight Bar Text</label>
+                                <input type="text" name="extra_hero_ribbon_text" class="form-control" value="<?php echo $ev('hero_ribbon_text'); ?>" placeholder="e.g. ষষ্ঠ থেকে দশম শ্রেণী">
+                            </div>
+                            <div class="form-group">
+                                <label>Hero Secondary Button Text</label>
+                                <input type="text" name="extra_hero_explore_btn_text" class="form-control" value="<?php echo $ev('hero_explore_btn_text'); ?>" placeholder="Portal Login">
+                            </div>
+                            <div class="form-group">
+                                <label>Hero Call Label</label>
+                                <input type="text" name="extra_hero_call_label" class="form-control" value="<?php echo $ev('hero_call_label'); ?>" placeholder="কল করুন">
+                            </div>
+                            <div class="form-group">
+                                <label>Hero Photo Floating Badge (Top Right)</label>
+                                <input type="text" name="extra_hero_float_badge" class="form-control" value="<?php echo $ev('hero_float_badge'); ?>" placeholder="e.g. SSC প্রস্তুতি ব্যাচ">
+                            </div>
+                        </div>
+                        <div class="form-grid-2">
+                            <div class="form-group">
+                                <label>Hero Mini Badge 1</label>
+                                <input type="text" name="extra_hero_badge_1" class="form-control" value="<?php echo $ev('hero_badge_1'); ?>" placeholder="পরীক্ষা প্রস্তুতি">
+                            </div>
+                            <div class="form-group">
+                                <label>Hero Mini Badge 2</label>
+                                <input type="text" name="extra_hero_badge_2" class="form-control" value="<?php echo $ev('hero_badge_2'); ?>" placeholder="নিয়মিত মডেল টেস্ট">
+                            </div>
+                            <div class="form-group">
+                                <label>Hero Mini Badge 3</label>
+                                <input type="text" name="extra_hero_badge_3" class="form-control" value="<?php echo $ev('hero_badge_3'); ?>" placeholder="ছোট ব্যাচে যত্ন">
+                            </div>
+                        </div>
+
+                        <hr style="border:none; border-top:1px solid #f1f5f9; margin: 18px 0;">
+                        <h4 style="font-size:14.5px; font-weight:800; color:#0f172a; margin-bottom:14px;"><i class="fa-solid fa-trophy" style="color:#f97316;"></i> Floating Exam Result Card (Hero)</h4>
+                        <div class="form-grid-2">
+                            <div class="form-group">
+                                <label>Result Card Title</label>
+                                <input type="text" name="extra_result_card_title" class="form-control" value="<?php echo $ev('result_card_title'); ?>" placeholder="পরীক্ষার ফলাফল">
+                            </div>
+                            <div class="form-group">
+                                <label>Result Card Top Badge</label>
+                                <input type="text" name="extra_result_card_badge" class="form-control" value="<?php echo $ev('result_card_badge'); ?>" placeholder="A+">
+                            </div>
+                            <div class="form-group">
+                                <label>Result Card Footer Link Text</label>
+                                <input type="text" name="extra_result_card_footer" class="form-control" value="<?php echo $ev('result_card_footer'); ?>" placeholder="অনলাইনে ফলাফল দেখুন">
+                            </div>
+                            <div class="form-group">
+                                <label>Result Card Footer URL</label>
+                                <input type="text" name="extra_result_card_url" class="form-control" value="<?php echo $ev('result_card_url'); ?>" placeholder="institution/login">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Result Card Rows (প্রতি লাইনে: বিষয় | গ্রেড)</label>
+                            <textarea name="extra_result_card_rows" class="form-control" rows="4" placeholder="বাংলা | A+&#10;ইংরেজি | A+&#10;গণিত | A+&#10;বিজ্ঞান | A+"><?php echo $ev('result_card_rows'); ?></textarea>
+                        </div>
+                    </div>
+
+                    <!-- Dual Program Cards -->
+                    <div class="settings-card">
+                        <div class="settings-header">
+                            <h3><i class="fa-solid fa-layer-group" style="color:#f97316;"></i> Dual Program Cards (Hero নিচের ২টি কার্ড)</h3>
+                        </div>
+                        <h4 style="font-size:14px; font-weight:800; color:#0f172a; margin-bottom:12px;">Card 1 (Light Card — Kindergarten &amp; Primary)</h4>
+                        <div class="form-grid-2">
+                            <div class="form-group">
+                                <label>Kicker / Badge</label>
+                                <input type="text" name="extra_prog1_kicker" class="form-control" value="<?php echo $ev('prog1_kicker'); ?>" placeholder="Kindergarten & Primary">
+                            </div>
+                            <div class="form-group">
+                                <label>Title</label>
+                                <input type="text" name="extra_prog1_title" class="form-control" value="<?php echo $ev('prog1_title'); ?>" placeholder="প্লে থেকে পঞ্চম শ্রেণী">
+                            </div>
+                            <div class="form-group">
+                                <label>Subtitle / Description</label>
+                                <input type="text" name="extra_prog1_desc" class="form-control" value="<?php echo $ev('prog1_desc'); ?>" placeholder="Play to Class 5 • ভিত্তি গড়ার যত্নে শেখা">
+                            </div>
+                            <div class="form-group">
+                                <label>Button Text &amp; URL</label>
+                                <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                                    <input type="text" name="extra_prog1_btn_text" class="form-control" value="<?php echo $ev('prog1_btn_text'); ?>" placeholder="বিস্তারিত জানুন">
+                                    <input type="text" name="extra_prog1_btn_url" class="form-control" value="<?php echo $ev('prog1_btn_url'); ?>" placeholder="#academic-section">
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label>Card 1 Image <?php if (!empty($ex['prog1_image'])): ?><small style="color:#16a34a;">(Uploaded)</small><?php endif; ?></label>
+                                <input type="file" name="prog1_image" accept="image/*" class="form-control" style="font-size:13px;">
+                            </div>
+                        </div>
+
+                        <hr style="border:none; border-top:1px solid #f1f5f9; margin: 16px 0;">
+                        <h4 style="font-size:14px; font-weight:800; color:#0f172a; margin-bottom:12px;">Card 2 (Dark Card — Coaching Program)</h4>
+                        <div class="form-grid-2">
+                            <div class="form-group">
+                                <label>Kicker / Badge</label>
+                                <input type="text" name="extra_prog2_kicker" class="form-control" value="<?php echo $ev('prog2_kicker'); ?>" placeholder="Coaching Program">
+                            </div>
+                            <div class="form-group">
+                                <label>Title</label>
+                                <input type="text" name="extra_prog2_title" class="form-control" value="<?php echo $ev('prog2_title'); ?>" placeholder="কোচিং ক্লাস">
+                            </div>
+                            <div class="form-group">
+                                <label>Subtitle / Description</label>
+                                <input type="text" name="extra_prog2_desc" class="form-control" value="<?php echo $ev('prog2_desc'); ?>" placeholder="ষষ্ঠ থেকে দশম শ্রেণী • পরীক্ষামুখী প্রস্তুতি">
+                            </div>
+                            <div class="form-group">
+                                <label>Button Text &amp; URL (#admission দিলে ফর্ম খুলবে)</label>
+                                <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                                    <input type="text" name="extra_prog2_btn_text" class="form-control" value="<?php echo $ev('prog2_btn_text'); ?>" placeholder="ভর্তি করুন">
+                                    <input type="text" name="extra_prog2_btn_url" class="form-control" value="<?php echo $ev('prog2_btn_url'); ?>" placeholder="#admission">
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label>Card 2 Image <?php if (!empty($ex['prog2_image'])): ?><small style="color:#16a34a;">(Uploaded)</small><?php endif; ?></label>
+                                <input type="file" name="prog2_image" accept="image/*" class="form-control" style="font-size:13px;">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- About Extra Controls -->
+                    <div class="settings-card">
+                        <div class="settings-header">
+                            <h3><i class="fa-solid fa-quote-left" style="color:#059669;"></i> About Extra (Badge, Quote &amp; 2nd Image)</h3>
+                        </div>
+                        <div class="form-grid-2">
+                            <div class="form-group">
+                                <label>About Section Badge</label>
+                                <input type="text" name="extra_about_badge" class="form-control" value="<?php echo $ev('about_badge'); ?>" placeholder="আমাদের সম্পর্কে">
+                            </div>
+                            <div class="form-group">
+                                <label>About Button Text &amp; URL</label>
+                                <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                                    <input type="text" name="extra_about_btn_text" class="form-control" value="<?php echo $ev('about_btn_text'); ?>" placeholder="আমাদের সম্পর্কে জানুন">
+                                    <input type="text" name="extra_about_btn_url" class="form-control" value="<?php echo $ev('about_btn_url'); ?>" placeholder="#academic-section">
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label>Principal / Founder Quote</label>
+                                <input type="text" name="extra_about_quote" class="form-control" value="<?php echo $ev('about_quote'); ?>" placeholder="প্রতিটি শিশুর সম্ভাবনাকে আমরা লালন করি...">
+                            </div>
+                            <div class="form-group">
+                                <label>Quote Author / Designation</label>
+                                <input type="text" name="extra_about_quote_author" class="form-control" value="<?php echo $ev('about_quote_author'); ?>" placeholder="প্রতিষ্ঠাতা ও প্রধান শিক্ষক">
+                            </div>
+                            <div class="form-group">
+                                <label>About Secondary Image (Collage) <?php if (!empty($ex['about_sub_image'])): ?><small style="color:#16a34a;">(Uploaded)</small><?php endif; ?></label>
+                                <input type="file" name="about_sub_image" accept="image/*" class="form-control" style="font-size:13px;">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Academic & Section Headings -->
+                    <div class="settings-card">
+                        <div class="settings-header">
+                            <h3><i class="fa-solid fa-graduation-cap" style="color:#2563eb;"></i> Academic, Notice, Gallery &amp; FAQ Headings</h3>
+                        </div>
+                        <div class="form-grid-2">
+                            <div class="form-group">
+                                <label>Academic Badge</label>
+                                <input type="text" name="extra_academic_badge" class="form-control" value="<?php echo $ev('academic_badge'); ?>" placeholder="আমাদের একাডেমিক">
+                            </div>
+                            <div class="form-group">
+                                <label>Academic Heading</label>
+                                <input type="text" name="extra_academic_title" class="form-control" value="<?php echo $ev('academic_title'); ?>" placeholder="শ্রেণিভিত্তিক শিক্ষা কার্যক্রম">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Academic Subtitle</label>
+                            <input type="text" name="extra_academic_subtitle" class="form-control" value="<?php echo $ev('academic_subtitle'); ?>" placeholder="প্লে থেকে দশম শ্রেণী পর্যন্ত প্রতিটি ধাপে সাজানো পাঠদান ও মূল্যায়ন।">
+                        </div>
+                        <div class="form-grid-2">
+                            <div class="form-group">
+                                <label>Primary Band Title</label>
+                                <input type="text" name="extra_kg_band_title" class="form-control" value="<?php echo $ev('kg_band_title'); ?>" placeholder="KINDERGARTEN & PRIMARY">
+                            </div>
+                            <div class="form-group">
+                                <label>Primary Band Subtitle</label>
+                                <input type="text" name="extra_kg_band_subtitle" class="form-control" value="<?php echo $ev('kg_band_subtitle'); ?>" placeholder="প্লে থেকে পঞ্চম শ্রেণী">
+                            </div>
+                            <div class="form-group">
+                                <label>Coaching Band Title</label>
+                                <input type="text" name="extra_sec_band_title" class="form-control" value="<?php echo $ev('sec_band_title'); ?>" placeholder="COACHING PROGRAM">
+                            </div>
+                            <div class="form-group">
+                                <label>Coaching Band Subtitle</label>
+                                <input type="text" name="extra_sec_band_subtitle" class="form-control" value="<?php echo $ev('sec_band_subtitle'); ?>" placeholder="কোচিং ক্লাস ষষ্ঠ থেকে দশম শ্রেণী">
+                            </div>
+                            <div class="form-group">
+                                <label>Primary Class Card Default Note</label>
+                                <input type="text" name="extra_kg_card_desc" class="form-control" value="<?php echo $ev('kg_card_desc'); ?>" placeholder="ভিত্তি গঠন ও নিয়মিত মূল্যায়ন">
+                            </div>
+                            <div class="form-group">
+                                <label>Coaching Class Card Default Note</label>
+                                <input type="text" name="extra_sec_card_desc" class="form-control" value="<?php echo $ev('sec_card_desc'); ?>" placeholder="নিয়মিত টেস্ট, সাজেশন ও রিভিশন">
+                            </div>
+                            <div class="form-group">
+                                <label>Class Card Link Text</label>
+                                <input type="text" name="extra_class_more_text" class="form-control" value="<?php echo $ev('class_more_text'); ?>" placeholder="বিস্তারিত">
+                            </div>
+                            <div class="form-group">
+                                <label>Notice Section Badge</label>
+                                <input type="text" name="extra_notice_badge" class="form-control" value="<?php echo $ev('notice_badge'); ?>" placeholder="নোটিশ বোর্ড">
+                            </div>
+                            <div class="form-group">
+                                <label>"All Notices" Link Text</label>
+                                <input type="text" name="extra_notice_all_text" class="form-control" value="<?php echo $ev('notice_all_text'); ?>" placeholder="সব নোটিশ দেখুন">
+                            </div>
+                            <div class="form-group">
+                                <label>"All Photos" Link Text</label>
+                                <input type="text" name="extra_gallery_all_text" class="form-control" value="<?php echo $ev('gallery_all_text'); ?>" placeholder="সব ছবি দেখুন">
+                            </div>
+                        </div>
+
+                        <hr style="border:none; border-top:1px solid #f1f5f9; margin: 16px 0;">
+                        <div class="form-grid-2">
+                            <div class="form-group">
+                                <label>FAQ Badge</label>
+                                <input type="text" name="extra_faq_badge" class="form-control" value="<?php echo $ev('faq_badge'); ?>" placeholder="সাধারণ জিজ্ঞাসা">
+                            </div>
+                            <div class="form-group">
+                                <label>FAQ Heading</label>
+                                <input type="text" name="extra_faq_title" class="form-control" value="<?php echo $ev('faq_title'); ?>" placeholder="আপনার প্রশ্নের উত্তর">
+                            </div>
+                            <div class="form-group">
+                                <label>FAQ Call Card Label</label>
+                                <input type="text" name="extra_faq_call_label" class="form-control" value="<?php echo $ev('faq_call_label'); ?>" placeholder="আরও জানতে কল করুন">
+                            </div>
+                            <div class="form-group">
+                                <label>FAQ Call Button Text</label>
+                                <input type="text" name="extra_faq_call_btn_text" class="form-control" value="<?php echo $ev('faq_call_btn_text'); ?>" placeholder="সরাসরি যোগাযোগ">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>FAQ Subtitle</label>
+                            <input type="text" name="extra_faq_subtitle" class="form-control" value="<?php echo $ev('faq_subtitle'); ?>" placeholder="ভর্তি, ক্লাস, ফলাফল ও পোর্টাল নিয়ে সাধারণ প্রশ্নের উত্তর এখানে পাবেন।">
+                        </div>
+                        <div class="form-grid-2">
+                            <div class="form-group">
+                                <label>Contact Card Side Note</label>
+                                <input type="text" name="extra_contact_note" class="form-control" value="<?php echo $ev('contact_note'); ?>" placeholder="আমাদের অফিসে সরাসরি আসুন অথবা ফোন / ইমেইলে যোগাযোগ করুন।">
+                            </div>
+                            <div class="form-group">
+                                <label>Contact Form Button Text</label>
+                                <input type="text" name="extra_contact_btn_text" class="form-control" value="<?php echo $ev('contact_btn_text'); ?>" placeholder="বার্তা পাঠান">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Footer Labels & Hours -->
+                    <div class="settings-card">
+                        <div class="settings-header">
+                            <h3><i class="fa-solid fa-shoe-prints" style="color:#0a2a6b;"></i> Footer Headings, Office Hours &amp; Legal Links</h3>
+                        </div>
+                        <div class="form-grid-2">
+                            <div class="form-group">
+                                <label>Footer Column 2 Title</label>
+                                <input type="text" name="extra_footer_col2_title" class="form-control" value="<?php echo $ev('footer_col2_title'); ?>" placeholder="গুরুত্বপূর্ণ লিংক">
+                            </div>
+                            <div class="form-group">
+                                <label>Footer Column 3 Title</label>
+                                <input type="text" name="extra_footer_col3_title" class="form-control" value="<?php echo $ev('footer_col3_title'); ?>" placeholder="আমাদের সেবা">
+                            </div>
+                            <div class="form-group">
+                                <label>Footer Column 4 Title</label>
+                                <input type="text" name="extra_footer_col4_title" class="form-control" value="<?php echo $ev('footer_col4_title'); ?>" placeholder="যোগাযোগ">
+                            </div>
+                            <div class="form-group">
+                                <label>Office Hours</label>
+                                <input type="text" name="extra_office_hours" class="form-control" value="<?php echo $ev('office_hours'); ?>" placeholder="শনি - বৃহস্পতি: সকাল ৯টা - বিকেল ৫টা">
+                            </div>
+                            <div class="form-group">
+                                <label>Copyright Text (after school name)</label>
+                                <input type="text" name="extra_footer_copyright" class="form-control" value="<?php echo $ev('footer_copyright'); ?>" placeholder="সর্বস্বত্ব সংরক্ষিত।">
+                            </div>
+                            <div class="form-group">
+                                <label>Privacy Policy Text &amp; URL</label>
+                                <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                                    <input type="text" name="extra_privacy_text" class="form-control" value="<?php echo $ev('privacy_text'); ?>" placeholder="প্রাইভেসি পলিসি">
+                                    <input type="text" name="extra_privacy_url" class="form-control" value="<?php echo $ev('privacy_url'); ?>" placeholder="#">
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label>Terms Text &amp; URL</label>
+                                <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                                    <input type="text" name="extra_terms_text" class="form-control" value="<?php echo $ev('terms_text'); ?>" placeholder="শর্তাবলী">
+                                    <input type="text" name="extra_terms_url" class="form-control" value="<?php echo $ev('terms_url'); ?>" placeholder="#">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div style="margin-top: 24px;">
+                            <button type="submit" class="btn-submit">
+                                <i class="fa-solid fa-floppy-disk"></i> Save All Frontend Settings
+                            </button>
+                        </div>
+                    </div>
                 </form>
             </main>
     </div>
