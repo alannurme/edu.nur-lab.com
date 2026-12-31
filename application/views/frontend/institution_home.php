@@ -562,45 +562,39 @@
         .hero-float-top i { color: var(--orange); }
 
         .hero-result-card {
-            position: relative; left: auto; bottom: auto; z-index: 4;
-            width: 100%; margin-top: 14px;
-            background: #fff; border-radius: 14px;
-            box-shadow: 0 12px 28px rgba(10, 42, 107, 0.14);
+            position: relative; z-index: 2;
+            width: 100%; max-width: 310px; margin-top: 20px;
+            background: #fff; border-radius: 16px;
+            box-shadow: 0 16px 34px rgba(10, 42, 107, 0.16);
             border: 1px solid #e2e8f0; overflow: hidden;
-            display: flex; align-items: center; justify-content: space-between;
-            flex-wrap: wrap; gap: 0;
         }
         .hero-result-head {
             background: var(--navy); color: #fff;
-            padding: 12px 16px; display: flex; align-items: center; gap: 8px;
-            font-size: 13px; font-weight: 700; white-space: nowrap;
+            padding: 10px 14px; display: flex; align-items: center; justify-content: space-between;
+            font-size: 13px; font-weight: 700;
         }
         .hero-result-head .gpa-chip {
-            background: #10b981; color: #fff; font-size: 10.5px; font-weight: 800;
-            padding: 2px 8px; border-radius: 999px;
+            background: #10b981; color: #fff; font-size: 11px; font-weight: 800;
+            padding: 2px 9px; border-radius: 999px;
         }
-        .hero-result-body {
-            padding: 8px 14px; flex: 1;
-            display: flex; align-items: center; justify-content: center;
-            flex-wrap: wrap; gap: 10px 16px;
-        }
+        .hero-result-body { padding: 8px 14px; }
         .res-row {
-            display: inline-flex; align-items: center; gap: 6px;
-            padding: 2px 0; border-bottom: none; font-size: 13px; font-weight: 700;
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 5px 0; border-bottom: 1px dashed #eef2f7; font-size: 13px; font-weight: 600;
             color: var(--navy);
         }
+        .res-row:last-child { border-bottom: none; }
         .res-grade {
             background: var(--orange); color: #fff; font-size: 10.5px; font-weight: 800;
-            padding: 1px 6px; min-width: 24px; height: 19px; border-radius: 5px;
+            min-width: 26px; height: 20px; padding: 0 6px; border-radius: 5px;
             display: inline-flex; align-items: center; justify-content: center;
         }
         .hero-result-foot {
-            display: inline-flex; align-items: center; justify-content: center;
-            background: #fff7ed; color: var(--orange-dark);
-            border-left: 1px solid #fed7aa;
-            padding: 12px 16px; font-size: 13px; font-weight: 700; white-space: nowrap;
+            display: block; text-align: center; background: #f1f5f9;
+            padding: 9px 12px; font-size: 12.5px; font-weight: 700; color: var(--navy);
+            border-top: 1px solid #e2e8f0;
         }
-        .hero-result-foot:hover { background: #ffedd5; }
+        .hero-result-foot:hover { background: #e2e8f0; }
 
         /* ========== DUAL PROGRAM CARDS ========== */
         .program-cards-row {
@@ -1125,6 +1119,19 @@
                         <span class="hero-mini-badge"><i class="fa-solid fa-clipboard-check"></i> <?php echo html_escape($hero_badge_2); ?></span>
                         <span class="hero-mini-badge"><i class="fa-solid fa-users"></i> <?php echo html_escape($hero_badge_3); ?></span>
                     </div>
+
+                    <div class="hero-result-card">
+                        <div class="hero-result-head">
+                            <span><i class="fa-solid fa-trophy" style="color:#fbbf24; margin-right:5px;"></i> <?php echo html_escape($res_card_title); ?></span>
+                            <span class="gpa-chip"><?php echo html_escape($res_card_badge); ?></span>
+                        </div>
+                        <div class="hero-result-body">
+                            <?php foreach ($res_rows as $rr): ?>
+                                <div class="res-row"><span><?php echo html_escape($rr[0]); ?></span><span class="res-grade"><?php echo html_escape($rr[1]); ?></span></div>
+                            <?php endforeach; ?>
+                        </div>
+                        <a href="<?php echo html_escape($res_card_url); ?>" class="hero-result-foot" <?php if (empty($ex['result_card_url']) || $ex['result_card_url'] === 'institution/login' || $ex['result_card_url'] === '#result'): ?>onclick="openResultModal(); return false;"<?php endif; ?>><?php echo html_escape($res_card_footer); ?> &rarr;</a>
+                    </div>
                 </div>
 
                 <div class="hero-visual">
@@ -1166,19 +1173,6 @@
                             </div>
                         <?php endif; ?>
                         <div class="hero-float-top"><i class="fa-solid fa-bullseye"></i> <?php echo html_escape($hero_float_badge); ?></div>
-                    </div>
-
-                    <div class="hero-result-card">
-                        <div class="hero-result-head">
-                            <span><i class="fa-solid fa-trophy" style="color:#fbbf24; margin-right:4px;"></i> <?php echo html_escape($res_card_title); ?></span>
-                            <span class="gpa-chip"><?php echo html_escape($res_card_badge); ?></span>
-                        </div>
-                        <div class="hero-result-body">
-                            <?php foreach ($res_rows as $rr): ?>
-                                <div class="res-row"><span><?php echo html_escape($rr[0]); ?></span><span class="res-grade"><?php echo html_escape($rr[1]); ?></span></div>
-                            <?php endforeach; ?>
-                        </div>
-                        <a href="<?php echo html_escape($res_card_url); ?>" class="hero-result-foot" <?php if (empty($ex['result_card_url']) || $ex['result_card_url'] === 'institution/login' || $ex['result_card_url'] === '#result'): ?>onclick="openResultModal(); return false;"<?php endif; ?>><?php echo html_escape($res_card_footer); ?> &rarr;</a>
                     </div>
                 </div>
             </div>
