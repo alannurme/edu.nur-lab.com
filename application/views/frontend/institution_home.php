@@ -254,9 +254,9 @@
 
         .container {
             width: 100%;
-            max-width: 100%;
+            max-width: 1320px;
             margin: 0 auto;
-            padding: 0 clamp(16px, 3vw, 48px);
+            padding: 0 24px;
         }
 
         /* ========== TOP BAR ========== */
@@ -348,7 +348,7 @@
         .hero-wrap {
             position: relative;
             background: linear-gradient(155deg, #f0f6ff 0%, #dceaff 48%, #f7fbff 100%);
-            padding: 36px 0 38px;
+            padding: 28px 0 26px;
             overflow: hidden;
         }
         .hero-wrap::before {
@@ -517,14 +517,14 @@
 
         /* ========== DUAL PROGRAM CARDS ========== */
         .program-cards-row {
-            display: grid; grid-template-columns: 1fr 1fr; gap: 22px;
-            margin-top: 46px; position: relative; z-index: 3;
+            display: grid; grid-template-columns: 1fr 1fr; gap: 18px;
+            margin-top: 32px; position: relative; z-index: 3;
         }
         .prog-card {
-            border-radius: 20px; overflow: hidden;
+            border-radius: 18px; overflow: hidden;
             display: grid; grid-template-columns: 0.92fr 1.08fr;
-            min-height: 200px;
-            box-shadow: 0 14px 34px rgba(10, 42, 107, 0.12);
+            min-height: 176px;
+            box-shadow: 0 12px 28px rgba(10, 42, 107, 0.11);
             border: 1px solid #dbeafe;
         }
         .prog-card.light { background: linear-gradient(135deg, #ffffff 0%, #eaf2ff 100%); }
@@ -575,8 +575,8 @@
 
         /* ========== 4 FEATURE TILES ========== */
         .feature-strip {
-            display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px;
-            margin: 26px 0 18px;
+            display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+            margin: 18px 0 14px;
         }
         .feat-tile {
             background: #fff; border: 1px solid #e5edf8; border-radius: 14px;
@@ -630,8 +630,8 @@
         .ticker-bar marquee { font-size: 13.5px; font-weight: 600; color: var(--navy); }
 
         /* ========== SECTION SHARED ========== */
-        .section-pad { padding: 62px 0; position: relative; }
-        .sec-head-center { text-align: center; margin-bottom: 34px; }
+        .section-pad { padding: 44px 0; position: relative; }
+        .sec-head-center { text-align: center; margin-bottom: 24px; }
         .sec-pill {
             display: inline-block; padding: 4px 16px; border-radius: 999px;
             font-size: 12.5px; font-weight: 700; margin-bottom: 10px;
@@ -653,9 +653,9 @@
             background: radial-gradient(700px 360px at 8% 50%, #e4efff 0%, transparent 70%), #f8fbff;
         }
         .about-grid {
-            display: grid; grid-template-columns: 1fr 1.05fr; gap: 46px; align-items: center;
+            display: grid; grid-template-columns: 1fr 1.08fr; gap: 36px; align-items: center;
         }
-        .about-collage { position: relative; min-height: 360px; }
+        .about-collage { position: relative; min-height: 310px; }
         .collage-main {
             width: 82%; aspect-ratio: 4/3; border-radius: 26px; overflow: hidden;
             border: 5px solid #fff; box-shadow: 0 20px 44px rgba(10,42,107,0.16);
@@ -717,8 +717,8 @@
             display: flex; align-items: center; justify-content: center; font-size: 14px;
         }
         .class-grid-5 {
-            display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px;
-            margin-bottom: 28px;
+            display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px;
+            margin-bottom: 20px;
         }
         .class-card {
             background: #fff; border: 1px solid #e2e8f0; border-radius: 14px;
@@ -758,11 +758,11 @@
             position: relative;
         }
         /* ========== WAVE TOP ========== */
-        .wave-top { line-height: 0; margin-top: 44px; background: #fff; }
-        .wave-top svg { width: 100%; height: 68px; display: block; }
+        .wave-top { line-height: 0; margin-top: 26px; background: #fff; }
+        .wave-top svg { width: 100%; height: 60px; display: block; }
         .ng-head-row {
             display: flex; align-items: flex-end; justify-content: space-between;
-            gap: 16px; margin-bottom: 26px; flex-wrap: wrap;
+            gap: 12px; margin-bottom: 16px; flex-wrap: wrap;
         }
         .ng-links a {
             display: inline-flex; align-items: center; gap: 6px;
@@ -770,7 +770,7 @@
         }
         .ng-links a:hover { color: var(--orange); }
         .notice-cards-row {
-            display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 28px;
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 18px;
         }
         .notice-card {
             background: #fff; border: 1px solid #dbeafe; border-radius: 14px;
@@ -806,7 +806,7 @@
         }
 
         /* ========== FAQ ========== */
-        .faq-grid { display: grid; grid-template-columns: 0.8fr 1.2fr; gap: 40px; align-items: start; }
+        .faq-grid { display: grid; grid-template-columns: 0.78fr 1.22fr; gap: 30px; align-items: start; }
         .faq-side h2 { font-size: 32px; font-weight: 700; color: var(--navy); margin-bottom: 8px; line-height: 1.2; }
         .faq-side > p { font-size: 14px; color: var(--muted); margin-bottom: 18px; }
         .faq-call-card {
@@ -846,10 +846,10 @@
 
         /* ========== MAP + CONTACT CARD ========== */
         .contact-card {
-            display: grid; grid-template-columns: 1fr 1.1fr; gap: 22px;
+            display: grid; grid-template-columns: 1fr 1.1fr; gap: 18px;
             background: #fff; border: 1px solid #e2e8f0; border-radius: 18px;
-            padding: 14px; box-shadow: 0 12px 30px rgba(10,42,107,0.08);
-            margin-top: 34px;
+            padding: 12px; box-shadow: 0 12px 30px rgba(10,42,107,0.08);
+            margin-top: 24px;
         }
         .map-box {
             border-radius: 12px; overflow: hidden; min-height: 220px; background: #e8f1ff;
@@ -1101,7 +1101,7 @@
             </div>
 
             <!-- 4 Feature Tiles -->
-            <div class="feature-strip" id="features-section" <?php if (empty($features)): ?>style="display:block; height:1px; margin:0; padding:0;"<?php endif; ?>>
+            <div class="feature-strip" id="features-section" <?php if (empty($features)): ?>style="display:block; height:0; margin:0; padding:0; overflow:hidden;"<?php endif; ?>>
                 <?php if (!empty($features)): foreach (array_slice($features, 0, 4) as $fi => $feat): ?>
                     <div class="feat-tile">
                         <div class="feat-ico" style="background: <?php echo $feature_icon_colors[$fi % 4]; ?>;"><i class="<?php echo html_escape($feat->icon ?: 'fa-solid fa-star'); ?>"></i></div>
@@ -1114,7 +1114,7 @@
             </div>
 
             <!-- Dark Navy Service Bar -->
-            <div class="service-bar" id="services-section" <?php if (empty($services)): ?>style="display:block; height:1px; margin:0; padding:0; background:none; box-shadow:none;"<?php endif; ?>>
+            <div class="service-bar" id="services-section" <?php if (empty($services)): ?>style="display:block; height:0; margin:0; padding:0; overflow:hidden; background:none; box-shadow:none;"<?php endif; ?>>
                 <?php if (!empty($services)): foreach (array_slice($services, 0, 4) as $si => $srv): ?>
                     <a href="<?php echo site_url('institution/login'); ?>" class="srv-item">
                         <div class="srv-left">
@@ -1297,7 +1297,7 @@
             <?php endif; ?>
             </div>
 
-            <div class="gallery-grid-3" id="gallery-section" <?php if (empty($galleries)): ?>style="display:block; height:1px;"<?php endif; ?>>
+            <div class="gallery-grid-3" id="gallery-section" <?php if (empty($galleries)): ?>style="display:block; height:0; overflow:hidden;"<?php endif; ?>>
                 <?php if (!empty($galleries)): foreach (array_slice($galleries, 0, 6) as $g): ?>
                     <div class="gal-tile" onclick="openLightbox('<?php echo get_inst_img($g->image); ?>', '<?php echo html_escape(addslashes((string)($g->title ?? ''))); ?>')">
                         <?php if (!empty($g->image)): ?>
