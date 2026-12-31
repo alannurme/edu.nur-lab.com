@@ -10,6 +10,11 @@
         $gsc_code   = trim((string)($integrations['seo_search_console'] ?? ''));
         $bing_code  = trim((string)($integrations['seo_bing_webmaster'] ?? ''));
         $custom_hdr = (string)($integrations['seo_custom_header_scripts'] ?? '');
+        $site_name  = !empty($site_settings->site_name) ? $site_settings->site_name : 'Edu Nur-Lab';
+        $site_logo_url = !empty($site_settings->site_logo) ? base_url('uploads/' . ltrim($site_settings->site_logo, '/')) : '';
+        $stat_inst = (int)($stats['institutions'] ?? 0);
+        $stat_stu  = (int)($stats['students'] ?? 0);
+        $stat_emp  = (int)($stats['employees'] ?? 0);
     ?>
     <title><?php echo htmlspecialchars($meta_title, ENT_QUOTES, 'UTF-8'); ?></title>
     <meta name="description" content="<?php echo htmlspecialchars($meta_desc, ENT_QUOTES, 'UTF-8'); ?>">
@@ -49,336 +54,467 @@
         * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Plus Jakarta Sans', sans-serif; }
         html { scroll-behavior: smooth; }
         :root {
-            --primary: #2563eb;
-            --primary-hover: #1d4ed8;
-            --primary-soft: #eff6ff;
-            --secondary: #0f172a;
-            --text-dark: #1e293b;
-            --text-muted: #64748b;
-            --bg-light: #f8fafc;
-            --white: #ffffff;
+            --navy: #0b1120;
+            --navy-2: #0f172a;
+            --emerald: #10b981;
+            --emerald-dark: #059669;
+            --cyan: #06b6d4;
+            --slate: #1e293b;
+            --muted: #64748b;
             --border: #e2e8f0;
-            --accent: #0ea5e9;
-            --success: #059669;
+            --bg-soft: #f8fafc;
+            --white: #ffffff;
         }
-        body { background-color: var(--bg-light); color: var(--text-dark); line-height: 1.6; }
-        .container { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
+        body { background: var(--white); color: var(--slate); line-height: 1.6; overflow-x: hidden; }
+        .container { max-width: 1220px; margin: 0 auto; padding: 0 24px; }
 
-        /* Navbar */
+        /* Dark Aurora Shell (Navbar + Hero) */
+        .aurora-wrapper {
+            position: relative;
+            background-color: var(--navy);
+            background-image:
+                radial-gradient(circle at 18% 22%, rgba(16, 185, 129, 0.24), transparent 40%),
+                radial-gradient(circle at 82% 18%, rgba(6, 182, 212, 0.22), transparent 42%),
+                radial-gradient(circle at 60% 95%, rgba(16, 185, 129, 0.14), transparent 46%);
+            color: var(--white);
+            overflow: hidden;
+        }
+        .aurora-wrapper::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(148, 163, 184, 0.06) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(148, 163, 184, 0.06) 1px, transparent 1px);
+            background-size: 56px 56px;
+            mask-image: radial-gradient(ellipse at center, #000 35%, transparent 80%);
+            -webkit-mask-image: radial-gradient(ellipse at center, #000 35%, transparent 80%);
+            pointer-events: none;
+        }
+
+        /* Glassmorphic Dark Navbar */
         .navbar {
-            background: rgba(255, 255, 255, 0.92);
-            backdrop-filter: blur(12px);
             position: sticky;
             top: 0;
             z-index: 1000;
-            border-bottom: 1px solid var(--border);
-            padding: 14px 0;
+            background: rgba(11, 17, 32, 0.78);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+            padding: 15px 0;
         }
-        .nav-wrapper { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-        .logo { font-size: 22px; font-weight: 800; color: var(--secondary); text-decoration: none; display: flex; align-items: center; gap: 8px; }
+        .nav-wrapper { display: flex; align-items: center; justify-content: space-between; gap: 16px; position: relative; z-index: 2; }
+        .logo { font-size: 21px; font-weight: 800; color: #fff; text-decoration: none; display: inline-flex; align-items: center; gap: 10px; }
         .logo-badge {
             width: 36px; height: 36px; border-radius: 10px;
-            background: linear-gradient(135deg, #2563eb, #0ea5e9);
-            color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 16px;
+            background: linear-gradient(135deg, var(--emerald), var(--cyan));
+            color: #062118; display: inline-flex; align-items: center; justify-content: center; font-size: 16px;
+            box-shadow: 0 6px 18px rgba(16, 185, 129, 0.35);
         }
-        .logo span { color: var(--primary); }
-        .nav-links { display: flex; gap: 26px; list-style: none; }
-        .nav-links a { text-decoration: none; color: var(--text-muted); font-size: 14px; font-weight: 600; transition: color 0.2s; }
-        .nav-links a:hover { color: var(--primary); }
+        .logo span.brand-accent { background: linear-gradient(90deg, #34d399, #22d3ee); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .nav-links { display: flex; gap: 28px; list-style: none; }
+        .nav-links a { text-decoration: none; color: #cbd5e1; font-size: 14px; font-weight: 600; transition: color 0.2s; }
+        .nav-links a:hover { color: #34d399; }
         .nav-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 
         /* Buttons */
         .btn {
             display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-            padding: 10px 20px; border-radius: 10px; font-size: 14px; font-weight: 600;
-            text-decoration: none; transition: all 0.2s ease; cursor: pointer; white-space: nowrap;
+            padding: 10px 20px; border-radius: 10px; font-size: 13.5px; font-weight: 700;
+            text-decoration: none; transition: all 0.22s ease; cursor: pointer; white-space: nowrap;
         }
-        .btn-outline { border: 1px solid var(--border); color: var(--text-dark); background: var(--white); }
-        .btn-outline:hover { background: #f1f5f9; border-color: #cbd5e1; }
-        .btn-primary {
-            background: linear-gradient(135deg, #2563eb, #1d4ed8); color: var(--white);
-            border: none; box-shadow: 0 6px 18px rgba(37, 99, 235, 0.25);
+        .btn-emerald {
+            background: linear-gradient(135deg, var(--emerald), var(--cyan));
+            color: #04211b; border: none;
+            box-shadow: 0 8px 24px rgba(16, 185, 129, 0.32);
         }
-        .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 10px 22px rgba(37, 99, 235, 0.32); }
+        .btn-emerald:hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(16, 185, 129, 0.44); }
+        .btn-glass {
+            background: rgba(255, 255, 255, 0.06);
+            color: #e2e8f0; border: 1px solid rgba(255, 255, 255, 0.16);
+        }
+        .btn-glass:hover { background: rgba(255, 255, 255, 0.12); border-color: rgba(52, 211, 153, 0.5); color: #fff; }
+        .btn-dark { background: var(--navy-2); color: #fff; border: none; }
+        .btn-dark:hover { background: var(--emerald-dark); }
 
         /* Hero */
-        .hero-section {
-            background: radial-gradient(circle at 85% 20%, rgba(37, 99, 235, 0.08), transparent 45%),
-                        radial-gradient(circle at 10% 80%, rgba(14, 165, 233, 0.07), transparent 40%),
-                        var(--bg-light);
-            padding: 72px 0 64px;
+        .hero {
+            position: relative; z-index: 2;
+            padding: 68px 0 104px;
+            display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 52px; align-items: center;
         }
-        .hero { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 48px; align-items: center; }
         .hero-badge {
             display: inline-flex; align-items: center; gap: 8px;
-            background: var(--primary-soft); color: var(--primary);
-            border: 1px solid #dbeafe;
-            padding: 6px 14px; border-radius: 999px; font-size: 13px; font-weight: 700; margin-bottom: 18px;
+            background: rgba(16, 185, 129, 0.12);
+            border: 1px solid rgba(52, 211, 153, 0.32);
+            color: #6ee7b7; padding: 6px 14px; border-radius: 999px;
+            font-size: 12.5px; font-weight: 700; margin-bottom: 22px;
         }
-        .hero-title { font-size: 46px; font-weight: 800; color: var(--secondary); line-height: 1.14; margin-bottom: 18px; letter-spacing: -0.02em; }
-        .hero-subtitle { font-size: 17px; color: var(--text-muted); margin-bottom: 28px; max-width: 560px; }
-        .hero-buttons { display: flex; gap: 12px; flex-wrap: wrap; }
-        .hero-image-wrapper {
-            position: relative; border-radius: 20px; overflow: hidden;
-            box-shadow: 0 24px 48px rgba(15, 23, 42, 0.12);
-            border: 1px solid var(--border); background: #fff;
+        .hero-badge .dot { width: 7px; height: 7px; border-radius: 50%; background: #34d399; box-shadow: 0 0 10px #34d399; }
+        .hero-title {
+            font-size: 48px; font-weight: 800; line-height: 1.12; letter-spacing: -0.025em;
+            color: #fff; margin-bottom: 18px;
         }
-        .hero-image-wrapper img { width: 100%; height: auto; display: block; object-fit: cover; }
+        .hero-title .glow-text {
+            background: linear-gradient(90deg, #34d399 0%, #22d3ee 100%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+        .hero-subtitle { font-size: 16.5px; color: #94a3b8; margin-bottom: 30px; max-width: 540px; line-height: 1.68; }
+        .hero-buttons { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
 
-        /* Stats Strip */
-        .stats-bar { margin-top: -28px; position: relative; z-index: 10; }
-        .stats-grid {
-            display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px;
-            background: var(--white); border: 1px solid var(--border);
-            border-radius: 16px; padding: 24px 28px;
-            box-shadow: 0 12px 32px rgba(15, 23, 42, 0.05);
+        /* Floating Glassmorphic Dashboard Preview Card */
+        .glass-preview {
+            position: relative;
+            background: linear-gradient(145deg, rgba(30, 41, 59, 0.72), rgba(15, 23, 42, 0.85));
+            border: 1px solid rgba(148, 163, 184, 0.22);
+            border-radius: 22px;
+            padding: 20px;
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            box-shadow: 0 30px 70px rgba(2, 6, 23, 0.65), 0 0 0 1px rgba(16, 185, 129, 0.14);
+        }
+        .glass-topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+        .window-dots { display: flex; gap: 6px; }
+        .window-dots span { width: 10px; height: 10px; border-radius: 50%; }
+        .live-pill {
+            font-size: 11px; font-weight: 700; color: #6ee7b7;
+            background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(52, 211, 153, 0.3);
+            padding: 3px 10px; border-radius: 999px; display: inline-flex; align-items: center; gap: 6px;
+        }
+        .mini-kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+        .mini-kpi {
+            background: rgba(15, 23, 42, 0.72); border: 1px solid rgba(148, 163, 184, 0.15);
+            border-radius: 12px; padding: 12px;
+        }
+        .mini-kpi-val { font-size: 20px; font-weight: 800; color: #fff; line-height: 1.1; }
+        .mini-kpi-lbl { font-size: 11px; color: #94a3b8; margin-top: 3px; font-weight: 600; }
+        .mini-chart-box {
+            background: rgba(15, 23, 42, 0.72); border: 1px solid rgba(148, 163, 184, 0.14);
+            border-radius: 14px; padding: 14px 16px; margin-bottom: 14px;
+        }
+        .mini-chart-head { display: flex; justify-content: space-between; font-size: 12px; color: #cbd5e1; font-weight: 700; margin-bottom: 12px; }
+        .bar-row { display: flex; align-items: flex-end; gap: 8px; height: 76px; }
+        .bar {
+            flex: 1; border-radius: 6px 6px 2px 2px;
+            background: linear-gradient(180deg, #34d399, rgba(6, 182, 212, 0.35));
+            transition: transform 0.2s;
+        }
+        .bar:hover { transform: scaleY(1.06); }
+        .preview-banner-thumb {
+            border-radius: 12px; overflow: hidden; border: 1px solid rgba(148, 163, 184, 0.18);
+            max-height: 115px; position: relative;
+        }
+        .preview-banner-thumb img { width: 100%; height: 115px; object-fit: cover; display: block; opacity: 0.92; }
+
+        /* Overlapping Floating Stats Pill Bar */
+        .stats-overlap { margin-top: -42px; position: relative; z-index: 20; }
+        .stats-pill {
+            background: var(--white);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 26px 34px;
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px;
+            box-shadow: 0 20px 50px rgba(15, 23, 42, 0.08);
         }
         .stat-item { display: flex; align-items: center; gap: 16px; }
+        .stat-item:not(:last-child) { border-right: 1px solid #f1f5f9; padding-right: 16px; }
         .stat-icon {
             width: 52px; height: 52px; border-radius: 14px;
             display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0;
         }
-        .stat-value { font-size: 28px; font-weight: 800; color: var(--secondary); line-height: 1.1; }
-        .stat-label { font-size: 13px; font-weight: 600; color: var(--text-muted); margin-top: 2px; }
+        .stat-val { font-size: 30px; font-weight: 800; color: var(--navy-2); line-height: 1.05; }
+        .stat-lbl { font-size: 13px; font-weight: 600; color: var(--muted); margin-top: 3px; }
 
-        /* Shared Sections */
-        .section { padding: 76px 0; }
-        .section-white { background: var(--white); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+        /* Light Body Sections */
+        .section { padding: 80px 0; }
+        .section-soft { background: var(--bg-soft); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
         .section-header { text-align: center; max-width: 660px; margin: 0 auto 48px; }
         .section-tag {
-            display: inline-block; font-size: 12px; font-weight: 700; text-transform: uppercase;
-            letter-spacing: 0.08em; color: var(--primary); background: var(--primary-soft);
-            padding: 5px 12px; border-radius: 999px; margin-bottom: 12px;
+            display: inline-block; font-size: 11.5px; font-weight: 800; text-transform: uppercase;
+            letter-spacing: 0.09em; color: var(--emerald-dark);
+            background: #ecfdf5; border: 1px solid #a7f3d0;
+            padding: 5px 13px; border-radius: 999px; margin-bottom: 12px;
         }
-        .section-header h2 { font-size: 32px; font-weight: 800; color: var(--secondary); margin-bottom: 10px; letter-spacing: -0.015em; }
-        .section-header p { font-size: 15.5px; color: var(--text-muted); }
+        .section-header h2 { font-size: 34px; font-weight: 800; color: var(--navy-2); letter-spacing: -0.02em; margin-bottom: 10px; }
+        .section-header p { font-size: 15.5px; color: var(--muted); }
 
-        /* Quick Portals */
-        .portals-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 20px; }
+        /* Portals Grid */
+        .portals-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; }
         .portal-card {
-            background: var(--white); border: 1px solid var(--border); border-radius: 14px;
-            padding: 24px; text-decoration: none; color: inherit; transition: all 0.2s;
-            display: flex; flex-direction: column; gap: 10px;
+            background: var(--white); border: 1px solid var(--border); border-radius: 16px;
+            padding: 26px; text-decoration: none; color: inherit;
+            display: flex; flex-direction: column; gap: 12px; transition: all 0.22s ease;
         }
-        .portal-card:hover { transform: translateY(-3px); border-color: #93c5fd; box-shadow: 0 12px 26px rgba(37, 99, 235, 0.08); }
-        .portal-icon { width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 18px; }
-        .portal-card h3 { font-size: 17px; font-weight: 700; color: var(--secondary); }
-        .portal-card p { font-size: 13.5px; color: var(--text-muted); flex: 1; }
-        .portal-link { font-size: 13px; font-weight: 700; color: var(--primary); display: inline-flex; align-items: center; gap: 6px; }
+        .portal-card:hover {
+            transform: translateY(-4px); border-color: #6ee7b7;
+            box-shadow: 0 18px 36px rgba(16, 185, 129, 0.1);
+        }
+        .portal-icon { width: 48px; height: 48px; border-radius: 13px; display: flex; align-items: center; justify-content: center; font-size: 19px; }
+        .portal-card h3 { font-size: 18px; font-weight: 800; color: var(--navy-2); }
+        .portal-card p { font-size: 13.5px; color: var(--muted); flex: 1; }
+        .portal-cta { font-size: 13px; font-weight: 700; color: var(--emerald-dark); display: inline-flex; align-items: center; gap: 6px; }
 
-        /* Features */
-        .features-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px; }
+        /* Features Grid */
+        .features-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 22px; }
         .feature-card {
-            padding: 28px; border-radius: 14px; background: var(--bg-light);
-            border: 1px solid var(--border); transition: transform 0.2s, box-shadow 0.2s;
+            background: var(--white); border: 1px solid var(--border); border-radius: 16px;
+            padding: 28px; transition: all 0.22s ease;
         }
-        .feature-card:hover { transform: translateY(-4px); box-shadow: 0 12px 24px rgba(15, 23, 42, 0.05); }
+        .feature-card:hover { transform: translateY(-4px); border-color: #a5f3fc; box-shadow: 0 16px 30px rgba(6, 182, 212, 0.08); }
         .feature-icon {
-            width: 48px; height: 48px; background: #dbeafe; color: var(--primary);
-            border-radius: 12px; display: flex; align-items: center; justify-content: center;
-            font-size: 20px; margin-bottom: 18px;
+            width: 48px; height: 48px; border-radius: 12px;
+            background: linear-gradient(135deg, #ecfdf5, #ecfeff);
+            border: 1px solid #a7f3d0; color: var(--emerald-dark);
+            display: flex; align-items: center; justify-content: center; font-size: 19px; margin-bottom: 18px;
         }
-        .feature-card h3 { font-size: 19px; font-weight: 700; margin-bottom: 10px; color: var(--secondary); }
-        .feature-card p { font-size: 14px; color: var(--text-muted); }
+        .feature-card h3 { font-size: 18.5px; font-weight: 800; color: var(--navy-2); margin-bottom: 8px; }
+        .feature-card p { font-size: 14px; color: var(--muted); }
 
-        /* Institutions */
-        .inst-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+        /* Active Institutions */
+        .inst-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; }
         .inst-card {
             background: var(--white); border: 1px solid var(--border); border-radius: 14px;
-            padding: 22px; display: flex; align-items: center; gap: 16px;
+            padding: 20px; display: flex; align-items: center; gap: 15px;
             text-decoration: none; color: inherit; transition: all 0.2s;
         }
-        .inst-card:hover { border-color: #93c5fd; transform: translateY(-2px); box-shadow: 0 10px 22px rgba(15, 23, 42, 0.05); }
+        .inst-card:hover { border-color: #6ee7b7; transform: translateY(-2px); box-shadow: 0 12px 24px rgba(15, 23, 42, 0.06); }
         .inst-logo {
-            width: 54px; height: 54px; border-radius: 12px; background: var(--primary-soft);
-            color: var(--primary); display: flex; align-items: center; justify-content: center;
-            font-size: 20px; font-weight: 800; overflow: hidden; flex-shrink: 0; border: 1px solid #dbeafe;
+            width: 52px; height: 52px; border-radius: 12px; background: #ecfdf5; border: 1px solid #a7f3d0;
+            color: var(--emerald-dark); display: flex; align-items: center; justify-content: center;
+            font-size: 18px; font-weight: 800; overflow: hidden; flex-shrink: 0;
         }
         .inst-logo img { width: 100%; height: 100%; object-fit: cover; }
-        .inst-name { font-size: 16px; font-weight: 700; color: var(--secondary); }
-        .inst-meta { font-size: 12.5px; color: var(--text-muted); margin-top: 2px; }
+        .inst-name { font-size: 15.5px; font-weight: 700; color: var(--navy-2); }
+        .inst-meta { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
 
-        /* Pricing */
-        .plans-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 24px; }
+        /* Pricing Plans */
+        .plans-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(265px, 1fr)); gap: 22px; }
         .plan-card {
-            background: var(--white); border: 1px solid var(--border); border-radius: 16px;
-            padding: 30px; display: flex; flex-direction: column; gap: 14px; transition: all 0.2s;
+            background: var(--white); border: 1px solid var(--border); border-radius: 18px;
+            padding: 30px; display: flex; flex-direction: column; gap: 14px; transition: all 0.22s;
         }
-        .plan-card:hover { transform: translateY(-4px); box-shadow: 0 14px 30px rgba(15, 23, 42, 0.06); border-color: #93c5fd; }
-        .plan-name { font-size: 19px; font-weight: 800; color: var(--secondary); }
-        .plan-price { font-size: 34px; font-weight: 800; color: var(--primary); line-height: 1.1; }
-        .plan-price small { font-size: 14px; font-weight: 600; color: var(--text-muted); }
-        .plan-desc { font-size: 13.5px; color: var(--text-muted); flex: 1; }
+        .plan-card:hover { transform: translateY(-4px); border-color: #34d399; box-shadow: 0 18px 36px rgba(16, 185, 129, 0.1); }
+        .plan-name { font-size: 19px; font-weight: 800; color: var(--navy-2); }
+        .plan-price { font-size: 36px; font-weight: 800; color: var(--emerald-dark); line-height: 1.05; }
+        .plan-price small { font-size: 13.5px; font-weight: 600; color: var(--muted); }
+        .plan-desc { font-size: 13.5px; color: var(--muted); flex: 1; }
 
         /* Testimonials */
-        .testimonials-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 24px; }
-        .testi-card { background: var(--bg-light); border: 1px solid var(--border); border-radius: 14px; padding: 26px; display: flex; flex-direction: column; gap: 14px; }
+        .testimonials-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 22px; }
+        .testi-card {
+            background: var(--white); border: 1px solid var(--border); border-radius: 16px;
+            padding: 26px; display: flex; flex-direction: column; gap: 14px;
+        }
         .testi-stars { color: #f59e0b; font-size: 13px; }
-        .testi-text { font-size: 14.5px; color: var(--text-dark); font-style: italic; flex: 1; }
-        .testi-author { font-size: 14px; font-weight: 700; color: var(--secondary); }
-        .testi-role { font-size: 12.5px; color: var(--text-muted); }
+        .testi-text { font-size: 14.5px; color: var(--slate); font-style: italic; flex: 1; }
+        .testi-author { font-size: 14px; font-weight: 800; color: var(--navy-2); }
+        .testi-role { font-size: 12.5px; color: var(--muted); }
 
         /* FAQ */
-        .faq-list { max-width: 800px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
-        .faq-item { background: var(--white); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+        .faq-list { max-width: 820px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+        .faq-item { background: var(--white); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
         .faq-item summary {
-            padding: 18px 22px; font-size: 15px; font-weight: 700; color: var(--secondary);
+            padding: 18px 22px; font-size: 15px; font-weight: 700; color: var(--navy-2);
             cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center;
         }
         .faq-item summary::-webkit-details-marker { display: none; }
-        .faq-item summary::after { content: '+'; font-size: 20px; color: var(--primary); font-weight: 700; }
+        .faq-item summary::after { content: '+'; font-size: 20px; color: var(--emerald-dark); font-weight: 800; }
         .faq-item[open] summary::after { content: '−'; }
-        .faq-answer { padding: 0 22px 18px; font-size: 14px; color: var(--text-muted); }
+        .faq-answer { padding: 0 22px 18px; font-size: 14px; color: var(--muted); }
 
-        /* Footer */
-        .footer { background: var(--secondary); color: #cbd5e1; padding: 48px 0 28px; }
-        .footer-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 20px; padding-bottom: 28px; border-bottom: 1px solid rgba(255,255,255,0.1); }
-        .footer-brand { font-size: 20px; font-weight: 800; color: #fff; text-decoration: none; }
-        .footer-brand span { color: #60a5fa; }
-        .footer-links { display: flex; gap: 20px; flex-wrap: wrap; }
-        .footer-links a { color: #cbd5e1; text-decoration: none; font-size: 13.5px; font-weight: 500; }
-        .footer-links a:hover { color: #fff; }
-        .footer-bottom { text-align: center; padding-top: 20px; font-size: 13px; color: #94a3b8; }
+        /* Dark Footer */
+        .footer { background: var(--navy); color: #94a3b8; padding: 52px 0 28px; border-top: 1px solid rgba(148,163,184,0.12); }
+        .footer-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 20px; padding-bottom: 28px; border-bottom: 1px solid rgba(148,163,184,0.12); }
+        .footer-links { display: flex; gap: 22px; flex-wrap: wrap; }
+        .footer-links a { color: #cbd5e1; text-decoration: none; font-size: 13.5px; font-weight: 600; transition: color 0.2s; }
+        .footer-links a:hover { color: #34d399; }
+        .footer-bottom { text-align: center; padding-top: 22px; font-size: 13px; color: #64748b; }
 
-        @media (max-width: 900px) {
-            .hero { grid-template-columns: 1fr; text-align: center; }
+        @media (max-width: 960px) {
+            .hero { grid-template-columns: 1fr; text-align: center; padding: 52px 0 92px; }
             .hero-subtitle { margin-left: auto; margin-right: auto; }
-            .hero-title { font-size: 34px; }
             .hero-buttons { justify-content: center; }
+            .hero-title { font-size: 36px; }
             .nav-links { display: none; }
-            .stats-grid { grid-template-columns: 1fr; }
+            .stats-pill { grid-template-columns: 1fr; padding: 22px; }
+            .stat-item:not(:last-child) { border-right: none; border-bottom: 1px solid #f1f5f9; padding-right: 0; padding-bottom: 16px; }
         }
     </style>
 </head>
 <body>
 
-    <!-- Header Navigation -->
-    <nav class="navbar">
-        <div class="container nav-wrapper">
-            <a href="<?php echo base_url(); ?>" class="logo">
-                <span class="logo-badge"><i class="fa-solid fa-graduation-cap"></i></span>
-                Edu <span>Nur-Lab</span>
-            </a>
-            <ul class="nav-links">
-                <li><a href="#features">Features</a></li>
-                <li><a href="#portals">Portals</a></li>
-                <?php if (!empty($active_institutions)): ?><li><a href="#institutions">Institutions</a></li><?php endif; ?>
-                <?php if (!empty($plans)): ?><li><a href="#plans">Plans</a></li><?php endif; ?>
-                <?php if (!empty($faqs)): ?><li><a href="#faq">FAQ</a></li><?php endif; ?>
-            </ul>
-            <div class="nav-actions">
-                <a href="<?php echo site_url('login'); ?>" class="btn btn-outline"><i class="fa-solid fa-building-columns"></i> Institute Login</a>
-                <a href="<?php echo site_url('admin/login'); ?>" class="btn btn-primary"><i class="fa-solid fa-shield-halved"></i> Super Admin</a>
+    <div class="aurora-wrapper">
+        <!-- Dark Glassmorphic Navbar -->
+        <nav class="navbar">
+            <div class="container nav-wrapper">
+                <a href="<?php echo base_url(); ?>" class="logo">
+                    <?php if ($site_logo_url !== ''): ?>
+                        <img src="<?php echo htmlspecialchars($site_logo_url, ENT_QUOTES, 'UTF-8'); ?>" alt="<?php echo htmlspecialchars($site_name, ENT_QUOTES, 'UTF-8'); ?>" style="max-height: 40px; max-width: 190px; width: auto; object-fit: contain; display: block;">
+                    <?php else: ?>
+                        <span class="logo-badge"><i class="fa-solid fa-graduation-cap"></i></span>
+                        <span>Edu <span class="brand-accent">Nur-Lab</span></span>
+                    <?php endif; ?>
+                </a>
+                <ul class="nav-links">
+                    <li><a href="#portals">Portals</a></li>
+                    <li><a href="#features">Features</a></li>
+                    <?php if (!empty($active_institutions)): ?><li><a href="#institutions">Institutions</a></li><?php endif; ?>
+                    <?php if (!empty($plans)): ?><li><a href="#plans">Pricing</a></li><?php endif; ?>
+                    <?php if (!empty($faqs)): ?><li><a href="#faq">FAQ</a></li><?php endif; ?>
+                </ul>
+                <div class="nav-actions">
+                    <a href="<?php echo site_url('login'); ?>" class="btn btn-glass"><i class="fa-solid fa-building-columns"></i> Institute Login</a>
+                    <a href="<?php echo site_url('admin/login'); ?>" class="btn btn-emerald"><i class="fa-solid fa-shield-halved"></i> Super Admin</a>
+                </div>
             </div>
-        </div>
-    </nav>
+        </nav>
 
-    <!-- Hero Section (Managed via Super Admin -> CMS -> Hero Banner) -->
-    <?php
-        $hero_title = !empty($hero->title) ? $hero->title : 'Empowering Education with Intelligent Management';
-        $hero_subtitle = !empty($hero->subtitle) ? $hero->subtitle : 'All-in-one comprehensive school and institution management solution. Streamline attendance, fees, exams, and student performance effortlessly.';
-        $hero_btn_text = !empty($hero->button_text) ? $hero->button_text : 'Access Control Panel';
-        $raw_btn_url = isset($hero->button_url) ? trim((string)$hero->button_url) : '';
-        if ($raw_btn_url === '') {
-            $hero_btn_url = site_url('admin/login');
-        } elseif (preg_match('#^(https?://|mailto:|tel:|\#)#i', $raw_btn_url)) {
-            $hero_btn_url = $raw_btn_url;
-        } else {
-            $hero_btn_url = site_url(ltrim($raw_btn_url, '/'));
-        }
-        $hero_banner_file = !empty($hero->banner_image) ? basename($hero->banner_image) : 'hero_banner.jpg';
-        $hero_banner_url = base_url('uploads/' . $hero_banner_file);
-    ?>
-    <section class="hero-section">
-        <div class="container hero">
+        <!-- Aurora Split Hero -->
+        <?php
+            $hero_title = !empty($hero->title) ? $hero->title : 'Intelligent Education ERP for Modern Campuses';
+            $hero_subtitle = !empty($hero->subtitle) ? $hero->subtitle : 'Manage admissions, attendance, fees, exams, payroll, SMS alerts, and custom school websites from one unified cloud platform.';
+            $hero_btn_text = !empty($hero->button_text) ? $hero->button_text : 'Access Control Panel';
+            $raw_btn_url = isset($hero->button_url) ? trim((string)$hero->button_url) : '';
+            if ($raw_btn_url === '') {
+                $hero_btn_url = site_url('admin/login');
+            } elseif (preg_match('#^(https?://|mailto:|tel:|\#)#i', $raw_btn_url)) {
+                $hero_btn_url = $raw_btn_url;
+            } else {
+                $hero_btn_url = site_url(ltrim($raw_btn_url, '/'));
+            }
+            $hero_banner_file = !empty($hero->banner_image) ? basename($hero->banner_image) : 'hero_banner.jpg';
+            $hero_banner_url = base_url('uploads/' . $hero_banner_file);
+        ?>
+        <section class="container hero">
             <div>
-                <div class="hero-badge"><i class="fa-solid fa-sparkles"></i> Smart Education ERP Platform</div>
+                <div class="hero-badge"><span class="dot"></span> Smart Cloud Education ERP</div>
                 <h1 class="hero-title"><?php echo htmlspecialchars($hero_title, ENT_QUOTES, 'UTF-8'); ?></h1>
                 <p class="hero-subtitle"><?php echo htmlspecialchars($hero_subtitle, ENT_QUOTES, 'UTF-8'); ?></p>
                 <div class="hero-buttons">
-                    <a href="<?php echo htmlspecialchars($hero_btn_url, ENT_QUOTES, 'UTF-8'); ?>" class="btn btn-primary">
+                    <a href="<?php echo htmlspecialchars($hero_btn_url, ENT_QUOTES, 'UTF-8'); ?>" class="btn btn-emerald">
                         <?php echo htmlspecialchars($hero_btn_text, ENT_QUOTES, 'UTF-8'); ?> <i class="fa-solid fa-arrow-right"></i>
                     </a>
-                    <a href="#features" class="btn btn-outline">Explore Features</a>
+                    <a href="#portals" class="btn btn-glass">Explore Portals</a>
                 </div>
             </div>
-            <div class="hero-image-wrapper">
-                <img src="<?php echo htmlspecialchars($hero_banner_url, ENT_QUOTES, 'UTF-8'); ?>" alt="Education Management Platform" loading="eager" decoding="async" fetchpriority="high">
-            </div>
-        </div>
-    </section>
 
-    <!-- Live Platform Stats -->
-    <div class="container stats-bar">
-        <div class="stats-grid">
+            <!-- Glowing Glassmorphic ERP Analytics Card -->
+            <div class="glass-preview">
+                <div class="glass-topbar">
+                    <div class="window-dots">
+                        <span style="background:#ef4444;"></span>
+                        <span style="background:#f59e0b;"></span>
+                        <span style="background:#10b981;"></span>
+                    </div>
+                    <span class="live-pill"><i class="fa-solid fa-circle" style="font-size:7px;"></i> Live Platform Overview</span>
+                </div>
+                <div class="mini-kpi-grid">
+                    <div class="mini-kpi">
+                        <div class="mini-kpi-val"><?php echo number_format($stat_inst); ?>+</div>
+                        <div class="mini-kpi-lbl">Institutions</div>
+                    </div>
+                    <div class="mini-kpi">
+                        <div class="mini-kpi-val" style="color:#34d399;"><?php echo number_format($stat_stu); ?>+</div>
+                        <div class="mini-kpi-lbl">Students</div>
+                    </div>
+                    <div class="mini-kpi">
+                        <div class="mini-kpi-val" style="color:#22d3ee;"><?php echo number_format($stat_emp); ?>+</div>
+                        <div class="mini-kpi-lbl">Teachers &amp; Staff</div>
+                    </div>
+                </div>
+                <div class="mini-chart-box">
+                    <div class="mini-chart-head">
+                        <span>Attendance &amp; Activity Pulse</span>
+                        <span style="color:#34d399;">+24.8%</span>
+                    </div>
+                    <div class="bar-row">
+                        <div class="bar" style="height:42%;"></div>
+                        <div class="bar" style="height:64%;"></div>
+                        <div class="bar" style="height:55%;"></div>
+                        <div class="bar" style="height:82%;"></div>
+                        <div class="bar" style="height:68%;"></div>
+                        <div class="bar" style="height:94%;"></div>
+                        <div class="bar" style="height:78%;"></div>
+                    </div>
+                </div>
+                <div class="preview-banner-thumb">
+                    <img src="<?php echo htmlspecialchars($hero_banner_url, ENT_QUOTES, 'UTF-8'); ?>" alt="Edu Nur-Lab ERP Preview" loading="eager" decoding="async" fetchpriority="high">
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- Overlapping White Stats Pill Bar -->
+    <div class="container stats-overlap">
+        <div class="stats-pill">
             <div class="stat-item">
-                <div class="stat-icon" style="background: #eff6ff; color: #2563eb;"><i class="fa-solid fa-school"></i></div>
+                <div class="stat-icon" style="background:#ecfdf5; color:#059669;"><i class="fa-solid fa-school"></i></div>
                 <div>
-                    <div class="stat-value"><?php echo number_format((int)($stats['institutions'] ?? 0)); ?>+</div>
-                    <div class="stat-label">Active Institutions</div>
+                    <div class="stat-val"><?php echo number_format($stat_inst); ?>+</div>
+                    <div class="stat-lbl">Active Institutions</div>
                 </div>
             </div>
             <div class="stat-item">
-                <div class="stat-icon" style="background: #ecfdf5; color: #059669;"><i class="fa-solid fa-user-graduate"></i></div>
+                <div class="stat-icon" style="background:#ecfeff; color:#0891b2;"><i class="fa-solid fa-user-graduate"></i></div>
                 <div>
-                    <div class="stat-value"><?php echo number_format((int)($stats['students'] ?? 0)); ?>+</div>
-                    <div class="stat-label">Students Managed</div>
+                    <div class="stat-val"><?php echo number_format($stat_stu); ?>+</div>
+                    <div class="stat-lbl">Students Managed</div>
                 </div>
             </div>
             <div class="stat-item">
-                <div class="stat-icon" style="background: #fef3c7; color: #d97706;"><i class="fa-solid fa-chalkboard-user"></i></div>
+                <div class="stat-icon" style="background:#fef3c7; color:#d97706;"><i class="fa-solid fa-chalkboard-user"></i></div>
                 <div>
-                    <div class="stat-value"><?php echo number_format((int)($stats['employees'] ?? 0)); ?>+</div>
-                    <div class="stat-label">Teachers & Staff</div>
+                    <div class="stat-val"><?php echo number_format($stat_emp); ?>+</div>
+                    <div class="stat-lbl">Teachers &amp; Staff</div>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- Quick Portal Access -->
+    <!-- Dedicated Portals -->
     <section id="portals" class="section">
         <div class="container">
             <div class="section-header">
-                <span class="section-tag">Quick Access</span>
-                <h2>Dedicated Portals for Everyone</h2>
-                <p>Seamless role-based login portals for administrators, teachers, students, and parents.</p>
+                <span class="section-tag">Role-Based Access</span>
+                <h2>Dedicated Portals for Every User</h2>
+                <p>Instant, secure access designed separately for super admins, schools, students, and parents.</p>
             </div>
             <div class="portals-grid">
                 <a href="<?php echo site_url('admin/login'); ?>" class="portal-card">
-                    <div class="portal-icon" style="background: #eff6ff; color: #2563eb;"><i class="fa-solid fa-shield-halved"></i></div>
+                    <div class="portal-icon" style="background:#ecfdf5; color:#059669;"><i class="fa-solid fa-shield-halved"></i></div>
                     <h3>Super Admin</h3>
-                    <p>Manage institutions, plans, CMS content, SMS gateway, and platform billing.</p>
-                    <span class="portal-link">Open Portal <i class="fa-solid fa-arrow-right"></i></span>
+                    <p>Manage institutions, plans, CMS content, SEO, analytics, SMS gateway, and billing.</p>
+                    <span class="portal-cta">Open Console <i class="fa-solid fa-arrow-right"></i></span>
                 </a>
                 <a href="<?php echo site_url('login'); ?>" class="portal-card">
-                    <div class="portal-icon" style="background: #ecfdf5; color: #059669;"><i class="fa-solid fa-building-columns"></i></div>
+                    <div class="portal-icon" style="background:#ecfeff; color:#0891b2;"><i class="fa-solid fa-building-columns"></i></div>
                     <h3>Institution Panel</h3>
-                    <p>Run admissions, attendance, fees, exams, payroll, and school website.</p>
-                    <span class="portal-link">Login Now <i class="fa-solid fa-arrow-right"></i></span>
+                    <p>Run admissions, attendance, fees, exams, payroll, notices, and school websites.</p>
+                    <span class="portal-cta">Institute Login <i class="fa-solid fa-arrow-right"></i></span>
                 </a>
                 <a href="<?php echo site_url('student'); ?>" class="portal-card">
-                    <div class="portal-icon" style="background: #f0f9ff; color: #0284c7;"><i class="fa-solid fa-user-graduate"></i></div>
+                    <div class="portal-icon" style="background:#eff6ff; color:#2563eb;"><i class="fa-solid fa-user-graduate"></i></div>
                     <h3>Student Portal</h3>
-                    <p>Check class routine, homework, exam results, attendance, and fee invoices.</p>
-                    <span class="portal-link">Enter Portal <i class="fa-solid fa-arrow-right"></i></span>
+                    <p>View routines, homework, results, attendance logs, library books, and fee invoices.</p>
+                    <span class="portal-cta">Student Login <i class="fa-solid fa-arrow-right"></i></span>
                 </a>
                 <a href="<?php echo site_url('parent'); ?>" class="portal-card">
-                    <div class="portal-icon" style="background: #fef3c7; color: #d97706;"><i class="fa-solid fa-users"></i></div>
+                    <div class="portal-icon" style="background:#fef3c7; color:#d97706;"><i class="fa-solid fa-users"></i></div>
                     <h3>Parent Portal</h3>
-                    <p>Monitor children's attendance, academic progress, notices, and online payments.</p>
-                    <span class="portal-link">Enter Portal <i class="fa-solid fa-arrow-right"></i></span>
+                    <p>Track children's attendance, exam progress, notices, and pay tuition fees online.</p>
+                    <span class="portal-cta">Parent Login <i class="fa-solid fa-arrow-right"></i></span>
                 </a>
             </div>
         </div>
     </section>
 
-    <!-- Features Section (Managed via Super Admin -> CMS -> Features) -->
-    <section id="features" class="section section-white">
+    <!-- Features (CMS Managed) -->
+    <section id="features" class="section section-soft">
         <div class="container">
             <div class="section-header">
-                <span class="section-tag">Features</span>
-                <h2>Why Choose Edu Nur-Lab?</h2>
-                <p>Designed for modern educational institutes with powerful tools tailored for administrators, teachers, and students.</p>
+                <span class="section-tag">Core Modules</span>
+                <h2>Built for Speed, Scale &amp; Simplicity</h2>
+                <p>Every workflow modern educational institutions rely on—managed seamlessly in one place.</p>
             </div>
             <div class="features-grid">
                 <?php if (!empty($features)): ?>
@@ -400,31 +536,31 @@
                     <div class="feature-card">
                         <div class="feature-icon"><i class="fa-solid fa-chart-line"></i></div>
                         <h3>Smart Analytics</h3>
-                        <p>Track academic progress, attendance stats, and financial reports in real-time with clean visual charts.</p>
+                        <p>Track academic performance, daily attendance, and financial summaries in real time.</p>
                     </div>
                     <div class="feature-card">
                         <div class="feature-icon"><i class="fa-solid fa-credit-card"></i></div>
                         <h3>Automated Fee System</h3>
-                        <p>Manage student fee structures, generate invoices, and integrate online payment gateways seamlessly.</p>
+                        <p>Generate invoices, collect online payments, and send automated SMS receipts effortlessly.</p>
                     </div>
                     <div class="feature-card">
                         <div class="feature-icon"><i class="fa-solid fa-bolt"></i></div>
-                        <h3>Multi-Branch Management</h3>
-                        <p>Seamlessly control multiple campus branches, user permissions, and staff accounts from one central panel.</p>
+                        <h3>Multi-Branch Cloud</h3>
+                        <p>Operate multiple campuses with custom domains, role-based access, and instant backups.</p>
                     </div>
                 <?php endif; ?>
             </div>
         </div>
     </section>
 
-    <!-- Active Institutions Directory (Managed via Super Admin -> Institutions) -->
+    <!-- Active Institutions -->
     <?php if (!empty($active_institutions)): ?>
     <section id="institutions" class="section">
         <div class="container">
             <div class="section-header">
                 <span class="section-tag">Trusted Campuses</span>
                 <h2>Active Institutions on Edu Nur-Lab</h2>
-                <p>Explore institutions already powering their campus operations with our platform.</p>
+                <p>Schools and colleges already transforming their operations with our cloud ERP.</p>
             </div>
             <div class="inst-grid">
                 <?php foreach ($active_institutions as $inst): ?>
@@ -445,9 +581,7 @@
                         </div>
                         <div>
                             <div class="inst-name"><?php echo htmlspecialchars($inst_name, ENT_QUOTES, 'UTF-8'); ?></div>
-                            <div class="inst-meta">
-                                <?php echo htmlspecialchars($inst->branch_name ?: ($inst->address ?: 'Verified Campus'), ENT_QUOTES, 'UTF-8'); ?>
-                            </div>
+                            <div class="inst-meta"><?php echo htmlspecialchars($inst->branch_name ?: ($inst->address ?: 'Verified Campus'), ENT_QUOTES, 'UTF-8'); ?></div>
                         </div>
                     </a>
                 <?php endforeach; ?>
@@ -456,14 +590,14 @@
     </section>
     <?php endif; ?>
 
-    <!-- Pricing Plans (Managed via Super Admin -> Plans) -->
+    <!-- Pricing Plans -->
     <?php if (!empty($plans)): ?>
-    <section id="plans" class="section section-white">
+    <section id="plans" class="section section-soft">
         <div class="container">
             <div class="section-header">
                 <span class="section-tag">Pricing</span>
-                <h2>Flexible Plans for Every Campus</h2>
-                <p>Choose a subscription plan managed directly from the Super Admin panel.</p>
+                <h2>Simple, Transparent Plans</h2>
+                <p>Flexible subscription packages managed directly from the Super Admin panel.</p>
             </div>
             <div class="plans-grid">
                 <?php foreach ($plans as $plan): ?>
@@ -473,8 +607,8 @@
                             ৳<?php echo number_format((float)($plan->price ?? 0)); ?>
                             <small>/ <?php echo htmlspecialchars((string)($plan->billing_cycle ?? 'period'), ENT_QUOTES, 'UTF-8'); ?></small>
                         </div>
-                        <div class="plan-desc"><?php echo htmlspecialchars((string)($plan->description ?? 'Complete ERP features included.'), ENT_QUOTES, 'UTF-8'); ?></div>
-                        <a href="<?php echo site_url('login'); ?>" class="btn btn-primary">Get Started</a>
+                        <div class="plan-desc"><?php echo htmlspecialchars((string)($plan->description ?? 'All core ERP modules included.'), ENT_QUOTES, 'UTF-8'); ?></div>
+                        <a href="<?php echo site_url('login'); ?>" class="btn btn-dark">Get Started <i class="fa-solid fa-arrow-right"></i></a>
                     </div>
                 <?php endforeach; ?>
             </div>
@@ -482,21 +616,19 @@
     </section>
     <?php endif; ?>
 
-    <!-- Testimonials (Managed via Super Admin -> CMS -> Testimonials) -->
+    <!-- Testimonials -->
     <?php if (!empty($testimonials)): ?>
     <section id="testimonials" class="section">
         <div class="container">
             <div class="section-header">
                 <span class="section-tag">Testimonials</span>
-                <h2>What Institutions Say</h2>
-                <p>Feedback from school leaders using Edu Nur-Lab every day.</p>
+                <h2>Loved by Educators &amp; Admins</h2>
+                <p>Real stories from schools running daily operations on Edu Nur-Lab.</p>
             </div>
             <div class="testimonials-grid">
                 <?php foreach ($testimonials as $t): ?>
                     <div class="testi-card">
-                        <div class="testi-stars">
-                            <?php echo str_repeat('<i class="fa-solid fa-star"></i>', max(1, min(5, (int)($t->rating ?? 5)))); ?>
-                        </div>
+                        <div class="testi-stars"><?php echo str_repeat('<i class="fa-solid fa-star"></i>', max(1, min(5, (int)($t->rating ?? 5)))); ?></div>
                         <p class="testi-text">"<?php echo htmlspecialchars((string)($t->comment ?? ''), ENT_QUOTES, 'UTF-8'); ?>"</p>
                         <div>
                             <div class="testi-author"><?php echo htmlspecialchars((string)($t->name ?? ''), ENT_QUOTES, 'UTF-8'); ?></div>
@@ -509,14 +641,14 @@
     </section>
     <?php endif; ?>
 
-    <!-- FAQ Section (Managed via Super Admin -> CMS -> FAQ) -->
+    <!-- FAQ -->
     <?php if (!empty($faqs)): ?>
-    <section id="faq" class="section section-white">
+    <section id="faq" class="section section-soft">
         <div class="container">
             <div class="section-header">
                 <span class="section-tag">FAQ</span>
                 <h2>Frequently Asked Questions</h2>
-                <p>Quick answers to common questions about the platform.</p>
+                <p>Everything you need to know about getting started with Edu Nur-Lab.</p>
             </div>
             <div class="faq-list">
                 <?php foreach ($faqs as $faq): ?>
@@ -530,14 +662,21 @@
     </section>
     <?php endif; ?>
 
-    <!-- Footer -->
+    <!-- Dark Footer -->
     <footer class="footer">
         <div class="container">
             <div class="footer-top">
-                <a href="<?php echo base_url(); ?>" class="footer-brand">Edu <span>Nur-Lab</span></a>
+                <a href="<?php echo base_url(); ?>" class="logo">
+                    <?php if ($site_logo_url !== ''): ?>
+                        <img src="<?php echo htmlspecialchars($site_logo_url, ENT_QUOTES, 'UTF-8'); ?>" alt="<?php echo htmlspecialchars($site_name, ENT_QUOTES, 'UTF-8'); ?>" style="max-height: 36px; max-width: 180px; width: auto; object-fit: contain; display: block;">
+                    <?php else: ?>
+                        <span class="logo-badge"><i class="fa-solid fa-graduation-cap"></i></span>
+                        <span>Edu <span class="brand-accent">Nur-Lab</span></span>
+                    <?php endif; ?>
+                </a>
                 <div class="footer-links">
-                    <a href="#features">Features</a>
                     <a href="#portals">Portals</a>
+                    <a href="#features">Features</a>
                     <a href="<?php echo site_url('login'); ?>">Institute Login</a>
                     <a href="<?php echo site_url('student'); ?>">Student Portal</a>
                     <a href="<?php echo site_url('parent'); ?>">Parent Portal</a>
@@ -545,7 +684,7 @@
                 </div>
             </div>
             <div class="footer-bottom">
-                &copy; <?php echo date('Y'); ?> Edu Nur-Lab. All rights reserved.
+                &copy; <?php echo date('Y'); ?> <?php echo htmlspecialchars($site_name, ENT_QUOTES, 'UTF-8'); ?>. All rights reserved.
             </div>
         </div>
     </footer>

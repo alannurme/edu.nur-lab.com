@@ -64,6 +64,9 @@ class Home extends CI_Controller {
                 ->result()
             : array();
 
+        $data['site_settings'] = $this->db->table_exists('site_settings')
+            ? $this->db->get_where('site_settings', array('id' => 1))->row()
+            : null;
         $data['seo'] = $this->db->table_exists('seo_configs')
             ? $this->db->where('is_active', 1)->order_by('id', 'DESC')->limit(1)->get('seo_configs')->row()
             : null;
