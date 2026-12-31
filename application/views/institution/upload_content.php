@@ -735,9 +735,17 @@
                                             <?php echo date('d M, Y', strtotime($att->publish_date)); ?>
                                         </td>
                                         <td style="text-align: center;">
-                                            <a href="javascript:alert('Downloading attachment: <?php echo html_escape(addslashes($att->file_name)); ?>');" class="btn-download">
-                                                <i class="fa-solid fa-download"></i> Get File
-                                            </a>
+                                            <?php
+                                            $att_drive = !empty($att->drive_link) ? trim((string)$att->drive_link) : ((isset($att->file_path) && preg_match('#^https?://#i', (string)$att->file_path)) ? trim((string)$att->file_path) : '');
+                                            if ($att_drive !== ''): ?>
+                                                <a href="<?php echo html_escape($att_drive); ?>" target="_blank" rel="noopener" class="btn-download" style="background:#eff6ff; color:#1d4ed8; border-color:#bfdbfe;">
+                                                    <i class="fa-brands fa-google-drive"></i> Open Drive
+                                                </a>
+                                            <?php else: ?>
+                                                <a href="javascript:alert('Downloading attachment: <?php echo html_escape(addslashes($att->file_name)); ?>');" class="btn-download">
+                                                    <i class="fa-solid fa-download"></i> Get File
+                                                </a>
+                                            <?php endif; ?>
                                         </td>
                                         <td style="text-align: right;">
                                             <button type="button" class="action-btn edit-btn" title="Edit" onclick='openEditContentModal(<?php echo json_encode($att); ?>)'>
@@ -838,6 +846,12 @@
                         </div>
                     </div>
 
+                    <div style="margin-bottom: 16px;">
+                        <label class="form-label"><i class="fa-brands fa-google-drive" style="color:#16a34a; margin-right:4px;"></i> Google Drive Link (Optional)</label>
+                        <input type="url" name="drive_link" id="modalDriveLink" class="form-control-custom" placeholder="https://drive.google.com/file/d/.../view?usp=sharing">
+                        <small style="display:block; margin-top:4px; font-size:11.5px; color:#64748b;">Paste a Google Drive share link so students/staff can open or download directly.</small>
+                    </div>
+
                     <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-bottom: 16px;">
                         <div>
                             <label class="form-label">File Attachment Name *</label>
@@ -875,6 +889,7 @@
         const modalDate = document.getElementById('modalDate');
         const modalFileName = document.getElementById('modalFileName');
         const modalFileSize = document.getElementById('modalFileSize');
+        const modalDriveLink = document.getElementById('modalDriveLink');
         const modalDesc = document.getElementById('modalDesc');
         const modalContentSubmit = document.getElementById('modalContentSubmit');
 
@@ -885,6 +900,7 @@
             modalContentSubmit.innerHTML = '<i class="fa-solid fa-save"></i> Save Content';
 
             modalTitle.value = '';
+            modalDriveLink.value = '';
             modalFileName.value = '';
             modalFileSize.value = '1.5 MB';
             modalDate.value = '<?php echo date('Y-m-d'); ?>';
@@ -904,6 +920,7 @@
             modalAvailable.value = att.available_for || 'all';
             modalClass.value = att.class_id || '';
             modalDate.value = att.publish_date || '<?php echo date('Y-m-d'); ?>';
+            modalDriveLink.value = att.drive_link || ((att.file_path && /^https?:\/\//i.test(att.file_path)) ? att.file_path : '');
             modalFileName.value = att.file_name || '';
             modalFileSize.value = att.file_size || '1.5 MB';
             modalDesc.value = att.description || '';

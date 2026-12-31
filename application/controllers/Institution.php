@@ -10922,13 +10922,18 @@ class Institution extends CI_Controller {
         if (!$institution) redirect('institution/login');
         $main_inst = $this->_get_main_institution($institution);
 
+        if ($this->db->table_exists('attachments_book') && !$this->db->field_exists('drive_link', 'attachments_book')) {
+            $this->db->query("ALTER TABLE `attachments_book` ADD COLUMN `drive_link` TEXT NULL");
+        }
+
         if ($this->input->post('action')) {
             $action = $this->input->post('action');
             if ($action === 'add') {
-                $file_name = trim((string)$this->input->post('file_name')) ?: 'Document.pdf';
-                $file_type = strtolower(pathinfo($file_name, PATHINFO_EXTENSION)) ?: 'pdf';
-                $file_size = trim((string)$this->input->post('file_size')) ?: '1.2 MB';
-                $file_path = 'uploads/attachments/' . preg_replace('/[^a-zA-Z0-9_\.-]/', '_', $file_name);
+                $drive_link = trim((string)$this->input->post('drive_link'));
+                $file_name = trim((string)$this->input->post('file_name')) ?: ($drive_link !== '' ? 'Google Drive File' : 'Document.pdf');
+                $file_type = $drive_link !== '' ? 'gdrive' : (strtolower(pathinfo($file_name, PATHINFO_EXTENSION)) ?: 'pdf');
+                $file_size = trim((string)$this->input->post('file_size')) ?: ($drive_link !== '' ? 'Drive' : '1.2 MB');
+                $file_path = $drive_link !== '' ? $drive_link : ('uploads/attachments/' . preg_replace('/[^a-zA-Z0-9_\.-]/', '_', $file_name));
 
                 $this->db->insert('attachments_book', array(
                     'institution_id'     => $institution->id,
@@ -10938,6 +10943,7 @@ class Institution extends CI_Controller {
                     'section_id'         => $this->input->post('section_id') ? intval($this->input->post('section_id')) : null,
                     'available_for'      => $this->input->post('available_for') ?: 'all',
                     'file_path'          => $file_path,
+                    'drive_link'         => $drive_link !== '' ? $drive_link : null,
                     'file_name'          => $file_name,
                     'file_type'          => $file_type,
                     'file_size'          => $file_size,
@@ -10947,10 +10953,12 @@ class Institution extends CI_Controller {
                 $this->session->set_flashdata('success', 'Attachment content uploaded successfully!');
             } elseif ($action === 'edit') {
                 $id = intval($this->input->post('id'));
-                $file_name = trim((string)$this->input->post('file_name')) ?: 'Document.pdf';
-                $file_type = strtolower(pathinfo($file_name, PATHINFO_EXTENSION)) ?: 'pdf';
+                $drive_link = trim((string)$this->input->post('drive_link'));
+                $file_name = trim((string)$this->input->post('file_name')) ?: ($drive_link !== '' ? 'Google Drive File' : 'Document.pdf');
+                $file_type = $drive_link !== '' ? 'gdrive' : (strtolower(pathinfo($file_name, PATHINFO_EXTENSION)) ?: 'pdf');
+                $file_size = trim((string)$this->input->post('file_size')) ?: ($drive_link !== '' ? 'Drive' : '1.2 MB');
 
-                $this->db->where('id', $id)->where('institution_id', $institution->id)->update('attachments_book', array(
+                $update_att = array(
                     'title'              => trim((string)$this->input->post('title')),
                     'attachment_type_id' => intval($this->input->post('attachment_type_id')),
                     'class_id'           => $this->input->post('class_id') ? intval($this->input->post('class_id')) : null,
@@ -10958,9 +10966,15 @@ class Institution extends CI_Controller {
                     'available_for'      => $this->input->post('available_for') ?: 'all',
                     'file_name'          => $file_name,
                     'file_type'          => $file_type,
+                    'file_size'          => $file_size,
+                    'drive_link'         => $drive_link !== '' ? $drive_link : null,
                     'publish_date'       => $this->input->post('publish_date') ?: date('Y-m-d'),
                     'description'        => trim((string)$this->input->post('description'))
-                ));
+                );
+                if ($drive_link !== '') {
+                    $update_att['file_path'] = $drive_link;
+                }
+                $this->db->where('id', $id)->where('institution_id', $institution->id)->update('attachments_book', $update_att);
                 $this->session->set_flashdata('success', 'Attachment content updated!');
             } elseif ($action === 'delete') {
                 $id = intval($this->input->post('id'));
