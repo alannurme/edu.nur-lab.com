@@ -440,7 +440,7 @@
             font-size: 17px; color: #334155; max-width: 560px;
             margin-bottom: 22px; line-height: 1.65;
         }
-        .hero-ctas { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
+        .hero-ctas { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 20px; }
         .btn-cta-orange {
             display: inline-flex; align-items: center; gap: 8px;
             background: linear-gradient(135deg, var(--orange), var(--orange-dark));
@@ -458,16 +458,22 @@
             font-size: 14px; font-weight: 700; transition: all 0.2s;
         }
         .btn-cta-outline:hover { border-color: var(--navy); }
+        .hero-ctas .btn-cta-orange { padding: 7px 14px; font-size: 12px; gap: 5px; }
+        .hero-ctas .btn-cta-orange i { font-size: 10px; }
+        .hero-ctas .btn-cta-outline { padding: 6px 12px; font-size: 11.5px; gap: 4px; }
+        .hero-ctas .btn-cta-outline i { font-size: 11px; }
         .hero-call {
-            display: inline-flex; align-items: center; gap: 8px;
-            color: var(--navy); font-weight: 700; font-size: 15px;
+            display: inline-flex; align-items: center; gap: 5px;
+            color: var(--navy); font-weight: 700; font-size: 12px;
+            white-space: nowrap;
         }
         .hero-call .call-ico {
-            width: 36px; height: 36px; border-radius: 50%;
+            width: 25px; height: 25px; border-radius: 50%;
             background: var(--navy); color: #fff;
-            display: flex; align-items: center; justify-content: center; font-size: 14px;
+            display: flex; align-items: center; justify-content: center; font-size: 10px;
+            flex-shrink: 0;
         }
-        .hero-call small { display: block; font-size: 11px; color: var(--muted); font-weight: 600; line-height: 1; }
+        .hero-call small { display: block; font-size: 8.5px; color: var(--muted); font-weight: 600; line-height: 1.1; }
 
         .hero-badges { display: flex; gap: 18px; flex-wrap: wrap; }
         .hero-mini-badge {
