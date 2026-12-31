@@ -113,7 +113,7 @@
     $res_card_badge  = $exv('result_card_badge', 'A+');
     $res_card_footer = $exv('result_card_footer', 'অনলাইনে ফলাফল দেখুন');
     $res_card_url    = $exv('result_card_url', 'institution/login');
-    if (!preg_match('#^(https?://|#|\./|/)#i', $res_card_url)) { $res_card_url = site_url($res_card_url); }
+    if (!preg_match('~^(https?://|#|\./|/)~i', $res_card_url)) { $res_card_url = site_url($res_card_url); }
     $res_rows_raw = $exv('result_card_rows', "বাংলা | A+\nইংরেজি | A+\nগণিত | A+\nবিজ্ঞান | A+");
     $res_rows = array();
     foreach (preg_split('/\r\n|\r|\n/', $res_rows_raw) as $rl) {
