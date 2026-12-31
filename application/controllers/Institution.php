@@ -6042,6 +6042,60 @@ class Institution extends CI_Controller {
             return;
         }
 
+        // Handle Edit Assignment
+        if ($this->input->post('action') === 'edit') {
+            $this->_require_permission('academic_assign_class_teacher', 'edit');
+            $id         = intval($this->input->post('id'));
+            $teacher_id = intval($this->input->post('teacher_id'));
+            $class_id   = intval($this->input->post('class_id'));
+            $section_id = intval($this->input->post('section_id') ?? 0);
+
+            if ($id > 0 && $teacher_id > 0 && $class_id > 0) {
+                $dup = $this->db->where('institution_id', $institution->id)
+                    ->where('id !=', $id)
+                    ->where('teacher_id', $teacher_id)
+                    ->where('class_id', $class_id)
+                    ->where('section_id', $section_id)
+                    ->get('academic_class_teachers')->row();
+
+                if (!$dup) {
+                    $this->db->where('id', $id)->where('institution_id', $institution->id)->update('academic_class_teachers', array(
+                        'teacher_id' => $teacher_id,
+                        'class_id'   => $class_id,
+                        'section_id' => $section_id
+                    ));
+                    $this->session->set_flashdata('success', 'Class teacher assignment updated successfully!');
+                } else {
+                    $this->session->set_flashdata('error', 'This teacher is already assigned to this class and section.');
+                }
+            } else {
+                $this->session->set_flashdata('error', 'Please select both Teacher and Class.');
+            }
+            redirect('institution/academic_assign_class_teacher');
+            return;
+        }
+
+        // Handle Bulk Delete Assignments
+        if ($this->input->post('action') === 'bulk_delete') {
+            $this->_require_permission('academic_assign_class_teacher', 'delete');
+            $raw_ids = $this->input->post('ids');
+            $ids = array();
+            if (is_array($raw_ids)) {
+                foreach ($raw_ids as $rid) {
+                    $val = intval($rid);
+                    if ($val > 0) $ids[] = $val;
+                }
+            }
+            if (!empty($ids)) {
+                $this->db->where('institution_id', $institution->id)->where_in('id', $ids)->delete('academic_class_teachers');
+                $this->session->set_flashdata('success', count($ids) . ' assignment(s) removed successfully!');
+            } else {
+                $this->session->set_flashdata('error', 'No assignments selected.');
+            }
+            redirect('institution/academic_assign_class_teacher');
+            return;
+        }
+
         // Handle Delete Assignment
         if ($this->input->post('action') === 'delete') {
             $this->_require_permission('academic_assign_class_teacher', 'delete');

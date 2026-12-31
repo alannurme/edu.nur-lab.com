@@ -278,6 +278,28 @@
             font-weight: 700;
         }
 
+        .btn-edit-assign {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            background: #eff6ff;
+            color: #2563eb;
+            border: 1px solid #bfdbfe;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            font-size: 13px;
+        }
+
+        .btn-edit-assign:hover {
+            background: #2563eb;
+            color: #ffffff;
+            border-color: #2563eb;
+            transform: scale(1.05);
+        }
+
         .btn-delete-assign {
             width: 32px;
             height: 32px;
@@ -555,23 +577,36 @@
                             <i class="fa-solid fa-list-check" style="color: #f59e0b;"></i>
                             Active Class Teacher Allocations
                         </h2>
-                        <span style="font-size: 12px; font-weight: 700; color: #64748b; background: #f1f5f9; padding: 4px 10px; border-radius: 20px;">
-                            <?php echo count($assignments); ?> Records
-                        </span>
+                        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                            <form method="POST" action="<?php echo site_url('institution/academic_assign_class_teacher'); ?>" id="bulkDeleteAssignForm" style="display:none; align-items:center; gap:8px;" onsubmit="return confirm('Delete selected class teacher assignments?');">
+                                <input type="hidden" name="action" value="bulk_delete">
+                                <div id="bulkDeleteIdsContainer"></div>
+                                <span id="bulkSelectedCount" style="font-size:12px; font-weight:700; color:#dc2626;">0 selected</span>
+                                <button type="submit" style="background:#dc2626; color:#fff; border:none; padding:6px 12px; border-radius:8px; font-size:12px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
+                                    <i class="fa-solid fa-trash-can"></i> Delete Selected
+                                </button>
+                            </form>
+                            <span style="font-size: 12px; font-weight: 700; color: #64748b; background: #f1f5f9; padding: 4px 10px; border-radius: 20px;">
+                                <?php echo count($assignments); ?> Records
+                            </span>
+                        </div>
                     </div>
 
                     <div class="table-responsive">
                         <table class="custom-table">
                             <thead>
                                 <tr>
-                                    <th style="width: 60px;">#</th>
+                                    <th style="width: 42px; text-align:center;">
+                                        <input type="checkbox" id="selectAllAssign" onchange="toggleSelectAllAssign(this)" style="width:15px; height:15px; cursor:pointer;">
+                                    </th>
+                                    <th style="width: 50px;">#</th>
                                     <th>Teacher</th>
                                     <th>Assigned Class</th>
                                     <th>Assigned Section</th>
                                     <th>Employee ID</th>
                                     <th>Contact</th>
                                     <th>Date Assigned</th>
-                                    <th style="width: 80px; text-align: center;">Action</th>
+                                    <th style="width: 110px; text-align: center;">Action</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -583,6 +618,9 @@
                                         $initial = strtoupper(substr($t_name, 0, 1));
                                         ?>
                                         <tr>
+                                            <td style="text-align:center;">
+                                                <input type="checkbox" class="assign-row-check" value="<?php echo $asgn->id; ?>" onchange="updateBulkDeleteBar()" style="width:15px; height:15px; cursor:pointer;">
+                                            </td>
                                             <td style="font-weight: 700; color: #94a3b8;"><?php echo $sl++; ?></td>
                                             <td>
                                                 <div class="teacher-cell">
@@ -633,7 +671,10 @@
                                             <td style="font-size: 12px; color: #64748b;">
                                                 <?php echo !empty($asgn->created_at) ? date('d M, Y', strtotime($asgn->created_at)) : '-'; ?>
                                             </td>
-                                            <td style="text-align: center;">
+                                            <td style="text-align: center; white-space: nowrap;">
+                                                <button type="button" class="btn-edit-assign" title="Edit Assignment" onclick="openEditAssignModal(<?php echo intval($asgn->id); ?>, <?php echo intval($asgn->teacher_id); ?>, <?php echo intval($asgn->class_id); ?>, <?php echo intval($asgn->section_id); ?>)" style="margin-right: 4px;">
+                                                    <i class="fa-solid fa-pencil"></i>
+                                                </button>
                                                 <form method="POST" action="<?php echo site_url('institution/academic_assign_class_teacher'); ?>" onsubmit="return confirm('Are you sure you want to remove this teacher assignment?');" style="display: inline-block;">
                                                     <input type="hidden" name="action" value="delete">
                                                     <input type="hidden" name="id" value="<?php echo $asgn->id; ?>">
@@ -646,7 +687,7 @@
                                     <?php endforeach; ?>
                                 <?php else: ?>
                                     <tr>
-                                        <td colspan="8">
+                                        <td colspan="9">
                                             <div class="empty-state">
                                                 <div class="empty-icon">
                                                     <i class="fa-solid fa-user-xmark"></i>
@@ -675,7 +716,7 @@
     <div class="modal-overlay" id="assignModalOverlay">
         <div class="modal-card">
             <div class="modal-header-custom">
-                <h3 class="modal-title-custom">
+                <h3 class="modal-title-custom" id="assignModalTitle">
                     <i class="fa-solid fa-user-plus" style="color: #f59e0b;"></i>
                     Assign Class Teacher
                 </h3>
@@ -684,7 +725,8 @@
                 </button>
             </div>
             <form method="POST" action="<?php echo site_url('institution/academic_assign_class_teacher'); ?>">
-                <input type="hidden" name="action" value="add">
+                <input type="hidden" name="action" id="assignFormAction" value="add">
+                <input type="hidden" name="id" id="assignFormId" value="">
                 <div class="modal-body-custom">
                     
                     <!-- Select Teacher -->
@@ -755,7 +797,49 @@
         ];
 
         function openAssignModal() {
+            document.getElementById('assignFormAction').value = 'add';
+            document.getElementById('assignFormId').value = '';
+            document.getElementById('assignModalTitle').innerHTML = '<i class="fa-solid fa-user-plus" style="color: #f59e0b;"></i> Assign Class Teacher';
+            document.getElementById('assignTeacherSelect').value = '';
+            document.getElementById('assignClassSelect').value = '';
+            filterSectionsForClass('');
             document.getElementById('assignModalOverlay').style.display = 'flex';
+        }
+
+        function openEditAssignModal(id, teacherId, classId, sectionId) {
+            document.getElementById('assignFormAction').value = 'edit';
+            document.getElementById('assignFormId').value = id;
+            document.getElementById('assignModalTitle').innerHTML = '<i class="fa-solid fa-pencil" style="color: #2563eb;"></i> Edit Class Teacher Assignment';
+            document.getElementById('assignTeacherSelect').value = String(teacherId);
+            document.getElementById('assignClassSelect').value = String(classId);
+            filterSectionsForClass(classId);
+            document.getElementById('assignSectionSelect').value = String(sectionId || 0);
+            document.getElementById('assignModalOverlay').style.display = 'flex';
+        }
+
+        function toggleSelectAllAssign(master) {
+            document.querySelectorAll('.assign-row-check').forEach(cb => { cb.checked = master.checked; });
+            updateBulkDeleteBar();
+        }
+
+        function updateBulkDeleteBar() {
+            const checks = Array.from(document.querySelectorAll('.assign-row-check:checked'));
+            const form = document.getElementById('bulkDeleteAssignForm');
+            const box = document.getElementById('bulkDeleteIdsContainer');
+            const cnt = document.getElementById('bulkSelectedCount');
+            const all = document.querySelectorAll('.assign-row-check');
+            const master = document.getElementById('selectAllAssign');
+            if (master && all.length > 0) master.checked = (checks.length === all.length);
+            box.innerHTML = '';
+            checks.forEach(cb => {
+                const inp = document.createElement('input');
+                inp.type = 'hidden';
+                inp.name = 'ids[]';
+                inp.value = cb.value;
+                box.appendChild(inp);
+            });
+            cnt.textContent = checks.length + ' selected';
+            form.style.display = checks.length > 0 ? 'inline-flex' : 'none';
         }
 
         function closeAssignModal() {
