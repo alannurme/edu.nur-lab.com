@@ -459,23 +459,33 @@
         .plan-card.popular .plan-discount-tag { background: rgba(16,185,129,0.18); color: #6ee7b7; border-color: rgba(52,211,153,0.35); }
         .plan-modules-title {
             font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em;
-            color: #64748b; margin-top: 6px; margin-bottom: 4px;
+            color: #64748b; margin-top: 6px; margin-bottom: 8px;
+            display: flex; align-items: center; justify-content: space-between;
         }
         .plan-card.popular .plan-modules-title { color: #94a3b8; }
-        .plan-modules-pills {
-            display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 14px; flex: 1; align-content: flex-start;
+        .plan-modules-grid {
+            display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px 12px; margin-bottom: 10px;
         }
-        .plan-mod-pill {
-            display: inline-flex; align-items: center; gap: 5px;
-            font-size: 11px; font-weight: 600; line-height: 1.2;
-            padding: 5px 9px; border-radius: 999px;
-            background: #f1f5f9; border: 1px solid #e2e8f0; color: #334155;
+        .plan-mod-item {
+            display: flex; align-items: center; gap: 7px;
+            font-size: 12.5px; font-weight: 600; color: #334155;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
         }
-        .plan-mod-pill i { color: var(--emerald-dark); font-size: 10px; }
-        .plan-card.popular .plan-mod-pill {
-            background: rgba(16, 185, 129, 0.14); border-color: rgba(52, 211, 153, 0.28); color: #e2e8f0;
+        .plan-mod-item i { color: var(--emerald); font-size: 11px; flex-shrink: 0; }
+        .plan-card.popular .plan-mod-item { color: #e2e8f0; }
+        .plan-card.popular .plan-mod-item i { color: #34d399; }
+        .plan-mod-extra { display: none; }
+        .plan-modules-wrap.expanded .plan-mod-extra { display: flex; }
+        .btn-toggle-mods {
+            background: transparent; border: 1px dashed #cbd5e1; color: #475569;
+            font-size: 12px; font-weight: 700; border-radius: 8px;
+            padding: 7px 12px; cursor: pointer; width: 100%; margin-bottom: 14px;
+            transition: all 0.2s ease;
         }
-        .plan-card.popular .plan-mod-pill i { color: #34d399; }
+        .btn-toggle-mods:hover { border-color: var(--emerald); color: var(--emerald-dark); background: #ecfdf5; }
+        .plan-card.popular .btn-toggle-mods { border-color: rgba(148,163,184,0.3); color: #94a3b8; }
+        .plan-card.popular .btn-toggle-mods:hover { border-color: #34d399; color: #6ee7b7; background: rgba(16,185,129,0.12); }
 
         /* Testimonials */
         .testimonials-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
@@ -935,9 +945,16 @@
             </div>
 
             <div class="plans-grid">
+                <?php
+                    $popular_idx = null;
+                    foreach ($plans as $k => $pl_chk) {
+                        if (!empty($pl_chk->is_recommended)) { $popular_idx = $k; break; }
+                    }
+                    if ($popular_idx === null && count($plans) >= 2) { $popular_idx = 1; }
+                ?>
                 <?php foreach ($plans as $idx => $plan): ?>
                     <?php
-                        $is_popular = !empty($plan->is_recommended) || (empty(array_filter($plans, fn($x) => !empty($x->is_recommended))) && count($plans) >= 2 && $idx === 1);
+                        $is_popular = ($idx === $popular_idx);
                         $monthly = floatval($plan->monthly_price ?? $plan->price ?? 0);
                         $yearly  = floatval($plan->yearly_price ?? ($monthly * 12));
                         $discount = floatval($plan->discount_percent ?? 0);
@@ -998,15 +1015,28 @@
                         <?php endif; ?>
 
                         <?php if (!empty($modules_list)): ?>
-                            <div class="plan-modules-title">Modules (<?php echo count($modules_list); ?>)</div>
-                            <div class="plan-modules-pills">
-                                <?php foreach ($modules_list as $mod): ?>
-                                    <span class="plan-mod-pill"><i class="fa-solid fa-check"></i> <?php echo htmlspecialchars($mod, ENT_QUOTES, 'UTF-8'); ?></span>
-                                <?php endforeach; ?>
+                            <?php $mod_preview_count = 8; $has_more_mods = count($modules_list) > $mod_preview_count; ?>
+                            <div class="plan-modules-wrap" id="planMods-<?php echo $idx; ?>">
+                                <div class="plan-modules-title">
+                                    <span>Included Modules</span>
+                                    <span><?php echo count($modules_list); ?> Total</span>
+                                </div>
+                                <div class="plan-modules-grid">
+                                    <?php foreach ($modules_list as $m_idx => $mod): ?>
+                                        <div class="plan-mod-item <?php echo ($m_idx >= $mod_preview_count) ? 'plan-mod-extra' : ''; ?>" title="<?php echo htmlspecialchars($mod, ENT_QUOTES, 'UTF-8'); ?>">
+                                            <i class="fa-solid fa-check"></i>
+                                            <span><?php echo htmlspecialchars($mod, ENT_QUOTES, 'UTF-8'); ?></span>
+                                        </div>
+                                    <?php endforeach; ?>
+                                </div>
+                                <?php if ($has_more_mods): ?>
+                                    <button type="button" class="btn-toggle-mods" onclick="togglePlanMods(<?php echo $idx; ?>, this, <?php echo count($modules_list) - $mod_preview_count; ?>)">
+                                        + Show <?php echo count($modules_list) - $mod_preview_count; ?> more modules
+                                    </button>
+                                <?php endif; ?>
                             </div>
-                        <?php else: ?>
-                            <div style="flex:1;"></div>
                         <?php endif; ?>
+                        <div style="flex:1;"></div>
 
                         <a href="<?php echo site_url('login'); ?>" class="btn <?php echo $is_popular ? 'btn-emerald' : 'btn-dark'; ?>" style="width:100%; margin-top:auto;">
                             Get Started <i class="fa-solid fa-arrow-right"></i>
@@ -1030,6 +1060,12 @@
             document.querySelectorAll('.yearly-only').forEach(el => {
                 el.style.display = isYearly ? 'inline-block' : 'none';
             });
+        }
+        function togglePlanMods(idx, btn, extraCount) {
+            const wrap = document.getElementById('planMods-' + idx);
+            if (!wrap) return;
+            const expanded = wrap.classList.toggle('expanded');
+            btn.textContent = expanded ? '− Show fewer modules' : '+ Show ' + extraCount + ' more modules';
         }
     </script>
     <?php endif; ?>
