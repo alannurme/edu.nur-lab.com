@@ -12,6 +12,13 @@ $is_super_admin = ($this->session->userdata('role') === 'super_admin');
                 <i class="fa-solid fa-bars"></i>
             </button>
         </div>
+        <a href="<?php echo site_url('institution/dashboard'); ?>" class="header-brand" title="<?php echo htmlspecialchars($inst_name); ?>" style="text-decoration:none; display:flex; align-items:center; gap:10px;">
+            <?php if (!empty($inst_logo) && file_exists(FCPATH . 'uploads/' . $inst_logo)): ?>
+                <img src="<?php echo base_url('uploads/' . $inst_logo); ?>" alt="<?php echo htmlspecialchars($inst_name); ?>" style="height:40px; max-width:140px; width:auto; object-fit:contain; border-radius:8px; display:block;">
+            <?php else: ?>
+                <div class="header-brand-badge"><?php echo strtoupper(substr($inst_name, 0, 1)); ?></div>
+            <?php endif; ?>
+        </a>
     </div>
 
     <!-- Center Institution Name Text -->

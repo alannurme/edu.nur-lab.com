@@ -716,6 +716,9 @@ $current_title = isset($page_title) ? $page_title . ' | ' . $inst_name : $inst_n
 
     /* Desktop Collapsed Sidebar */
     @media (min-width: 993px) {
+        .sidebar-brand-header {
+            display: none !important;
+        }
         .sidebar {
             transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
         }
