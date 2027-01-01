@@ -1446,5 +1446,25 @@
         </form>
     </div>
 </div>
+<?php if (!empty($merged_preview)): ?>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const preview = <?php echo json_encode($merged_preview, JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP); ?>;
+    const anchor = document.querySelector('table, .parents-grid, .content-container');
+    if (!anchor || !preview.length) return;
+    const box = document.createElement('div');
+    box.style.cssText = 'background:#fffbeb;border:1.5px solid #f59e0b;border-radius:12px;padding:14px 18px;margin-bottom:18px;font-size:12.5px;color:#78350f;';
+    box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:8px;">
+        <strong><i class="fa-solid fa-code-branch"></i> Found ${preview.length} merged guardian record(s) with multiple different guardian names under one phone!</strong>
+        <form method="POST" action="<?php echo site_url('institution/parents_list'); ?>" style="margin:0;" onsubmit="var t = prompt('মোট ${preview.length} টি মেশানো guardian record আলাদা পরিবারের অ্যাকাউন্টে split করা হবে।\nনিশ্চিত করতে SPLIT লিখুন:'); return t !== null && t.trim().toUpperCase() === 'SPLIT';">
+            <input type="hidden" name="action" value="fix_merged_guardians">
+            <button type="submit" style="background:#d97706;color:#fff;border:none;padding:7px 14px;border-radius:8px;font-weight:800;cursor:pointer;">Confirm &amp; Fix (${preview.length})</button>
+        </form>
+    </div>
+    <ul style="margin:0;padding-left:18px;line-height:1.6;">` + preview.map(m => `<li><strong>${m.name}</strong> (${m.phone || 'no phone'}) — ${m.groups} distinct names: <em>${m.names.slice(0,6).join(', ')}${m.names.length>6?'...':''}</em></li>`).join('') + `</ul>`;
+    anchor.parentNode.insertBefore(box, anchor);
+});
+</script>
+<?php endif; ?>
 </body>
 </html>

@@ -1126,9 +1126,19 @@
                                                 </button>
 
                                                 <?php if (!$is_main): ?>
-                                                    <button type="button" class="btn-act btn-act-delete" onclick='confirmDeleteBranch(<?php echo intval($b->id); ?>, <?php echo htmlspecialchars(json_encode((string)($b->branch_name ?? "")), ENT_QUOTES, "UTF-8"); ?>)' title="Delete this branch">
-                                                        <i class="fa-solid fa-trash-can"></i>
-                                                    </button>
+                                                    <?php
+                                                        $b_cnt = isset($branch_data_counts[intval($b->id)]) ? $branch_data_counts[intval($b->id)] : array('total' => 0, 'students' => 0, 'staff' => 0, 'classes' => 0, 'transactions' => 0, 'invoices' => 0);
+                                                        $b_has_data = intval($b_cnt['total']) > 0;
+                                                    ?>
+                                                    <?php if ($b_has_data): ?>
+                                                        <button type="button" class="btn-act btn-act-delete" disabled style="opacity:0.45; cursor:not-allowed;" title="Cannot delete: <?php echo intval($b_cnt['students']); ?> students, <?php echo intval($b_cnt['staff']); ?> staff, <?php echo intval($b_cnt['classes']); ?> classes, <?php echo intval($b_cnt['invoices']); ?> invoices, <?php echo intval($b_cnt['transactions']); ?> transactions">
+                                                            <i class="fa-solid fa-lock"></i>
+                                                        </button>
+                                                    <?php else: ?>
+                                                        <button type="button" class="btn-act btn-act-delete" onclick='confirmDeleteBranch(<?php echo intval($b->id); ?>, <?php echo htmlspecialchars(json_encode((string)($b->branch_name ?? "")), ENT_QUOTES, "UTF-8"); ?>)' title="Delete this empty branch">
+                                                            <i class="fa-solid fa-trash-can"></i>
+                                                        </button>
+                                                    <?php endif; ?>
                                                 <?php endif; ?>
                                             </div>
                                         </td>

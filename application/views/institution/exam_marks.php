@@ -1060,7 +1060,7 @@
                                         $s_name = trim(($stu->first_name ?? '') . ' ' . ($stu->last_name ?? ''));
                                         if (empty($s_name)) $s_name = 'Student #' . $stu->id;
                                     ?>
-                                    <option value="<?php echo $stu->id; ?>"><?php echo htmlspecialchars($s_name); ?> (Roll: <?php echo htmlspecialchars($stu->roll_no ?? 'N/A'); ?>)</option>
+                                    <option value="<?php echo $stu->id; ?>" data-class="<?php echo intval($stu->class_id ?? 0); ?>" data-section="<?php echo intval($stu->section_id ?? 0); ?>"><?php echo htmlspecialchars($s_name); ?> (Roll: <?php echo htmlspecialchars($stu->roll_no ?? 'N/A'); ?>)</option>
                                 <?php endforeach; ?>
                             </select>
                         </div>
@@ -1214,5 +1214,30 @@ function bulkMarkKeyNav(e, idx) {
 }
 </script>
 <?php $this->load->view('institution/includes/footer'); ?>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const clsSel = document.getElementById('mkClassId');
+    const stuSel = document.getElementById('mkStudentId');
+    function filterModalStudents() {
+        if (!clsSel || !stuSel) return;
+        const cid = String(clsSel.value || '');
+        let firstVis = null;
+        Array.from(stuSel.options).forEach(opt => {
+            const ok = (!cid || !opt.dataset.class || opt.dataset.class === cid);
+            opt.hidden = !ok;
+            opt.disabled = !ok;
+            opt.style.display = ok ? '' : 'none';
+            if (ok && !firstVis) firstVis = opt;
+        });
+        if (stuSel.selectedOptions[0] && stuSel.selectedOptions[0].hidden && firstVis) {
+            stuSel.value = firstVis.value;
+        }
+    }
+    if (clsSel) {
+        clsSel.addEventListener('change', filterModalStudents);
+        filterModalStudents();
+    }
+});
+</script>
 </body>
 </html>

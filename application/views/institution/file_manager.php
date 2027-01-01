@@ -597,17 +597,6 @@ document.addEventListener('DOMContentLoaded', function() {
             });
         });
     }
-    const grid = document.querySelector('.files-grid, table');
-    if (grid) {
-        const s = document.createElement('input');
-        s.type = 'text'; s.placeholder = 'Search files by name…';
-        s.style.cssText = 'width:100%;max-width:300px;padding:7px 12px;border:1px solid #cbd5e1;border-radius:8px;margin-bottom:12px;font-size:12.5px;';
-        s.oninput = () => {
-            const q = s.value.toLowerCase();
-            grid.querySelectorAll('.file-card, tbody tr').forEach(el => el.style.display = el.innerText.toLowerCase().includes(q) ? '' : 'none');
-        };
-        grid.parentNode.insertBefore(s, grid);
-    }
 });
 </script>
 </body>

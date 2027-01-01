@@ -485,7 +485,7 @@
 
                             <div class="form-group">
                                 <label><i class="fa-solid fa-key" style="color: #f59e0b; margin-right: 6px;"></i> Store Password / Secret Key <?php if (!empty($curr_saved->store_password)): ?><span style="color:#059669; font-size:11px; font-weight:700;">(Saved)</span><?php endif; ?></label>
-                                <input type="password" name="store_password" class="form-control" autocomplete="new-password" value="" placeholder="<?php echo !empty($curr_saved->store_password) ? 'Saved (write-only) — enter new value to change' : 'Enter Store Password'; ?>" <?php echo empty($curr_saved->store_password) ? 'required' : ''; ?>>
+                                <input type="password" name="store_password" class="form-control" autocomplete="new-password" value="" placeholder="<?php echo !empty($curr_saved->store_password) ? '•••• সেট আছে — খালি রাখলে আগেরটাই থাকবে' : 'Enter Store Password'; ?>" <?php echo empty($curr_saved->store_password) ? 'required' : ''; ?>>
                                 <div class="input-hint">Secret Store Password from SSLCommerz merchant panel.</div>
                             </div>
 
@@ -498,7 +498,7 @@
 
                             <div class="form-group">
                                 <label><i class="fa-solid fa-key" style="color: #f59e0b; margin-right: 6px;"></i> EPS Secret Key / Hash Key <?php if (!empty($curr_saved->api_key)): ?><span style="color:#059669; font-size:11px; font-weight:700;">(Saved)</span><?php endif; ?></label>
-                                <input type="password" name="api_key" class="form-control" autocomplete="new-password" value="" placeholder="<?php echo !empty($curr_saved->api_key) ? 'Saved (write-only) — enter new value to change' : 'Enter EPS Secret Key'; ?>" <?php echo empty($curr_saved->api_key) ? 'required' : ''; ?>>
+                                <input type="password" name="api_key" class="form-control" autocomplete="new-password" value="" placeholder="<?php echo !empty($curr_saved->api_key) ? '•••• সেট আছে — খালি রাখলে আগেরটাই থাকবে' : 'Enter EPS Secret Key'; ?>" <?php echo empty($curr_saved->api_key) ? 'required' : ''; ?>>
                                 <div class="input-hint">API authorization key provided by EPS.</div>
                             </div>
 
@@ -511,7 +511,7 @@
 
                             <div class="form-group">
                                 <label><i class="fa-solid fa-signature" style="color: #f59e0b; margin-right: 6px;"></i> Signature Key <?php if (!empty($curr_saved->api_key)): ?><span style="color:#059669; font-size:11px; font-weight:700;">(Saved)</span><?php endif; ?></label>
-                                <input type="password" name="api_key" class="form-control" autocomplete="new-password" value="" placeholder="<?php echo !empty($curr_saved->api_key) ? 'Saved (write-only) — enter new value to change' : 'Enter AamarPay Signature Key'; ?>" <?php echo empty($curr_saved->api_key) ? 'required' : ''; ?>>
+                                <input type="password" name="api_key" class="form-control" autocomplete="new-password" value="" placeholder="<?php echo !empty($curr_saved->api_key) ? '•••• সেট আছে — খালি রাখলে আগেরটাই থাকবে' : 'Enter AamarPay Signature Key'; ?>" <?php echo empty($curr_saved->api_key) ? 'required' : ''; ?>>
                                 <div class="input-hint">AamarPay Signature Key used to sign student fee requests.</div>
                             </div>
 
@@ -524,7 +524,7 @@
 
                             <div class="form-group">
                                 <label><i class="fa-solid fa-key" style="color: #f59e0b; margin-right: 6px;"></i> UddoktaPay API Key <?php if (!empty($curr_saved->api_key)): ?><span style="color:#059669; font-size:11px; font-weight:700;">(Saved)</span><?php endif; ?></label>
-                                <input type="password" name="api_key" class="form-control" autocomplete="new-password" value="" placeholder="<?php echo !empty($curr_saved->api_key) ? 'Saved (write-only) — enter new value to change' : 'Enter UddoktaPay API Key'; ?>" <?php echo empty($curr_saved->api_key) ? 'required' : ''; ?>>
+                                <input type="password" name="api_key" class="form-control" autocomplete="new-password" value="" placeholder="<?php echo !empty($curr_saved->api_key) ? '•••• সেট আছে — খালি রাখলে আগেরটাই থাকবে' : 'Enter UddoktaPay API Key'; ?>" <?php echo empty($curr_saved->api_key) ? 'required' : ''; ?>>
                                 <div class="input-hint">Passed in the header as <code>RT-UDDOKTAPAY-API-KEY: YOUR_KEY</code>.</div>
                             </div>
                         <?php endif; ?>

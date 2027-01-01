@@ -245,12 +245,15 @@
 
         var state = { query: '', page: 1, pageSize: 50 };
 
-        // Toolbar
+        // Toolbar (context-aware search placeholder)
+        var pathLower = (window.location.pathname || '').toLowerCase();
+        var isPersonList = /student|admission|parent|guardian|fees|invoice|due|attendance|mark|promotion|employee|staff|alumni|birthday|enquiry|visitor|call_log/.test(pathLower);
+        var searchPlaceholder = isPersonList ? 'Search Bangla / English / phone / roll...' : 'Search...';
         var bar = document.createElement('div');
         bar.className = 'uni-list-toolbar';
         bar.innerHTML =
             '<div class="uni-list-toolbar-left">' +
-                '<input type="search" class="uni-tb-input uni-search" placeholder="Search Bangla / English / phone / roll..." style="min-width:220px;">' +
+                '<input type="search" class="uni-tb-input uni-search" placeholder="' + searchPlaceholder + '" style="min-width:220px;">' +
                 '<select class="uni-tb-select uni-pagesize" title="Rows per page">' +
                     '<option value="25">25 / page</option>' +
                     '<option value="50" selected>50 / page</option>' +
@@ -262,7 +265,8 @@
             '<div class="uni-list-toolbar-right">' +
                 (addBulk ? '<button type="button" class="uni-tb-btn uni-tb-btn-danger uni-bulk-del"><i class="fa-solid fa-trash-can"></i> Delete Selected (<span class="uni-sel-cnt">0</span>)</button>' : '') +
                 '<button type="button" class="uni-tb-btn uni-export-csv"><i class="fa-solid fa-file-csv" style="color:#059669;"></i> Export CSV</button>' +
-                '<button type="button" class="uni-tb-btn uni-print-btn"><i class="fa-solid fa-print" style="color:#475569;"></i> Print</button>' +
+                '<button type="button" class="uni-tb-btn uni-export-xls"><i class="fa-solid fa-file-excel" style="color:#15803d;"></i> Excel</button>' +
+                '<button type="button" class="uni-tb-btn uni-print-btn"><i class="fa-solid fa-print" style="color:#475569;"></i> Print / PDF</button>' +
             '</div>';
 
         var pager = document.createElement('div');
@@ -387,6 +391,25 @@
             allRows.forEach(function(r, i) { r.style.display = prev[i]; });
         });
 
+        var xlsBtn = bar.querySelector('.uni-export-xls');
+        if (xlsBtn) {
+            xlsBtn.addEventListener('click', function() {
+                var filtered = getFilteredRows();
+                var clone = document.createElement('table');
+                clone.appendChild(thead.cloneNode(true));
+                var nb = document.createElement('tbody');
+                filtered.forEach(function(r) { nb.appendChild(r.cloneNode(true)); });
+                clone.appendChild(nb);
+                clone.querySelectorAll('.uni-cb-cell, input, button, form').forEach(function(el) { el.remove(); });
+                var html = '<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8"></head><body>' + clone.outerHTML + '</body></html>';
+                var blob = new Blob([html], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+                var a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = (document.title || 'export').replace(/[^a-z0-9_-]/gi, '_') + '.xls';
+                a.click();
+            });
+        }
+
         if (addBulk) {
             var selAll = thead.querySelector('.uni-select-all');
             if (selAll) {
@@ -416,7 +439,8 @@
                         }
                     });
                     if (!forms.length) return;
-                    if (!confirm('মোট ' + forms.length + ' টি রেকর্ড মুছে ফেলা হবে — আপনি কি নিশ্চিত?')) return;
+                    var typed = prompt('মোট ' + forms.length + ' টি রেকর্ড স্থায়ীভাবে মুছে ফেলা হবে!\nনিশ্চিত করতে DELETE লিখুন:');
+                    if (typed === null || typed.trim().toUpperCase() !== 'DELETE') return;
                     bulkBtn.disabled = true;
                     bulkBtn.textContent = 'Deleting...';
                     var idx = 0;
@@ -520,5 +544,68 @@
         document.body.appendChild(btn);
         if (cur === 'bn') applyLang('bn');
     });
+
+    // 3. Global Bulletproof Class -> Section / Subject Cascade (physically removes non-matching options & deduplicates when no class selected)
+    (function initGlobalCascade() {
+        const masterMap = new WeakMap();
+        function saveMaster(sel) {
+            if (!masterMap.has(sel)) {
+                const items = Array.from(sel.options).map(o => ({
+                    value: o.value,
+                    text: o.text,
+                    cls: (o.getAttribute('data-class') || o.dataset.class || '').trim(),
+                    selected: o.selected
+                }));
+                masterMap.set(sel, items);
+            }
+            return masterMap.get(sel);
+        }
+        function rebuild(sel, classId) {
+            const items = saveMaster(sel);
+            const hasAnyClass = items.some(it => it.value !== '' && it.cls !== '');
+            if (!hasAnyClass) return;
+            const prevVal = sel.value;
+            const frag = document.createDocumentFragment();
+            const seenNames = new Set();
+            let restored = false;
+
+            items.forEach(it => {
+                if (it.value === '') {
+                    const o = document.createElement('option');
+                    o.value = ''; o.text = it.text;
+                    frag.appendChild(o);
+                    return;
+                }
+                if (classId) {
+                    if (it.cls !== '' && it.cls !== String(classId)) return; // physically excluded!
+                } else {
+                    const key = it.text.trim().toLowerCase();
+                    if (seenNames.has(key)) return; // deduplicate when no class selected!
+                    seenNames.add(key);
+                }
+                const o = document.createElement('option');
+                o.value = it.value;
+                o.text = it.text;
+                if (it.cls) o.setAttribute('data-class', it.cls);
+                if (it.value === prevVal) { o.selected = true; restored = true; }
+                frag.appendChild(o);
+            });
+            sel.innerHTML = '';
+            sel.appendChild(frag);
+            if (!restored) sel.selectedIndex = 0;
+        }
+        function applyInScope(scope) {
+            const clsSel = scope.querySelector('select[name="class_id"], select[name="class_id[]"]');
+            const cid = clsSel ? String(clsSel.value || '') : '';
+            scope.querySelectorAll('select[name="section_id"], select[name="subject_id"]').forEach(sel => rebuild(sel, cid));
+        }
+        document.addEventListener('DOMContentLoaded', function() {
+            document.querySelectorAll('form').forEach(f => {
+                applyInScope(f);
+                const clsSel = f.querySelector('select[name="class_id"]');
+                if (clsSel) clsSel.addEventListener('change', () => applyInScope(f));
+            });
+        });
+    })();
 })();
 </script>

@@ -541,15 +541,18 @@
                 $present_count = 0;
                 $absent_count = 0;
                 $late_count = 0;
+                $unmarked_count = 0;
 
                 foreach ($students as $stu) {
-                    $st = isset($attendance_logs[$stu->id]) ? $attendance_logs[$stu->id]->status : 'present';
+                    $st = isset($attendance_logs[$stu->id]) ? $attendance_logs[$stu->id]->status : '';
                     if ($st === 'present') $present_count++;
                     elseif ($st === 'absent') $absent_count++;
                     elseif ($st === 'late' || $st === 'half_day') $late_count++;
+                    else $unmarked_count++;
                 }
 
-                $present_rate = $total_students > 0 ? round(($present_count / $total_students) * 100, 1) : 0;
+                $marked_count = $present_count + $absent_count + $late_count;
+                $present_rate = $marked_count > 0 ? round(($present_count / $marked_count) * 100, 1) : 0;
             ?>
             <div class="stats-grid">
                 <div class="stat-card">
@@ -567,7 +570,13 @@
                         <i class="fa-solid fa-circle-check"></i>
                     </div>
                     <div>
-                        <div class="stat-value"><?php echo $present_count; ?> <span style="font-size: 13px; color: #94a3b8; font-weight: 600;">(<?php echo $present_rate; ?>%)</span></div>
+                        <div class="stat-value">
+                            <?php if ($marked_count === 0): ?>
+                                <span style="font-size:15px; color:#94a3b8; font-weight:700;">Not marked</span>
+                            <?php else: ?>
+                                <?php echo $present_count; ?> <span style="font-size: 13px; color: #94a3b8; font-weight: 600;">(<?php echo $present_rate; ?>%)</span>
+                            <?php endif; ?>
+                        </div>
                         <div class="stat-label">Present Today</div>
                     </div>
                 </div>
@@ -814,7 +823,7 @@
                                     </tr>
                                 <?php else: ?>
                                     <?php foreach ($students as $stu): 
-                                        $curr_st = isset($attendance_logs[$stu->id]) ? $attendance_logs[$stu->id]->status : 'present';
+                                        $curr_st = isset($attendance_logs[$stu->id]) ? $attendance_logs[$stu->id]->status : '';
                                         $curr_rem = isset($attendance_logs[$stu->id]) ? $attendance_logs[$stu->id]->remarks : '';
                                         
                                         $full_name = trim(($stu->first_name ?? '') . ' ' . ($stu->last_name ?? ''));
@@ -854,6 +863,9 @@
                                                         <input type="radio" class="att-radio" name="attendance[<?php echo $stu->id; ?>]" value="half_day" <?php echo ($curr_st === 'half_day') ? 'checked' : ''; ?>>
                                                         <i class="fa-solid fa-adjust"></i> Half Day
                                                     </label>
+                                                    <?php if ($curr_st === ''): ?>
+                                                        <span class="att-unmarked-pill" style="font-size:11px; color:#64748b; background:#f1f5f9; border:1px solid #cbd5e1; padding:3px 8px; border-radius:20px; font-weight:700;">Not marked</span>
+                                                    <?php endif; ?>
                                                 </div>
                                             </td>
                                             <td>
@@ -877,7 +889,15 @@
             radios.forEach(function(r) {
                 r.checked = true;
             });
+            document.querySelectorAll('.att-unmarked-pill').forEach(function(p) { p.style.display = 'none'; });
         }
+
+        document.addEventListener('change', function(e) {
+            if (e.target && e.target.classList.contains('att-radio')) {
+                const grp = e.target.closest('.status-radio-group');
+                if (grp) { const p = grp.querySelector('.att-unmarked-pill'); if (p) p.style.display = 'none'; }
+            }
+        });
 
         function filterAttendanceTable() {
             var input = document.getElementById("attendanceSearchInput");

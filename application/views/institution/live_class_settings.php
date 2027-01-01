@@ -334,13 +334,15 @@
                                     </div>
                                     <div class="form-group" style="margin-bottom: 0;">
                                         <label>Zoom Client ID / API Key <?php if (!empty($live_setting->zoom_api_key)): ?><span style="color:#059669; font-size:11px; font-weight:700;">(Saved)</span><?php endif; ?></label>
-                                        <input type="password" name="zoom_api_key" autocomplete="new-password" value="" placeholder="<?php echo !empty($live_setting->zoom_api_key) ? 'Saved (write-only) — enter new value to change' : 'Client ID from Zoom Marketplace'; ?>">
+                                        <input type="password" name="zoom_api_key" autocomplete="new-password" value="" placeholder="<?php echo !empty($live_setting->zoom_api_key) ? '•••• সেট আছে — খালি রাখলে আগেরটাই থাকবে' : 'Client ID from Zoom Marketplace'; ?>">
+                                        <?php if (!empty($live_setting->zoom_api_key)): ?><small style="color:#059669; font-weight:700; display:block; margin-top:3px;">•••• সেট আছে (খালি রাখলে আগেরটাই থাকবে)</small><?php endif; ?>
                                     </div>
                                 </div>
                                 <div class="form-row" style="margin-top: 14px;">
                                     <div class="form-group" style="margin-bottom: 0;">
                                         <label>Zoom Client Secret <?php if (!empty($live_setting->zoom_api_secret)): ?><span style="color:#059669; font-size:11px; font-weight:700;">(Saved)</span><?php endif; ?></label>
-                                        <input type="password" name="zoom_api_secret" autocomplete="new-password" value="" placeholder="<?php echo !empty($live_setting->zoom_api_secret) ? 'Saved (write-only) — enter new value to change' : 'Client Secret'; ?>">
+                                        <input type="password" name="zoom_api_secret" autocomplete="new-password" value="" placeholder="<?php echo !empty($live_setting->zoom_api_secret) ? '•••• সেট আছে — খালি রাখলে আগেরটাই থাকবে' : 'Client Secret'; ?>">
+                                        <?php if (!empty($live_setting->zoom_api_secret)): ?><small style="color:#059669; font-weight:700; display:block; margin-top:3px;">•••• সেট আছে (খালি রাখলে আগেরটাই থাকবে)</small><?php endif; ?>
                                     </div>
                                     <div class="form-group" style="margin-bottom: 0;">
                                         <label>Host Email Account</label>
@@ -361,7 +363,8 @@
                                     </div>
                                     <div class="form-group" style="margin-bottom: 0;">
                                         <label>Google Client Secret <?php if (!empty($live_setting->google_meet_client_secret)): ?><span style="color:#059669; font-size:11px; font-weight:700;">(Saved)</span><?php endif; ?></label>
-                                        <input type="password" name="google_meet_client_secret" autocomplete="new-password" value="" placeholder="<?php echo !empty($live_setting->google_meet_client_secret) ? 'Saved (write-only) — enter new value to change' : 'GOCSPX-...'; ?>">
+                                        <input type="password" name="google_meet_client_secret" autocomplete="new-password" value="" placeholder="<?php echo !empty($live_setting->google_meet_client_secret) ? '•••• সেট আছে — খালি রাখলে আগেরটাই থাকবে' : 'GOCSPX-...'; ?>">
+                                        <?php if (!empty($live_setting->google_meet_client_secret)): ?><small style="color:#059669; font-weight:700; display:block; margin-top:3px;">•••• সেট আছে (খালি রাখলে আগেরটাই থাকবে)</small><?php endif; ?>
                                     </div>
                                 </div>
                                 <div class="form-group" style="margin-top: 14px; margin-bottom: 0;">

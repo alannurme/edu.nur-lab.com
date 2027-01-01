@@ -438,6 +438,23 @@
                 </div>
 
                 <!-- Stats / Quick Info Banner -->
+                <div style="background:<?php echo ($sms_balance <= 0) ? '#fef2f2' : '#fffbeb'; ?>; border:1px solid <?php echo ($sms_balance <= 0) ? '#fecaca' : '#fde68a'; ?>; border-radius:12px; padding:12px 18px; margin-bottom:16px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; font-size:13px;">
+                    <div style="color:<?php echo ($sms_balance <= 0) ? '#991b1b' : '#92400e'; ?>; font-weight:700;">
+                        <i class="fa-solid fa-shield-halved"></i>
+                        <?php if ($sms_balance <= 0): ?>
+                            SMS Balance is 0 — automated SMS will pause &amp; queue safely until recharged.
+                        <?php else: ?>
+                            Default rules are OFF until enabled. Failed SMS go to Retry Queue (no duplicates); credential SMS require admin confirmation.
+                        <?php endif; ?>
+                    </div>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                        <a href="<?php echo site_url('institution/comm_reports'); ?>" style="background:#2563eb; color:#fff; padding:6px 12px; border-radius:8px; font-size:12px; font-weight:700; text-decoration:none;"><i class="fa-solid fa-rotate-right"></i> Retry Queue / Logs</a>
+                        <form method="POST" action="<?php echo site_url('institution/automation'); ?>" style="margin:0;" onsubmit="return confirm('Turn OFF all automation rules? You can turn on only the ones you need.');">
+                            <input type="hidden" name="action" value="disable_all_rules">
+                            <button type="submit" style="background:#dc2626; color:#fff; border:none; padding:6px 12px; border-radius:8px; font-size:12px; font-weight:700; cursor:pointer;"><i class="fa-solid fa-power-off"></i> Turn OFF All Rules</button>
+                        </form>
+                    </div>
+                </div>
                 <div class="automation-stats-row">
                     <div class="stat-banner-card">
                         <div class="stat-banner-info">

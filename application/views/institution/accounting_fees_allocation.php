@@ -655,13 +655,20 @@
                                     <button type="button" onclick="applySameAmountToAll()" style="font-size:11px; font-weight:700; padding:3px 9px; border-radius:6px; border:1px solid #fde68a; background:#fffbeb; color:#b45309; cursor:pointer;">Copy first amount to all</button>
                                 </label>
                                 <div style="border:1px solid #e2e8f0; border-radius:10px; max-height:240px; overflow-y:auto; background:#f8fafc;">
-                                    <?php foreach (($classes ?? []) as $cl): $cnt_st = intval($class_student_counts[$cl->id] ?? 0); ?>
-                                        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 12px; border-bottom:1px solid #e2e8f0;">
+                                    <?php foreach (($classes ?? []) as $cl): $cnt_st = intval($class_student_counts[$cl->id] ?? 0); $is_empty_cl = ($cnt_st <= 0); ?>
+                                        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 12px; border-bottom:1px solid #e2e8f0; <?php echo $is_empty_cl ? 'background:#fef2f2; opacity:0.65;' : ''; ?>">
                                             <div style="min-width:0;">
-                                                <div style="font-size:12.5px; font-weight:700; color:#0f172a;"><?php echo htmlspecialchars((string)($cl->name ?? '')); ?></div>
-                                                <div style="font-size:11px; color:#64748b;"><?php echo $cnt_st; ?> student(s)</div>
+                                                <div style="font-size:12.5px; font-weight:700; color:<?php echo $is_empty_cl ? '#991b1b' : '#0f172a'; ?>;">
+                                                    <?php echo htmlspecialchars((string)($cl->name ?? '')); ?>
+                                                    <?php if ($is_empty_cl): ?>
+                                                        <span style="font-size:10px; background:#fee2e2; color:#991b1b; padding:1px 6px; border-radius:10px; margin-left:4px;">Empty</span>
+                                                    <?php endif; ?>
+                                                </div>
+                                                <div style="font-size:11px; color:<?php echo $is_empty_cl ? '#dc2626' : '#64748b'; ?>;">
+                                                    <?php echo $is_empty_cl ? '0 students — খালি (invoice তৈরি হবে না)' : ($cnt_st . ' student(s)'); ?>
+                                                </div>
                                             </div>
-                                            <input type="number" step="0.01" min="0" name="class_amounts[<?php echo intval($cl->id); ?>]" class="form-control-custom class-amt-input" data-class-name="<?php echo htmlspecialchars((string)($cl->name ?? '')); ?>" data-students="<?php echo $cnt_st; ?>" placeholder="0.00" style="width:120px; padding:6px 10px; font-size:12.5px;">
+                                            <input type="number" step="0.01" min="0" name="class_amounts[<?php echo intval($cl->id); ?>]" class="form-control-custom class-amt-input" data-class-name="<?php echo htmlspecialchars((string)($cl->name ?? '')); ?>" data-students="<?php echo $cnt_st; ?>" placeholder="<?php echo $is_empty_cl ? 'No students' : '0.00'; ?>" <?php echo $is_empty_cl ? 'disabled title="No students in this class/section"' : ''; ?> style="width:120px; padding:6px 10px; font-size:12.5px; <?php echo $is_empty_cl ? 'cursor:not-allowed; background:#f1f5f9;' : ''; ?>">
                                         </div>
                                     <?php endforeach; ?>
                                 </div>

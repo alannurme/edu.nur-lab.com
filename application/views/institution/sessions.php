@@ -384,13 +384,15 @@
                                         </td>
                                     </tr>
                                 <?php else: ?>
-                                    <?php foreach($sessions as $session): ?>
-                                        <tr style="<?php echo !empty($session->is_current) ? 'background: #f0f7ff;' : ''; ?>">
+                                    <?php foreach($sessions as $session): $is_arch = !empty($session->is_archived); ?>
+                                        <tr style="<?php echo !empty($session->is_current) ? 'background: #f0f7ff;' : ($is_arch ? 'background: #f8fafc; opacity: 0.88;' : ''); ?>">
                                             <td>
-                                                <div style="font-weight: 800; font-size: 14.5px; color: #0f172a; display: flex; align-items: center; gap: 8px;">
+                                                <div style="font-weight: 800; font-size: 14.5px; color: #0f172a; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
                                                     <?php echo htmlspecialchars((string)($session->session_name ?? '')); ?>
                                                     <?php if(!empty($session->is_current)): ?>
                                                         <span class="badge-current"><i class="fa-solid fa-check"></i> Current</span>
+                                                    <?php elseif($is_arch): ?>
+                                                        <span style="background:#e2e8f0; color:#475569; padding:3px 8px; border-radius:20px; font-size:11px; font-weight:700;"><i class="fa-solid fa-lock"></i> Archived (Read-Only)</span>
                                                     <?php endif; ?>
                                                 </div>
                                             </td>
@@ -412,8 +414,8 @@
                                                 <?php endif; ?>
                                             </td>
                                             <td style="text-align: right; white-space: nowrap;">
-                                                <div style="display: inline-flex; align-items: center; gap: 6px;">
-                                                    <?php if(empty($session->is_current)): ?>
+                                                <div style="display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end;">
+                                                    <?php if(empty($session->is_current) && empty($session->is_archived)): ?>
                                                         <form method="POST" action="<?php echo site_url('institution/sessions'); ?>" style="display: inline;">
                                                             <input type="hidden" name="action" value="set_current">
                                                             <input type="hidden" name="session_id" value="<?php echo $session->id; ?>">
@@ -421,13 +423,30 @@
                                                                 <i class="fa-solid fa-star"></i> Set Current
                                                             </button>
                                                         </form>
+                                                        <form method="POST" action="<?php echo site_url('institution/sessions'); ?>" style="display: inline;" onsubmit="return confirm('Archive session <?php echo htmlspecialchars((string)($session->session_name ?? '')); ?> as Read-Only?');">
+                                                            <input type="hidden" name="action" value="archive_session">
+                                                            <input type="hidden" name="session_id" value="<?php echo $session->id; ?>">
+                                                            <button type="submit" class="btn-sm-action" title="Archive as Read-Only">
+                                                                <i class="fa-solid fa-lock"></i> Archive
+                                                            </button>
+                                                        </form>
+                                                    <?php elseif(!empty($session->is_archived)): ?>
+                                                        <form method="POST" action="<?php echo site_url('institution/sessions'); ?>" style="display: inline;">
+                                                            <input type="hidden" name="action" value="unarchive_session">
+                                                            <input type="hidden" name="session_id" value="<?php echo $session->id; ?>">
+                                                            <button type="submit" class="btn-sm-action" title="Unlock archived session">
+                                                                <i class="fa-solid fa-lock-open"></i> Unarchive
+                                                            </button>
+                                                        </form>
                                                     <?php endif; ?>
 
+                                                    <?php if(empty($session->is_archived)): ?>
                                                     <button type="button" class="btn-sm-action" onclick="openEditModal(<?php echo htmlspecialchars(json_encode($session)); ?>)" title="Edit Session">
                                                         <i class="fa-solid fa-pen-to-square"></i> Edit
                                                     </button>
+                                                    <?php endif; ?>
 
-                                                    <?php if(empty($session->is_current)): ?>
+                                                    <?php if(empty($session->is_current) && empty($session->is_archived)): ?>
                                                         <form method="POST" action="<?php echo site_url('institution/sessions'); ?>" style="display: inline;" onsubmit="return confirm('Are you sure you want to delete session <?php echo htmlspecialchars((string)($session->session_name ?? '')); ?>?');">
                                                             <input type="hidden" name="action" value="delete">
                                                             <input type="hidden" name="session_id" value="<?php echo $session->id; ?>">
@@ -536,16 +555,47 @@
             }
         });
     </script>
+<div class="modal-overlay" id="yearEndWizardModal">
+    <div class="modal-card" style="max-width:520px;">
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; border-bottom:1px solid #f1f5f9; padding-bottom:12px;">
+            <h4 style="font-size:17px; font-weight:800; color:#0f172a; margin:0;"><i class="fa-solid fa-wand-magic-sparkles" style="color:#d97706; margin-right:6px;"></i> Year-End Session Wizard</h4>
+            <button type="button" onclick="document.getElementById('yearEndWizardModal').classList.remove('show')" style="background:none; border:none; font-size:18px; color:#94a3b8; cursor:pointer;"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <form method="POST" action="<?php echo site_url('institution/sessions'); ?>">
+            <input type="hidden" name="action" value="year_end_wizard">
+            <div class="form-group">
+                <label>New Session Name <span style="color:#ef4444;">*</span></label>
+                <input type="text" name="new_session_name" placeholder="e.g. 2027 or 2027-2028" required>
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+                <div class="form-group"><label>Start Date</label><input type="date" name="new_start_date"></div>
+                <div class="form-group"><label>End Date</label><input type="date" name="new_end_date"></div>
+            </div>
+            <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:12px; display:flex; flex-direction:column; gap:8px; font-size:13px; margin-bottom:16px;">
+                <label style="display:flex; align-items:center; gap:8px; cursor:pointer;"><input type="checkbox" name="archive_old" value="1" checked> Archive current session as <strong>Read-Only</strong></label>
+                <label style="display:flex; align-items:center; gap:8px; cursor:pointer;"><input type="checkbox" name="copy_routine" value="1" checked> Copy Class Schedules / Routine to new session</label>
+                <label style="display:flex; align-items:center; gap:8px; cursor:pointer;"><input type="checkbox" name="copy_fees" value="1" checked> Copy Fee Allocations to new session</label>
+                <label style="display:flex; align-items:center; gap:8px; cursor:pointer;"><input type="checkbox" name="go_promotion" value="1" checked> Open Bulk Promotion Wizard right after</label>
+            </div>
+            <div style="font-size:11.5px; color:#059669; font-weight:600; margin-bottom:14px;"><i class="fa-solid fa-shield-halved"></i> An automatic Restore Point will be created before running this wizard.</div>
+            <div style="display:flex; gap:10px; justify-content:flex-end;">
+                <button type="button" onclick="document.getElementById('yearEndWizardModal').classList.remove('show')" class="btn-sm-action" style="padding:10px 16px;">Cancel</button>
+                <button type="submit" class="btn-primary" style="background:#d97706; padding:10px 18px;"><i class="fa-solid fa-wand-magic-sparkles"></i> Run Year-End Wizard</button>
+            </div>
+        </form>
+    </div>
+</div>
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     const hdr = document.querySelector('.page-header-wrap, .content-container, main');
     if (!hdr) return;
     const bar = document.createElement('div');
     bar.style.cssText = 'background:#fffbeb;border:1.5px solid #fde68a;border-radius:12px;padding:12px 16px;margin-bottom:16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;font-size:12.5px;';
-    bar.innerHTML = `<div style="color:#92400e;font-weight:700;"><i class="fa-solid fa-wand-magic-sparkles"></i> Year-End Transition Wizard: Create new session → Promote students → Keep routine &amp; fee setup</div>
+    bar.innerHTML = `<div style="color:#92400e;font-weight:700;"><i class="fa-solid fa-wand-magic-sparkles"></i> Year-End Transition Wizard: Create new session + archive old (Read-Only) + copy routine/fees + promote students</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <a href="<?php echo site_url('institution/academic_promotion'); ?>" style="background:#d97706;color:#fff;padding:6px 12px;border-radius:8px;font-weight:700;text-decoration:none;"><i class="fa-solid fa-angles-up"></i> Open Promotion Wizard</a>
-            <a href="<?php echo site_url('institution/academic_class_schedule_bulk'); ?>" style="background:#2563eb;color:#fff;padding:6px 12px;border-radius:8px;font-weight:700;text-decoration:none;"><i class="fa-solid fa-calendar-days"></i> Copy / Edit Routines</a>
+            <button type="button" onclick="document.getElementById('yearEndWizardModal').classList.add('show')" style="background:#d97706;color:#fff;border:none;padding:7px 14px;border-radius:8px;font-weight:700;cursor:pointer;"><i class="fa-solid fa-wand-magic-sparkles"></i> Launch Year-End Wizard</button>
+            <a href="<?php echo site_url('institution/academic_promotion'); ?>" style="background:#0f172a;color:#fff;padding:7px 12px;border-radius:8px;font-weight:700;text-decoration:none;"><i class="fa-solid fa-angles-up"></i> Promotion Wizard</a>
+            <a href="<?php echo site_url('institution/restore_points'); ?>" style="background:#059669;color:#fff;padding:7px 12px;border-radius:8px;font-weight:700;text-decoration:none;"><i class="fa-solid fa-shield-halved"></i> Restore Points</a>
         </div>`;
     const firstTbl = document.querySelector('table');
     if (firstTbl) firstTbl.parentNode.insertBefore(bar, firstTbl);

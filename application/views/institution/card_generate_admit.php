@@ -631,7 +631,11 @@
                         </div>
                         <div>
                             <div class="stat-value" style="font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 150px;">
-                                <?php echo htmlspecialchars($active_template->exam_name ?? 'Annual Exam'); ?>
+                                <?php
+                                    $real_exam_name = (!empty($exams) && !empty($exams[0]->name)) ? $exams[0]->name : '';
+                                    $admit_exam_label = $real_exam_name !== '' ? $real_exam_name : 'No active exam';
+                                    echo htmlspecialchars($admit_exam_label);
+                                ?>
                             </div>
                             <div class="stat-label">Active Examination</div>
                         </div>
@@ -725,7 +729,7 @@
                         </h2>
                         <span class="active-template-badge">
                             <i class="fa-solid fa-award"></i>
-                            Exam: <?php echo htmlspecialchars($active_template->exam_name ?? 'Annual Examination'); ?>
+                            Exam: <?php echo htmlspecialchars(!empty($exams[0]->name) ? $exams[0]->name : 'No active exam'); ?>
                         </span>
                     </div>
 
@@ -780,7 +784,7 @@
                                                     <?php echo htmlspecialchars(!empty($institution->school_name) ? $institution->school_name : ($institution->branch_name ?? 'School Name')); ?>
                                                 </div>
                                                 <div class="admit-sub-title">
-                                                    <?php echo htmlspecialchars($active_template->heading_title ?? 'OFFICIAL EXAMINATION ADMIT CARD'); ?> &bull; <?php echo htmlspecialchars($active_template->exam_name ?? '2026'); ?>
+                                                    <?php echo htmlspecialchars($active_template->heading_title ?? 'OFFICIAL EXAMINATION ADMIT CARD'); ?><?php if (!empty($exams[0]->name)): ?> &bull; <?php echo htmlspecialchars($exams[0]->name); ?><?php endif; ?>
                                                     <?php if (!empty($active_template->sub_title)): ?>
                                                         <br><span style="font-size: 11px; opacity: 0.9; font-weight: 600;"><?php echo htmlspecialchars((string)($active_template->sub_title ?? '')); ?></span>
                                                     <?php endif; ?>

@@ -487,11 +487,11 @@
                     <button type="button" onclick="window.print()" class="btn-action-outline">
                         <i class="fa-solid fa-print"></i> Print Logs
                     </button>
-                    <?php if (!empty($logs)): ?>
-                    <form method="POST" action="<?php echo site_url('institution/comm_reports'); ?>" style="display: inline; margin: 0;" onsubmit="return confirm('Delete ALL SMS/Email delivery logs for this campus? This cannot be undone.');">
+                    <?php if (!empty($logs)): $del_all_cnt = isset($stats['total_logs']) ? intval($stats['total_logs']) : count($logs); ?>
+                    <form method="POST" action="<?php echo site_url('institution/comm_reports'); ?>" style="display: inline; margin: 0;" onsubmit="var t = prompt('মোট <?php echo $del_all_cnt; ?> টি SMS/Email ডেলিভারি লগ স্থায়ীভাবে মুছে ফেলা হবে!\nএটি আর ফেরানো যাবে না।\nনিশ্চিত করতে DELETE লিখুন:'); return t !== null && t.trim().toUpperCase() === 'DELETE';">
                         <input type="hidden" name="action" value="delete_all">
                         <button type="submit" class="btn-clear-history">
-                            <i class="fa-solid fa-trash-can"></i> Clear All Logs
+                            <i class="fa-solid fa-trash-can"></i> Clear All Logs (<?php echo number_format($del_all_cnt); ?>)
                         </button>
                     </form>
                     <?php endif; ?>

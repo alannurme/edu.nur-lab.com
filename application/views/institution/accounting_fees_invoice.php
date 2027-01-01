@@ -995,8 +995,8 @@
                                 <a href="<?php echo site_url('institution/accounting_fees_invoice') . '?' . $qs_prev; ?>" class="btn-action-outline" style="padding:6px 12px; font-size:12px;">&laquo; Prev</a>
                             <?php endif; ?>
                             <?php
-                                $p_start = max(1, $cur_page - 2);
-                                $p_end = min($tot_pages, $cur_page + 2);
+                                $p_start = 1;
+                                $p_end = $tot_pages;
                                 for ($pi = $p_start; $pi <= $p_end; $pi++):
                                     $qs_p = http_build_query(array_merge($qs_base, array('page' => $pi)));
                                     $is_cur = ($pi === $cur_page);

@@ -1816,7 +1816,7 @@ $can_view_module = function($module_keys) use ($is_super_or_inst_admin, $user_em
 
         <!-- Settings Dropdown Menu (Only Super Admins, Master Admins or Users explicitly given system setting permissions) -->
         <?php if ($is_super_or_inst_admin || $can_view_module(array('setting_global', 'setting_school', 'setting_payment', 'setting_email', 'setting_whatsapp', 'domain_request', 'setting_cron'))): ?>
-        <li class="menu-item <?php echo in_array($current_page, array('profile', 'institute_settings', 'institution_settings', 'settings', 'domain_settings', 'domain_setting', 'subscription', 'payment_methods', 'payment_method', 'email_settings', 'email_setting', 'currency_settings', 'currency_setting', 'sessions', 'session_settings', 'live_class_settings', 'live_class_setting', 'whatsapp_settings', 'whatsapp_setting', 'attendance_types', 'attendance_type', 'attendance_type_settings', 'role_permissions', 'role_permission')) ? 'open active' : ''; ?>">
+        <li class="menu-item <?php echo in_array($current_page, array('profile', 'institute_settings', 'institution_settings', 'settings', 'domain_settings', 'domain_setting', 'subscription', 'payment_methods', 'payment_method', 'email_settings', 'email_setting', 'currency_settings', 'currency_setting', 'sessions', 'session_settings', 'live_class_settings', 'live_class_setting', 'whatsapp_settings', 'whatsapp_setting', 'attendance_types', 'attendance_type', 'attendance_type_settings', 'role_permissions', 'role_permission', 'audit_logs', 'restore_points')) ? 'open active' : ''; ?>">
             <div class="menu-link" id="settingsToggle" style="cursor: pointer;">
                 <div class="menu-link-left">
                     <i class="fa-solid fa-gear"></i>
@@ -1824,7 +1824,7 @@ $can_view_module = function($module_keys) use ($is_super_or_inst_admin, $user_em
                 </div>
                 <i class="fa-solid fa-chevron-down" style="font-size: 10px;"></i>
             </div>
-            <ul class="submenu" style="<?php echo in_array($current_page, array('profile', 'institute_settings', 'institution_settings', 'branch_manager', 'branch_settings', 'branches', 'settings', 'domain_settings', 'domain_setting', 'subscription', 'payment_methods', 'payment_method', 'email_settings', 'email_setting', 'currency_settings', 'currency_setting', 'sessions', 'session_settings', 'live_class_settings', 'live_class_setting', 'whatsapp_settings', 'whatsapp_setting', 'attendance_types', 'attendance_type', 'attendance_type_settings', 'role_permissions', 'role_permission')) ? 'display: block;' : ''; ?>">
+            <ul class="submenu" style="<?php echo in_array($current_page, array('profile', 'institute_settings', 'institution_settings', 'branch_manager', 'branch_settings', 'branches', 'settings', 'domain_settings', 'domain_setting', 'subscription', 'payment_methods', 'payment_method', 'email_settings', 'email_setting', 'currency_settings', 'currency_setting', 'sessions', 'session_settings', 'live_class_settings', 'live_class_setting', 'whatsapp_settings', 'whatsapp_setting', 'attendance_types', 'attendance_type', 'attendance_type_settings', 'role_permissions', 'role_permission', 'audit_logs', 'restore_points')) ? 'display: block;' : ''; ?>">
                 <?php if ($is_super_or_inst_admin || $can_view_module('setting_school')): ?>
                 <li>
                     <a href="<?php echo site_url('institution/institute_settings'); ?>" class="submenu-link <?php echo in_array($current_page, array('institute_settings', 'institution_settings')) ? 'active' : ''; ?>">
@@ -1841,6 +1841,16 @@ $can_view_module = function($module_keys) use ($is_super_or_inst_admin, $user_em
                 <li>
                     <a href="<?php echo site_url('institution/role_permissions'); ?>" class="submenu-link <?php echo in_array($current_page, array('role_permissions', 'role_permission')) ? 'active' : ''; ?>">
                         <i class="fa-solid fa-user-shield" style="font-size: 11px; margin-right: 6px; color: #f59e0b;"></i> Role & Permission
+                    </a>
+                </li>
+                <li>
+                    <a href="<?php echo site_url('institution/audit_logs'); ?>" class="submenu-link <?php echo ($current_page == 'audit_logs') ? 'active' : ''; ?>">
+                        <i class="fa-solid fa-clock-rotate-left" style="font-size: 11px; margin-right: 6px; color: #2563eb;"></i> Audit Log
+                    </a>
+                </li>
+                <li>
+                    <a href="<?php echo site_url('institution/restore_points'); ?>" class="submenu-link <?php echo ($current_page == 'restore_points') ? 'active' : ''; ?>">
+                        <i class="fa-solid fa-shield-halved" style="font-size: 11px; margin-right: 6px; color: #059669;"></i> Restore Points
                     </a>
                 </li>
                 <?php endif; ?>
@@ -2062,16 +2072,58 @@ $can_view_module = function($module_keys) use ($is_super_or_inst_admin, $user_em
                 });
             }
 
-            // Search Filter
+            // Search Filter (supports nested submenu items & auto-expands matching parents)
             const searchInput = document.getElementById('menuSearchInput');
             if (searchInput && !searchInput.dataset.bound) {
                 searchInput.dataset.bound = 'true';
                 const items = document.querySelectorAll('.menu-list .menu-item');
+                const catTitles = document.querySelectorAll('.menu-list .menu-category-title');
                 searchInput.addEventListener('input', function() {
                     const q = this.value.toLowerCase().trim();
+                    catTitles.forEach(ct => {
+                        ct.style.display = q ? 'none' : '';
+                    });
                     items.forEach(it => {
-                        const txt = it.textContent.toLowerCase();
-                        it.style.display = txt.includes(q) ? '' : 'none';
+                        const submenus = it.querySelectorAll('.submenu');
+                        const subLis = it.querySelectorAll('.submenu li');
+                        if (!q) {
+                            it.style.display = '';
+                            subLis.forEach(li => li.style.display = '');
+                            if (it.dataset.searchOpened === '1') {
+                                it.classList.remove('open');
+                                delete it.dataset.searchOpened;
+                                submenus.forEach(sm => sm.style.display = '');
+                            }
+                            return;
+                        }
+                        const parentLink = it.querySelector(':scope > .menu-link');
+                        const parentTxt = (parentLink ? parentLink.textContent : it.textContent).toLowerCase();
+                        const parentMatch = parentTxt.includes(q);
+                        let anySubMatch = false;
+                        if (subLis.length > 0) {
+                            subLis.forEach(li => {
+                                const liTxt = li.textContent.toLowerCase();
+                                const matched = parentMatch || liTxt.includes(q);
+                                li.style.display = matched ? '' : 'none';
+                                if (matched && !parentMatch) anySubMatch = true;
+                            });
+                        }
+                        if (parentMatch || anySubMatch) {
+                            it.style.display = '';
+                            if (submenus.length > 0 && anySubMatch) {
+                                if (!it.classList.contains('open')) {
+                                    it.dataset.searchOpened = '1';
+                                }
+                                it.classList.add('open');
+                                submenus.forEach(sm => {
+                                    if (sm.querySelector('li:not([style*="display: none"])')) {
+                                        sm.style.display = 'block';
+                                    }
+                                });
+                            }
+                        } else {
+                            it.style.display = 'none';
+                        }
                     });
                 });
             }

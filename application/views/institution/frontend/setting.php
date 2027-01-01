@@ -480,7 +480,7 @@
                         <div class="form-grid-2">
                             <div class="form-group">
                                 <label>Students Count</label>
-                                <input type="text" name="stat_students" class="form-control" value="<?php echo html_escape($setting->stat_students ?? ''); ?>" placeholder="e.g. 1,250+">
+                                <input type="text" name="stat_students" class="form-control" value="<?php echo html_escape(($setting->stat_students ?? '') !== '' ? $setting->stat_students : (string)($real_students ?? 0)); ?>" placeholder="Auto from panel">
                             </div>
                             <div class="form-group">
                                 <label>Students Label</label>
@@ -490,7 +490,7 @@
                         <div class="form-grid-2">
                             <div class="form-group">
                                 <label>Faculty Count</label>
-                                <input type="text" name="stat_faculty" class="form-control" value="<?php echo html_escape($setting->stat_faculty ?? ''); ?>" placeholder="e.g. 65+">
+                                <input type="text" name="stat_faculty" class="form-control" value="<?php echo html_escape(($setting->stat_faculty ?? '') !== '' ? $setting->stat_faculty : (string)($real_faculty ?? 0)); ?>" placeholder="Auto from panel">
                             </div>
                             <div class="form-group">
                                 <label>Faculty Label</label>
@@ -500,7 +500,7 @@
                         <div class="form-grid-2">
                             <div class="form-group">
                                 <label>Classrooms Count</label>
-                                <input type="text" name="stat_classrooms" class="form-control" value="<?php echo html_escape($setting->stat_classrooms ?? ''); ?>" placeholder="e.g. 32">
+                                <input type="text" name="stat_classrooms" class="form-control" value="<?php echo html_escape(($setting->stat_classrooms ?? '') !== '' ? $setting->stat_classrooms : (string)($real_classes ?? 0)); ?>" placeholder="Auto from panel">
                             </div>
                             <div class="form-group">
                                 <label>Classrooms Label</label>
@@ -510,7 +510,7 @@
                         <div class="form-grid-2">
                             <div class="form-group">
                                 <label>Result / Success Count</label>
-                                <input type="text" name="stat_result" class="form-control" value="<?php echo html_escape($setting->stat_result ?? ''); ?>" placeholder="e.g. 100%">
+                                <input type="text" name="stat_result" class="form-control" value="<?php echo html_escape($setting->stat_result ?? ''); ?>" placeholder="Leave empty if no published result">
                             </div>
                             <div class="form-group">
                                 <label>Result / Success Label</label>
@@ -596,7 +596,7 @@
                             </div>
                             <div class="form-group">
                                 <label>Result Card Top Badge</label>
-                                <input type="text" name="extra_result_card_badge" class="form-control" value="<?php echo $ev('result_card_badge'); ?>" placeholder="A+">
+                                <input type="text" name="extra_result_card_badge" class="form-control" value="<?php echo $ev('result_card_badge'); ?>" placeholder="Optional badge">
                             </div>
                             <div class="form-group">
                                 <label>Result Card Footer Link Text</label>
@@ -609,7 +609,7 @@
                         </div>
                         <div class="form-group">
                             <label>Result Card Rows (প্রতি লাইনে: বিষয় | গ্রেড)</label>
-                            <textarea name="extra_result_card_rows" class="form-control" rows="4" placeholder="বাংলা | A+&#10;ইংরেজি | A+&#10;গণিত | A+&#10;বিজ্ঞান | A+"><?php echo $ev('result_card_rows'); ?></textarea>
+                            <textarea name="extra_result_card_rows" class="form-control" rows="4" placeholder="Subject | Grade (leave blank if no published result)"><?php echo $ev('result_card_rows'); ?></textarea>
                         </div>
                     </div>
 

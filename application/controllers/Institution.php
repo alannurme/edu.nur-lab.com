@@ -6,6 +6,8 @@ class Institution extends CI_Controller {
 
     public function __construct() {
         parent::__construct();
+        date_default_timezone_set('Asia/Dhaka');
+        $this->db->query("SET time_zone = '+06:00'");
         $this->load->helper(array('cookie', 'text'));
         $this->load->model('Institution_model');
     }
@@ -1330,9 +1332,10 @@ class Institution extends CI_Controller {
         $today_emp_total_marked = $today_emp_present + $today_emp_absent + $today_emp_late + $today_emp_leave;
 
         // 2. Today's Class Schedule & Live Class Timeline
-        $today_class_schedules = $this->db->select('acs.*, c.name as class_name, sub.name as subject_name')
+        $today_class_schedules = $this->db->select('acs.*, c.name as class_name, sec.name as section_name, sub.name as subject_name')
             ->from('academic_class_schedules acs')
             ->join('academic_classes c', 'c.id = acs.class_id', 'left')
+            ->join('academic_sections sec', 'sec.id = acs.section_id', 'left')
             ->join('academic_subjects sub', 'sub.id = acs.subject_id', 'left')
             ->where('acs.institution_id', $inst_id)
             ->where('LOWER(acs.day)', strtolower($today_day))
@@ -2271,6 +2274,7 @@ class Institution extends CI_Controller {
         if ($this->input->server('REQUEST_METHOD') === 'POST') {
             $action = $this->input->post('action');
 
+
             if ($action === 'add') {
                 // Hard Enforcement: Check branch limit
                 $limit_check = $this->_check_plan_limit('branch', 1);
@@ -2473,12 +2477,16 @@ class Institution extends CI_Controller {
                 $stu_cnt = $this->db->table_exists('admissions') ? $this->db->where('institution_id', $target_id)->count_all_results('admissions') : 0;
                 $emp_cnt = $this->db->table_exists('employees') ? $this->db->where('institution_id', $target_id)->count_all_results('employees') : 0;
                 $tx_cnt  = $this->db->table_exists('office_transactions') ? $this->db->where('institution_id', $target_id)->count_all_results('office_transactions') : 0;
-                if ($stu_cnt > 0 || $emp_cnt > 0 || $tx_cnt > 0) {
-                    $this->session->set_flashdata('error', "Cannot delete branch '{$target_inst->branch_name}' because it still has data ({$stu_cnt} students, {$emp_cnt} staff, {$tx_cnt} transactions). Clear or transfer data first.");
+                $cls_cnt = $this->db->table_exists('academic_classes') ? $this->db->where('institution_id', $target_id)->count_all_results('academic_classes') : 0;
+                $inv_cnt = $this->db->table_exists('fees_invoices') ? $this->db->where('institution_id', $target_id)->count_all_results('fees_invoices') : 0;
+                if ($stu_cnt > 0 || $emp_cnt > 0 || $tx_cnt > 0 || $cls_cnt > 0 || $inv_cnt > 0) {
+                    $this->_log_audit('delete', 'branch_manager', $target_id, "Blocked delete of branch '{$target_inst->branch_name}' (has data)");
+                    $this->session->set_flashdata('error', "Cannot delete branch '{$target_inst->branch_name}' because it still has data ({$stu_cnt} students, {$emp_cnt} staff, {$cls_cnt} classes, {$inv_cnt} invoices, {$tx_cnt} transactions). Clear or transfer data first.");
                     redirect('institution/branch_manager');
                     return;
                 }
 
+                $this->_log_audit('delete', 'branch_manager', $target_id, "Deleted empty branch '{$target_inst->branch_name}'");
                 $this->Institution_model->delete_institution_completely($target_id, false);
                 $this->session->set_flashdata('success', "Branch '{$target_inst->branch_name}' and all its associated branch data have been permanently deleted!");
                 redirect('institution/branch_manager');
@@ -2486,10 +2494,22 @@ class Institution extends CI_Controller {
             }
         }
 
+        $branch_data_counts = array();
+        foreach ($branches as $br) {
+            $bid = intval($br->id);
+            $s_c = $this->db->table_exists('admissions') ? $this->db->where('institution_id', $bid)->count_all_results('admissions') : 0;
+            $e_c = $this->db->table_exists('employees') ? $this->db->where('institution_id', $bid)->count_all_results('employees') : 0;
+            $c_c = $this->db->table_exists('academic_classes') ? $this->db->where('institution_id', $bid)->count_all_results('academic_classes') : 0;
+            $t_c = $this->db->table_exists('office_transactions') ? $this->db->where('institution_id', $bid)->count_all_results('office_transactions') : 0;
+            $i_c = $this->db->table_exists('fees_invoices') ? $this->db->where('institution_id', $bid)->count_all_results('fees_invoices') : 0;
+            $branch_data_counts[$bid] = array('students' => $s_c, 'staff' => $e_c, 'classes' => $c_c, 'transactions' => $t_c, 'invoices' => $i_c, 'total' => ($s_c + $e_c + $c_c + $t_c + $i_c));
+        }
+
         $data['institution'] = $institution;
         $data['main_inst'] = $main_inst;
         $data['current_inst_id'] = $institution->id;
         $data['branches'] = $branches;
+        $data['branch_data_counts'] = $branch_data_counts;
         $data['plan'] = $plan;
         $data['branch_limit'] = $branch_limit;
         $data['current_branch_count'] = $current_branch_count;
@@ -3424,10 +3444,111 @@ class Institution extends CI_Controller {
         }
 
         $main_inst = $this->_get_main_institution($institution);
+        $this->_ensure_session_archive_column();
 
         // Handle Session Form Actions
         if ($this->input->post('action')) {
             $action = $this->input->post('action');
+
+            if ($action === 'year_end_wizard') {
+                $new_name = trim((string)$this->input->post('new_session_name'));
+                $new_start = $this->input->post('new_start_date') ?: null;
+                $new_end = $this->input->post('new_end_date') ?: null;
+                $copy_routine = ($this->input->post('copy_routine') === '1');
+                $copy_fees = ($this->input->post('copy_fees') === '1');
+                $archive_old = ($this->input->post('archive_old') === '1');
+                $go_promotion = ($this->input->post('go_promotion') === '1');
+
+                if ($new_name === '') {
+                    $this->session->set_flashdata('error', 'New session name is required for the Year-End Wizard.');
+                    redirect('institution/sessions');
+                    return;
+                }
+
+                // Auto restore point before year-end transition
+                $rp_tables = array('academic_sessions');
+                if ($copy_routine && $this->db->table_exists('academic_class_schedules')) $rp_tables[] = 'academic_class_schedules';
+                if ($copy_fees && $this->db->table_exists('fees_allocations')) $rp_tables[] = 'fees_allocations';
+                $this->_create_restore_point('year_end', $rp_tables, "Before year-end transition to '{$new_name}'");
+
+                $old_session = $this->db->where('institution_id', $institution->id)->where('is_current', 1)->get('academic_sessions')->row();
+                $old_id = $old_session ? intval($old_session->id) : 0;
+
+                if ($archive_old && $old_id > 0) {
+                    $this->db->where('id', $old_id)->where('institution_id', $institution->id)->update('academic_sessions', array(
+                        'is_current'  => 0,
+                        'is_archived' => 1,
+                        'status'      => 'inactive'
+                    ));
+                } else {
+                    $this->db->where('institution_id', $institution->id)->update('academic_sessions', array('is_current' => 0));
+                }
+
+                $this->db->insert('academic_sessions', array(
+                    'institution_id' => $institution->id,
+                    'session_name'   => $new_name,
+                    'start_date'     => $new_start,
+                    'end_date'       => $new_end,
+                    'is_current'     => 1,
+                    'is_archived'    => 0,
+                    'status'         => 'active'
+                ));
+                $new_id = intval($this->db->insert_id());
+
+                $copied_routine = 0;
+                if ($copy_routine && $old_id > 0 && $new_id > 0 && $this->db->table_exists('academic_class_schedules') && $this->db->field_exists('session_id', 'academic_class_schedules')) {
+                    $r_rows = $this->db->where('institution_id', $institution->id)->where('session_id', $old_id)->get('academic_class_schedules')->result_array();
+                    foreach ($r_rows as $rr) {
+                        unset($rr['id']);
+                        $rr['session_id'] = $new_id;
+                        $this->db->insert('academic_class_schedules', $rr);
+                        $copied_routine++;
+                    }
+                }
+
+                $copied_fees = 0;
+                if ($copy_fees && $old_id > 0 && $new_id > 0 && $this->db->table_exists('fees_allocations') && $this->db->field_exists('session_id', 'fees_allocations')) {
+                    $f_rows = $this->db->where('institution_id', $institution->id)->where('session_id', $old_id)->get('fees_allocations')->result_array();
+                    foreach ($f_rows as $fr) {
+                        unset($fr['id']);
+                        $fr['session_id'] = $new_id;
+                        $this->db->insert('fees_allocations', $fr);
+                        $copied_fees++;
+                    }
+                }
+
+                $summary = "Year-End Wizard: created session '{$new_name}'" . ($archive_old && $old_session ? ", archived '{$old_session->session_name}'" : '') . ($copied_routine ? ", copied {$copied_routine} routine slots" : '') . ($copied_fees ? ", copied {$copied_fees} fee allocations" : '');
+                $this->_log_audit('archive', 'sessions', $new_id, $summary);
+                $this->session->set_flashdata('success', $summary . ' (Restore Point saved).');
+                if ($go_promotion) {
+                    redirect('institution/academic_promotion');
+                } else {
+                    redirect('institution/sessions');
+                }
+                return;
+            } elseif ($action === 'archive_session') {
+                $session_id = intval($this->input->post('session_id'));
+                $srow = $this->db->where('id', $session_id)->where('institution_id', $institution->id)->get('academic_sessions')->row();
+                if ($srow && empty($srow->is_current)) {
+                    $this->db->where('id', $session_id)->where('institution_id', $institution->id)->update('academic_sessions', array('is_archived' => 1, 'status' => 'inactive'));
+                    $this->_log_audit('archive', 'sessions', $session_id, "Archived session '{$srow->session_name}' as read-only");
+                    $this->session->set_flashdata('success', "Session '{$srow->session_name}' is now archived (Read-Only).");
+                } else {
+                    $this->session->set_flashdata('error', 'Cannot archive the currently active session.');
+                }
+                redirect('institution/sessions');
+                return;
+            } elseif ($action === 'unarchive_session') {
+                $session_id = intval($this->input->post('session_id'));
+                $srow = $this->db->where('id', $session_id)->where('institution_id', $institution->id)->get('academic_sessions')->row();
+                if ($srow) {
+                    $this->db->where('id', $session_id)->where('institution_id', $institution->id)->update('academic_sessions', array('is_archived' => 0));
+                    $this->_log_audit('update', 'sessions', $session_id, "Unarchived session '{$srow->session_name}'");
+                    $this->session->set_flashdata('success', "Session '{$srow->session_name}' unarchived.");
+                }
+                redirect('institution/sessions');
+                return;
+            }
 
             if ($action === 'add') {
                 $session_name = trim((string)$this->input->post('session_name'));
@@ -3464,6 +3585,12 @@ class Institution extends CI_Controller {
                 return;
             } elseif ($action === 'edit') {
                 $session_id   = intval($this->input->post('session_id'));
+                $srow_chk = $this->db->where('id', $session_id)->where('institution_id', $institution->id)->get('academic_sessions')->row();
+                if ($srow_chk && !empty($srow_chk->is_archived)) {
+                    $this->session->set_flashdata('error', 'Archived sessions are Read-Only and cannot be edited.');
+                    redirect('institution/sessions');
+                    return;
+                }
                 $session_name = trim((string)$this->input->post('session_name'));
                 $start_date   = $this->input->post('start_date') ?: null;
                 $end_date     = $this->input->post('end_date') ?: null;
@@ -3482,11 +3609,18 @@ class Institution extends CI_Controller {
                     'status'       => $status
                 );
                 $this->db->where('id', $session_id)->where('institution_id', $institution->id)->update('academic_sessions', $update_data);
+                $this->_log_audit('update', 'sessions', $session_id, "Updated session '{$session_name}'");
                 $this->session->set_flashdata('success', 'Academic session updated successfully!');
                 redirect('institution/sessions');
                 return;
             } elseif ($action === 'delete') {
                 $session_id = intval($this->input->post('session_id'));
+                $srow_chk = $this->db->where('id', $session_id)->where('institution_id', $institution->id)->get('academic_sessions')->row();
+                if ($srow_chk && !empty($srow_chk->is_archived)) {
+                    $this->session->set_flashdata('error', 'Archived sessions are Read-Only and cannot be deleted.');
+                    redirect('institution/sessions');
+                    return;
+                }
                 $linked_students = $this->db->where('institution_id', $institution->id)->where('session_id', $session_id)->count_all_results('admissions');
                 if ($linked_students > 0) {
                     $this->session->set_flashdata('error', 'This academic session is linked to ' . $linked_students . ' student record(s). Move them to another session before deleting.');
@@ -3494,6 +3628,7 @@ class Institution extends CI_Controller {
                     return;
                 }
                 $this->db->where('id', $session_id)->where('institution_id', $institution->id)->delete('academic_sessions');
+                $this->_log_audit('delete', 'sessions', $session_id, "Deleted session '" . ($srow_chk->session_name ?? $session_id) . "'");
                 $this->session->set_flashdata('success', 'Academic session deleted successfully!');
                 redirect('institution/sessions');
                 return;
@@ -3724,6 +3859,12 @@ class Institution extends CI_Controller {
                 $access_token             = trim((string)$this->input->post('access_token'));
                 $instance_id              = trim((string)$this->input->post('instance_id'));
                 $instance_token           = trim((string)$this->input->post('instance_token'));
+                if ($access_token === '' && !empty($wa_setting->access_token)) {
+                    $access_token = (string)$wa_setting->access_token;
+                }
+                if ($instance_token === '' && !empty($wa_setting->instance_token)) {
+                    $instance_token = (string)$wa_setting->instance_token;
+                }
                 $api_url                  = trim((string)$this->input->post('api_url'));
                 $business_phone           = trim((string)$this->input->post('business_phone'));
                 $notify_admission         = $this->input->post('notify_admission') ? 1 : 0;
@@ -3829,6 +3970,7 @@ class Institution extends CI_Controller {
         // Handle Add, Edit, Delete, Set Default actions
         if ($this->input->post('action')) {
             $action = $this->input->post('action');
+
 
             if ($action === 'add') {
                 $type_name     = trim((string)$this->input->post('type_name'));
@@ -4826,10 +4968,17 @@ class Institution extends CI_Controller {
             }
         }
 
+        $real_students = $this->db->table_exists('admissions') ? $this->db->where('institution_id', $institution->id)->count_all_results('admissions') : 0;
+        $real_faculty  = $this->db->table_exists('employees') ? $this->db->where('institution_id', $institution->id)->count_all_results('employees') : 0;
+        $real_classes  = $this->db->table_exists('academic_classes') ? $this->db->where('institution_id', $institution->id)->count_all_results('academic_classes') : 0;
+
         $data = array(
             'institution'          => $institution,
             'setting'              => $setting,
             'extra'                => $existing_extra,
+            'real_students'        => intval($real_students),
+            'real_faculty'         => intval($real_faculty),
+            'real_classes'         => intval($real_classes),
             'file_manager_images'  => $fm_images,
             'success'              => $this->session->flashdata('success') ?? '',
             'error'                => $this->session->flashdata('error') ?? ''
@@ -4846,6 +4995,7 @@ class Institution extends CI_Controller {
 
         if ($this->input->post('action')) {
             $action = $this->input->post('action');
+
             if ($action === 'add') {
                 $this->db->insert('inst_frontend_menus', array(
                     'institution_id' => $institution->id,
@@ -4948,6 +5098,7 @@ class Institution extends CI_Controller {
 
         if ($this->input->post('action')) {
             $action = $this->input->post('action');
+
             if ($action === 'add') {
                 $slug = strtolower(preg_replace('/[^a-z0-9\-]/', '', str_replace(' ', '-', trim((string)$this->input->post('title')))));
                 $this->db->insert('inst_frontend_pages', array(
@@ -4993,6 +5144,7 @@ class Institution extends CI_Controller {
 
         if ($this->input->post('action')) {
             $action = $this->input->post('action');
+
             if ($action === 'add') {
                 $inst_dir_name = 'institution_' . $institution->id;
                 $inst_dir_path = FCPATH . 'uploads/' . $inst_dir_name . '/';
@@ -5080,6 +5232,7 @@ class Institution extends CI_Controller {
 
         if ($this->input->post('action')) {
             $action = $this->input->post('action');
+
             if ($action === 'add') {
                 $this->db->insert('inst_frontend_features', array(
                     'institution_id' => $institution->id,
@@ -5116,6 +5269,7 @@ class Institution extends CI_Controller {
 
         if ($this->input->post('action')) {
             $action = $this->input->post('action');
+
             if ($action === 'add') {
                 $inst_dir_name = 'institution_' . $institution->id;
                 $inst_dir_path = FCPATH . 'uploads/' . $inst_dir_name . '/';
@@ -5203,6 +5357,7 @@ class Institution extends CI_Controller {
 
         if ($this->input->post('action')) {
             $action = $this->input->post('action');
+
             if ($action === 'add') {
                 $this->db->insert('inst_frontend_services', array(
                     'institution_id' => $institution->id,
@@ -5239,6 +5394,7 @@ class Institution extends CI_Controller {
 
         if ($this->input->post('action')) {
             $action = $this->input->post('action');
+
             if ($action === 'add') {
                 $this->db->insert('inst_frontend_faqs', array(
                     'institution_id' => $institution->id,
@@ -5274,6 +5430,7 @@ class Institution extends CI_Controller {
 
         if ($this->input->post('action')) {
             $action = $this->input->post('action');
+
             if ($action === 'add') {
                 $this->db->insert('inst_frontend_gallery_categories', array(
                     'institution_id' => $institution->id,
@@ -5308,6 +5465,7 @@ class Institution extends CI_Controller {
 
         if ($this->input->post('action')) {
             $action = $this->input->post('action');
+
             if ($action === 'add') {
                 $inst_dir_name = 'institution_' . $institution->id;
                 $inst_dir_path = FCPATH . 'uploads/' . $inst_dir_name . '/';
@@ -5394,6 +5552,7 @@ class Institution extends CI_Controller {
 
         if ($this->input->post('action')) {
             $action = $this->input->post('action');
+
             if ($action === 'add') {
                 $inst_dir_name = 'institution_' . $institution->id;
                 $inst_dir_path = FCPATH . 'uploads/' . $inst_dir_name . '/';
@@ -5600,10 +5759,14 @@ class Institution extends CI_Controller {
 
         // Scan institution directory
         $files = array();
+        $seen_file_names = array();
         if (is_dir($inst_dir_path)) {
             $scanned = scandir($inst_dir_path);
             foreach ($scanned as $f) {
                 if ($f !== '.' && $f !== '..' && is_file($inst_dir_path . $f)) {
+                    $norm_name = strtolower(basename($f));
+                    if (isset($seen_file_names[$norm_name])) continue;
+                    $seen_file_names[$norm_name] = true;
                     $file_path = $inst_dir_path . $f;
                     $ext = strtolower(pathinfo($f, PATHINFO_EXTENSION));
                     $size_bytes = filesize($file_path);
@@ -5632,21 +5795,25 @@ class Institution extends CI_Controller {
             }
         }
 
-        // Also check if institution logo/favicon exist and include in manager
+        // Also check if institution logo/favicon exist and include in manager (skip if already listed)
         if (!empty($institution->logo) && file_exists(FCPATH . 'uploads/' . $institution->logo)) {
             $f = $institution->logo;
-            $file_path = FCPATH . 'uploads/' . $f;
-            $files[] = array(
-                'name'       => $f,
-                'url'        => base_url('uploads/' . $f),
-                'ext'        => strtolower(pathinfo($f, PATHINFO_EXTENSION)),
-                'size_bytes' => filesize($file_path),
-                'size_formatted' => $this->_format_size(filesize($file_path)),
-                'modified'   => date('Y-m-d H:i:s', filemtime($file_path)),
-                'category'   => 'image',
-                'is_system'  => true,
-                'label'      => 'Logo'
-            );
+            $norm_name = strtolower(basename($f));
+            if (!isset($seen_file_names[$norm_name])) {
+                $seen_file_names[$norm_name] = true;
+                $file_path = FCPATH . 'uploads/' . $f;
+                $files[] = array(
+                    'name'       => $f,
+                    'url'        => base_url('uploads/' . $f),
+                    'ext'        => strtolower(pathinfo($f, PATHINFO_EXTENSION)),
+                    'size_bytes' => filesize($file_path),
+                    'size_formatted' => $this->_format_size(filesize($file_path)),
+                    'modified'   => date('Y-m-d H:i:s', filemtime($file_path)),
+                    'category'   => 'image',
+                    'is_system'  => true,
+                    'label'      => 'Logo'
+                );
+            }
         }
 
         $data = array(
@@ -5870,6 +6037,7 @@ class Institution extends CI_Controller {
 
         if ($this->input->post('action')) {
             $action = $this->input->post('action');
+
             if ($action === 'add') {
                 $class_ids_in = $this->input->post('class_ids');
                 $target_cids = array();
@@ -6374,6 +6542,7 @@ class Institution extends CI_Controller {
 
         if ($this->input->post('action')) {
             $action = $this->input->post('action');
+
             if ($action === 'add') {
                 $tinfo = $this->_resolve_schedule_teacher($institution->id, $this->input->post('teacher_id'), $this->input->post('teacher_name'));
                 $cs_data = array(
@@ -6904,6 +7073,7 @@ class Institution extends CI_Controller {
 
         if ($this->input->post('action')) {
             $action = $this->input->post('action');
+
             if ($action === 'add') {
                 $tinfo = $this->_resolve_schedule_teacher($institution->id, $this->input->post('teacher_id'), $this->input->post('teacher_name'));
                 $ts_data = array(
@@ -7510,6 +7680,10 @@ class Institution extends CI_Controller {
                     return;
                 }
 
+                // Auto restore point before bulk promotion
+                $this->_create_restore_point('promotion', array('admissions'), "Before bulk student promotion (session {$from_session} -> {$to_session})");
+                $this->_log_audit('bulk', 'academic_promotion', $to_session, "Started bulk student promotion (session {$from_session} -> {$to_session})");
+
                 // Build exam marks totals map for merit ordering
                 $marks_map = array();
                 if ($roll_mode === 'merit' && $this->db->table_exists('exam_marks')) {
@@ -8000,6 +8174,7 @@ class Institution extends CI_Controller {
                 redirect('institution/reception_enquiry');
                 return;
             }
+
             if ($action === 'add') {
                 $phone = trim((string)$this->input->post('phone'));
                 $dup_warn = '';
@@ -8080,6 +8255,7 @@ class Institution extends CI_Controller {
 
         if ($this->input->post('action')) {
             $action = $this->input->post('action');
+
             if ($action === 'add') {
                 $this->db->insert('reception_postal_records', array(
                     'institution_id' => $institution->id,
@@ -8135,6 +8311,7 @@ class Institution extends CI_Controller {
 
         if ($this->input->post('action')) {
             $action = $this->input->post('action');
+
             if ($action === 'add') {
                 $this->db->insert('reception_call_logs', array(
                     'institution_id'      => $institution->id,
@@ -8210,6 +8387,7 @@ class Institution extends CI_Controller {
 
         if ($this->input->post('action')) {
             $action = $this->input->post('action');
+
             if ($action === 'add') {
                 $this->db->insert('reception_visitor_logs', array(
                     'institution_id'   => $institution->id,
@@ -8287,6 +8465,7 @@ class Institution extends CI_Controller {
 
         if ($this->input->post('action')) {
             $action = $this->input->post('action');
+
             if ($action === 'add') {
                 $status = $this->input->post('status') ?: 'pending';
                 $res_date = $this->input->post('resolved_date') ?: (($status === 'resolved') ? date('Y-m-d') : null);
@@ -8373,6 +8552,7 @@ class Institution extends CI_Controller {
 
         if ($this->input->post('action')) {
             $action = $this->input->post('action');
+
             if ($action === 'add') {
                 $this->db->insert('reception_configs', array(
                     'institution_id' => $institution->id,
@@ -8658,7 +8838,8 @@ class Institution extends CI_Controller {
                     $data_array['prev_marksheet_doc'] = $prev_marksheet_doc;
                 }
 
-                if ($action === 'add') {
+    
+            if ($action === 'add') {
                     $chk = $this->_check_plan_limit('student', 1);
                     if (!$chk['allowed']) {
                         $this->session->set_flashdata('error', $chk['message']);
@@ -9875,6 +10056,7 @@ class Institution extends CI_Controller {
 
         if ($this->input->post('action')) {
             $action = $this->input->post('action');
+
             if ($action === 'add') {
                 $discount_percent = floatval($this->input->post('discount_percent') ?? 0);
                 if ($discount_percent < 0) $discount_percent = 0;
@@ -10969,6 +11151,7 @@ class Institution extends CI_Controller {
 
         if ($this->input->post('action')) {
             $action = $this->input->post('action');
+
             if ($action === 'add') {
                 $this->db->insert('student_deactivate_reasons', array(
                     'institution_id' => $institution->id,
@@ -11066,6 +11249,42 @@ class Institution extends CI_Controller {
                 }
                 $this->db->where('id', $id)->where('institution_id', $institution->id)->update('parents', $update_creds);
                 $this->session->set_flashdata('success', 'Parent portal credentials updated successfully!');
+            } elseif ($action === 'fix_merged_guardians') {
+                $st_all = $this->db->select('id, parent_id, guardian_name, father_name, guardian_phone, father_phone, phone')
+                    ->where('institution_id', $institution->id)
+                    ->where('parent_id IS NOT NULL', null, false)
+                    ->where('parent_id >', 0)
+                    ->get('admissions')->result();
+                $by_pid = array();
+                foreach ($st_all as $st) {
+                    $gname = mb_strtolower(trim((string)($st->guardian_name ?: ($st->father_name ?: ''))));
+                    if ($gname === '') $gname = '__unknown__';
+                    $by_pid[intval($st->parent_id)][$gname][] = $st;
+                }
+                $split_groups = 0; $moved_children = 0;
+                foreach ($by_pid as $pid => $groups) {
+                    if (count($groups) < 2) continue;
+                    // Keep largest group on original parent_id; split the rest by exact guardian name
+                    uasort($groups, function($a, $b) { return count($b) <=> count($a); });
+                    $first = true;
+                    foreach ($groups as $gkey => $children) {
+                        if ($first) { $first = false; continue; }
+                        $first_child = array_shift($children);
+                        $this->_sync_parent_from_student(intval($first_child->id), $institution->id, true);
+                        $updated_first = $this->db->select('parent_id')->where('id', intval($first_child->id))->get('admissions')->row();
+                        $new_pid = intval($updated_first->parent_id ?? 0);
+                        $moved_children++;
+                        $split_groups++;
+                        if ($new_pid > 0 && $new_pid !== $pid && !empty($children)) {
+                            $other_ids = array_map(function($c) { return intval($c->id); }, $children);
+                            $this->db->where('institution_id', $institution->id)->where_in('id', $other_ids)->update('admissions', array('parent_id' => $new_pid));
+                            $moved_children += count($other_ids);
+                        }
+                    }
+                }
+                $this->session->set_flashdata('success', "Fixed merged guardians! Created {$split_groups} separate guardian record(s) and reassigned {$moved_children} student(s) by matching guardian name.");
+                redirect('institution/parents_list');
+                return;
             } elseif ($action === 'split_child') {
                 $child_id = intval($this->input->post('student_id'));
                 $from_pid = intval($this->input->post('from_parent_id'));
@@ -11155,6 +11374,31 @@ class Institution extends CI_Controller {
             'success'     => $this->session->flashdata('success') ?? '',
             'error'       => $this->session->flashdata('error') ?? ''
         );
+        $this->db->where('institution_id', $institution->id);
+        $parents_count_rows = $this->db->select('parent_id, guardian_name, father_name')->where('parent_id IS NOT NULL', null, false)->where('parent_id >', 0)->get('admissions')->result();
+        $grp_chk = array();
+        foreach ($parents_count_rows as $pcr) {
+            $gn = trim((string)($pcr->guardian_name ?: ($pcr->father_name ?: 'Unknown')));
+            $gk = mb_strtolower($gn);
+            $grp_chk[intval($pcr->parent_id)][$gk] = $gn;
+        }
+        $merged_preview = array();
+        foreach ($grp_chk as $pid => $names_map) {
+            if (count($names_map) > 1) {
+                $pr = $this->db->select('id, guardian_name, guardian_phone')->where('id', $pid)->where('institution_id', $institution->id)->get('parents')->row();
+                if ($pr) {
+                    $merged_preview[] = array(
+                        'parent_id' => $pid,
+                        'name'      => $pr->guardian_name ?: 'Guardian #' . $pid,
+                        'phone'     => $pr->guardian_phone ?: '',
+                        'names'     => array_values($names_map),
+                        'groups'    => count($names_map)
+                    );
+                }
+            }
+        }
+        $data['merged_preview'] = $merged_preview;
+
         $this->load->view('institution/parents_list', $data);
     }
 
@@ -11939,6 +12183,7 @@ class Institution extends CI_Controller {
 
         if ($this->input->post('action')) {
             $action = $this->input->post('action');
+
             if ($action === 'add') {
                 $this->db->insert('employee_departments', array(
                     'institution_id' => $institution->id,
@@ -11991,6 +12236,37 @@ class Institution extends CI_Controller {
         if ($this->input->post('action')) {
             $action = $this->input->post('action');
             $dept_id = intval($this->input->post('department_id')) ?: null;
+            if ($action === 'apply_auto_map') {
+                $map_in = $this->input->post('des_dept_map') ?: array();
+                $updated = 0;
+                $dept_cache = array();
+                foreach ($this->db->where('institution_id', $institution->id)->get('employee_departments')->result() as $dp) {
+                    $dept_cache[mb_strtolower(trim($dp->name))] = intval($dp->id);
+                }
+                foreach ($map_in as $des_id_raw => $dept_name_raw) {
+                    $did = intval($des_id_raw);
+                    $dname = trim((string)$dept_name_raw);
+                    if ($did <= 0 || $dname === '') continue;
+                    $dk = mb_strtolower($dname);
+                    if (!isset($dept_cache[$dk])) {
+                        $this->db->insert('employee_departments', array(
+                            'institution_id' => $institution->id,
+                            'name'           => $dname,
+                            'status'         => 'active'
+                        ));
+                        $dept_cache[$dk] = intval($this->db->insert_id());
+                    }
+                    $target_dept_id = $dept_cache[$dk];
+                    $this->db->where('id', $did)->where('institution_id', $institution->id)->update('employee_designations', array('department_id' => $target_dept_id));
+                    $this->db->where('institution_id', $institution->id)->where('designation_id', $did)
+                        ->group_start()->where('department_id IS NULL', null, false)->or_where('department_id', 0)->group_end()
+                        ->update('employees', array('department_id' => $target_dept_id));
+                    $updated++;
+                }
+                $this->session->set_flashdata('success', "Mapped {$updated} designation(s) to departments & synced employees!");
+                redirect('institution/employee_designation');
+                return;
+            }
             if ($action === 'add') {
                 $this->db->insert('employee_designations', array(
                     'institution_id' => $institution->id,
@@ -12029,12 +12305,27 @@ class Institution extends CI_Controller {
             ? $this->db->where('institution_id', $institution->id)->where('status', 'active')->order_by('name', 'ASC')->get('employee_departments')->result()
             : array();
 
+        // Build auto-map preview for any designation missing a department
+        $auto_map_preview = array();
+        foreach ($designations as $ds) {
+            if (!empty($ds->department_id)) continue;
+            $ln = mb_strtolower(trim((string)$ds->name));
+            $suggested = 'Administration';
+            if (preg_match('/teacher|head\s*teacher|lecturer|faculty|tutor|hafez|qari|ustad|maulana|alema/i', $ln)) {
+                $suggested = 'Teaching';
+            } elseif (preg_match('/aya|cleaner|peon|guard|driver|watchman|cook|mali|gate|support|sweeper/i', $ln)) {
+                $suggested = 'Support Staff';
+            }
+            $auto_map_preview[] = array('id' => intval($ds->id), 'name' => $ds->name, 'suggested' => $suggested);
+        }
+
         $data = array(
-            'institution'  => $institution,
-            'designations' => $designations,
-            'departments'  => $departments,
-            'success'      => $this->session->flashdata('success') ?? '',
-            'error'        => $this->session->flashdata('error') ?? ''
+            'institution'      => $institution,
+            'designations'     => $designations,
+            'departments'      => $departments,
+            'auto_map_preview' => $auto_map_preview,
+            'success'          => $this->session->flashdata('success') ?? '',
+            'error'            => $this->session->flashdata('error') ?? ''
         );
         $this->load->view('institution/employee_designation', $data);
     }
@@ -12416,6 +12707,7 @@ class Institution extends CI_Controller {
                 }
             }
 
+
             if ($action === 'add') {
                 $insert_data = array(
                     'institution_id'    => $institution->id,
@@ -12598,7 +12890,7 @@ class Institution extends CI_Controller {
                     'template_name'         => 'Default Examination Admit Card',
                     'heading_title'         => 'OFFICIAL EXAMINATION ADMIT CARD',
                     'sub_title'             => 'Present this card at the examination hall',
-                    'exam_name'             => 'Term Examination ' . date('Y'),
+                    'exam_name'             => '',
                     'instructions'          => "1. Bring this admit card to the examination hall.\n2. Electronic devices are strictly prohibited.\n3. Enter the exam hall 15 minutes before start time.",
                     'header_bg'             => '#0f172a',
                     'show_photo'            => 1,
@@ -12895,6 +13187,7 @@ class Institution extends CI_Controller {
                 }
             }
 
+
             if ($action === 'add') {
                 $insert_data = array(
                     'institution_id'        => $institution->id,
@@ -13106,6 +13399,7 @@ class Institution extends CI_Controller {
 
         if ($this->input->post('action')) {
             $action = $this->input->post('action');
+
             if ($action === 'add') {
                 $this->db->insert('certificate_templates', array(
                     'institution_id'        => $institution->id,
@@ -13413,6 +13707,7 @@ class Institution extends CI_Controller {
                 redirect('institution/hr_payroll');
                 return;
             }
+
             if ($action === 'add') {
                 $emp_id_p = intval($this->input->post('employee_id'));
                 $p_month = trim((string)$this->input->post('month'));
@@ -13567,6 +13862,7 @@ class Institution extends CI_Controller {
 
         if ($this->input->post('action')) {
             $action = $this->input->post('action');
+
             if ($action === 'add') {
                 $adv_amount = floatval($this->input->post('amount'));
                 $adv_emp = intval($this->input->post('employee_id'));
@@ -13666,6 +13962,7 @@ class Institution extends CI_Controller {
                 redirect('institution/hr_leave');
                 return;
             }
+
             if ($action === 'add') {
                 $from_date = $this->input->post('from_date');
                 $to_date   = $this->input->post('to_date');
@@ -13781,6 +14078,7 @@ class Institution extends CI_Controller {
 
         if ($this->input->post('action')) {
             $action = $this->input->post('action');
+
             if ($action === 'add') {
                 $this->db->insert('hr_awards', array(
                     'institution_id' => $institution->id,
@@ -13849,6 +14147,7 @@ class Institution extends CI_Controller {
 
         if ($this->input->post('action')) {
             $action = $this->input->post('action');
+
             if ($action === 'add') {
                 $this->db->insert('live_class_rooms', array(
                     'institution_id'   => $institution->id,
@@ -14014,6 +14313,7 @@ class Institution extends CI_Controller {
 
         if ($this->input->post('action')) {
             $action = $this->input->post('action');
+
             if ($action === 'add') {
                 $up = $this->_handle_doc_upload('attachment_file', 'contents');
                 if (!$up['ok']) {
@@ -14183,6 +14483,7 @@ class Institution extends CI_Controller {
 
         if ($this->input->post('action')) {
             $action = $this->input->post('action');
+
             if ($action === 'add') {
                 $this->db->insert('attachment_types', array(
                     'institution_id' => $institution->id,
@@ -14271,6 +14572,7 @@ class Institution extends CI_Controller {
                 redirect('institution/homework');
                 return;
             }
+
             if ($action === 'add') {
                 $up = $this->_handle_doc_upload('attachment_file', 'homeworks');
                 if (!$up['ok']) {
@@ -15040,7 +15342,8 @@ class Institution extends CI_Controller {
                 elseif ($obtained >= 40) { $grade = 'C'; $gpa = 2.00; }
                 elseif ($obtained >= 33) { $grade = 'D'; $gpa = 1.00; }
 
-                if ($action === 'add') {
+    
+            if ($action === 'add') {
                     $ex_id_in  = intval($this->input->post('exam_id'));
                     $sub_id_in = intval($this->input->post('subject_id'));
                     $stu_id_in = intval($this->input->post('student_id'));
@@ -15197,6 +15500,7 @@ class Institution extends CI_Controller {
 
         if ($this->input->post('action')) {
             $action = $this->input->post('action');
+
             if ($action === 'add') {
                 $title = trim((string)$this->input->post('title'));
                 $class_id = intval($this->input->post('class_id'));
@@ -15303,6 +15607,7 @@ class Institution extends CI_Controller {
 
         if ($this->input->post('action')) {
             $action = $this->input->post('action');
+
             if ($action === 'add') {
                 $q_text = trim((string)$this->input->post('question_text'));
                 $class_id = intval($this->input->post('class_id'));
@@ -15401,6 +15706,7 @@ class Institution extends CI_Controller {
 
         if ($this->input->post('action')) {
             $action = $this->input->post('action');
+
             if ($action === 'add') {
                 $title = trim((string)$this->input->post('title'));
                 if (!empty($title)) {
@@ -15571,6 +15877,7 @@ class Institution extends CI_Controller {
 
         if ($this->input->post('action')) {
             $action = $this->input->post('action');
+
             if ($action === 'add') {
                 $name = trim((string)$this->input->post('hostel_name'));
                 if (!empty($name)) {
@@ -18069,8 +18376,8 @@ class Institution extends CI_Controller {
                     'event_key'      => $key,
                     'event_title'    => $dt['event_title'],
                     'description'    => $dt['description'],
-                    'sms_enabled'    => 1,
-                    'email_enabled'  => 1,
+                    'sms_enabled'    => 0,
+                    'email_enabled'  => 0,
                     'sms_template'   => $dt['sms_template'],
                     'email_subject'  => $dt['email_subject'],
                     'email_template' => $dt['email_template'],
@@ -18137,6 +18444,12 @@ class Institution extends CI_Controller {
 
         if ($this->db->table_exists('institution_automations') && !$this->db->field_exists('last_run_at', 'institution_automations')) {
             $this->db->query("ALTER TABLE `institution_automations` ADD COLUMN `last_run_at` DATETIME NULL DEFAULT NULL");
+        }
+        if ($this->input->post('action') === 'disable_all_rules') {
+            $this->db->where('institution_id', $institution->id)->update('institution_automations', array('sms_enabled' => 0, 'email_enabled' => 0));
+            $this->session->set_flashdata('success', 'All automation rules turned OFF. Enable only the rules you need.');
+            redirect('institution/automation');
+            return;
         }
         $rules = $this->db->where('institution_id', $institution->id)->order_by('id', 'ASC')->get('institution_automations')->result();
 
@@ -19205,7 +19518,13 @@ class Institution extends CI_Controller {
 
                     $generated_count = 0;
                     $classes_done = 0;
+                    $skipped_empty = 0;
                     foreach ($targets as $class_id => $amount) {
+                        $stus = $this->db->where('institution_id', $institution->id)->where('class_id', $class_id)->get('admissions')->result();
+                        if (empty($stus)) {
+                            $skipped_empty++;
+                            continue;
+                        }
                         $alloc_data = array(
                             'institution_id'        => $institution->id,
                             'fees_group_id'         => $fees_group_id,
@@ -19223,7 +19542,6 @@ class Institution extends CI_Controller {
                         $this->db->insert('fees_allocations', $alloc_data);
                         $classes_done++;
 
-                        $stus = $this->db->where('institution_id', $institution->id)->where('class_id', $class_id)->get('admissions')->result();
                         foreach ($stus as $st) {
                             $inv_no = 'INV-' . date('Y') . '-' . str_pad($st->id, 4, '0', STR_PAD_LEFT) . '-' . random_int(1000, 9999);
                             $discount_pct = (!empty($st->category_id) && isset($cat_discounts[$st->category_id])) ? $cat_discounts[$st->category_id] : 0.00;
@@ -20333,6 +20651,270 @@ class Institution extends CI_Controller {
      */
 
     /**
+     * Ensure Audit Log table exists
+     */
+    private function _ensure_audit_log_table() {
+        if ($this->db->table_exists('institution_audit_logs')) return;
+        $this->db->query("CREATE TABLE IF NOT EXISTS `institution_audit_logs` (
+            `id` INT(11) UNSIGNED NOT NULL AUTO_INCREMENT,
+            `institution_id` INT(11) NOT NULL,
+            `actor_name` VARCHAR(150) NOT NULL DEFAULT 'System',
+            `actor_role` VARCHAR(80) NOT NULL DEFAULT '',
+            `action_type` VARCHAR(40) NOT NULL DEFAULT 'update',
+            `module` VARCHAR(80) NOT NULL DEFAULT '',
+            `record_id` INT(11) NULL DEFAULT NULL,
+            `summary` VARCHAR(500) NOT NULL DEFAULT '',
+            `details` TEXT NULL DEFAULT NULL,
+            `ip_address` VARCHAR(64) NULL DEFAULT NULL,
+            `created_at` DATETIME NOT NULL,
+            PRIMARY KEY (`id`),
+            KEY `idx_inst_created` (`institution_id`, `created_at`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    }
+
+    private function _log_audit($action_type, $module, $record_id = null, $summary = '', $details = null) {
+        try {
+            $inst_id = intval($this->session->userdata('institution_id') ?: 0);
+            if ($inst_id <= 0) return;
+            $this->_ensure_audit_log_table();
+            $this->db->insert('institution_audit_logs', array(
+                'institution_id' => $inst_id,
+                'actor_name'     => $this->_get_fee_actor_name(),
+                'actor_role'     => trim((string)($this->session->userdata('institution_role') ?: $this->session->userdata('role') ?: 'admin')),
+                'action_type'    => substr((string)$action_type, 0, 40),
+                'module'         => substr((string)$module, 0, 80),
+                'record_id'      => $record_id !== null ? intval($record_id) : null,
+                'summary'        => substr((string)$summary, 0, 500),
+                'details'        => is_array($details) || is_object($details) ? json_encode($details, JSON_UNESCAPED_UNICODE) : $details,
+                'ip_address'     => substr((string)$this->input->ip_address(), 0, 64),
+                'created_at'     => date('Y-m-d H:i:s')
+            ));
+        } catch (Throwable $e) {
+            log_message('error', 'Audit log failed: ' . $e->getMessage());
+        }
+    }
+
+    public function audit_logs() {
+        $institution = $this->_check_auth();
+        if (!$institution) { redirect('institution/login'); return; }
+        $this->_ensure_audit_log_table();
+
+        $action_filter = trim((string)($this->input->get('action_type') ?? ''));
+        $module_filter = trim((string)($this->input->get('module') ?? ''));
+        $date_from     = trim((string)($this->input->get('date_from') ?? ''));
+        $date_to       = trim((string)($this->input->get('date_to') ?? ''));
+        $search        = trim((string)($this->input->get('search') ?? ''));
+        $page          = max(1, intval($this->input->get('page') ?: 1));
+        $per_page      = 50;
+
+        $this->db->from('institution_audit_logs')->where('institution_id', $institution->id);
+        if ($action_filter !== '') $this->db->where('action_type', $action_filter);
+        if ($module_filter !== '') $this->db->where('module', $module_filter);
+        if ($date_from !== '') $this->db->where('DATE(created_at) >=', $date_from);
+        if ($date_to !== '') $this->db->where('DATE(created_at) <=', $date_to);
+        if ($search !== '') {
+            $this->db->group_start();
+            $this->db->like('summary', $search);
+            $this->db->or_like('actor_name', $search);
+            $this->db->or_like('module', $search);
+            $this->db->group_end();
+        }
+        $total_rows = $this->db->count_all_results('', FALSE);
+
+        if ($this->input->get('export') === 'csv') {
+            $exp_rows = $this->db->order_by('id', 'DESC')->get()->result();
+            header('Content-Type: text/csv; charset=utf-8');
+            header('Content-Disposition: attachment; filename=audit_logs.csv');
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF");
+            fputcsv($out, array('Date/Time', 'Actor', 'Role', 'Action', 'Module', 'Record ID', 'Summary', 'IP Address'));
+            foreach ($exp_rows as $r) {
+                fputcsv($out, array($r->created_at, $r->actor_name, $r->actor_role, $r->action_type, $r->module, $r->record_id, $r->summary, $r->ip_address));
+            }
+            fclose($out);
+            exit;
+        }
+
+        $logs = $this->db->order_by('id', 'DESC')->limit($per_page, ($page - 1) * $per_page)->get()->result();
+        $modules = $this->db->select('DISTINCT(module) as module')->where('institution_id', $institution->id)->order_by('module', 'ASC')->get('institution_audit_logs')->result();
+
+        $this->load->view('institution/audit_logs', array(
+            'institution'   => $institution,
+            'logs'          => $logs,
+            'modules'       => $modules,
+            'total_rows'    => $total_rows,
+            'cur_page'      => $page,
+            'tot_pages'     => max(1, intval(ceil($total_rows / $per_page))),
+            'action_filter' => $action_filter,
+            'module_filter' => $module_filter,
+            'date_from'     => $date_from,
+            'date_to'       => $date_to,
+            'search'        => $search
+        ));
+    }
+
+    /**
+     * Ensure Restore Points table exists for bulk operation auto-backups
+     */
+    private function _ensure_restore_points_table() {
+        if ($this->db->table_exists('institution_restore_points')) return;
+        $this->db->query("CREATE TABLE IF NOT EXISTS `institution_restore_points` (
+            `id` INT(11) UNSIGNED NOT NULL AUTO_INCREMENT,
+            `institution_id` INT(11) NOT NULL,
+            `operation` VARCHAR(80) NOT NULL DEFAULT 'manual',
+            `note` VARCHAR(255) NOT NULL DEFAULT '',
+            `tables_json` TEXT NOT NULL,
+            `snapshot_path` VARCHAR(255) NOT NULL,
+            `row_count` INT(11) NOT NULL DEFAULT 0,
+            `created_by` VARCHAR(150) NOT NULL DEFAULT 'System',
+            `created_at` DATETIME NOT NULL,
+            `restored_at` DATETIME NULL DEFAULT NULL,
+            PRIMARY KEY (`id`),
+            KEY `idx_inst_rp` (`institution_id`, `created_at`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    }
+
+    private function _create_restore_point($operation, $tables = array(), $note = '') {
+        try {
+            $inst_id = intval($this->session->userdata('institution_id') ?: 0);
+            if ($inst_id <= 0) return false;
+            $this->_ensure_restore_points_table();
+
+            if (empty($tables)) {
+                $tables = array('admissions', 'academic_sessions', 'academic_class_schedules');
+            }
+            $snapshot = array();
+            $total_rows = 0;
+            $saved_tables = array();
+            foreach ($tables as $tbl) {
+                if (!$this->db->table_exists($tbl) || !$this->db->field_exists('institution_id', $tbl)) continue;
+                $rows = $this->db->where('institution_id', $inst_id)->get($tbl)->result_array();
+                $snapshot[$tbl] = $rows;
+                $total_rows += count($rows);
+                $saved_tables[] = $tbl;
+            }
+            if (empty($saved_tables)) return false;
+
+            $dir = FCPATH . 'uploads/institution_' . $inst_id . '/restore_points/';
+            if (!is_dir($dir)) @mkdir($dir, 0755, true);
+            $fname = 'rp_' . preg_replace('/[^a-z0-9_]/i', '', $operation) . '_' . date('Ymd_His') . '_' . random_int(100, 999) . '.json';
+            $rel_path = 'uploads/institution_' . $inst_id . '/restore_points/' . $fname;
+            file_put_contents(FCPATH . $rel_path, json_encode($snapshot, JSON_UNESCAPED_UNICODE));
+
+            $this->db->insert('institution_restore_points', array(
+                'institution_id' => $inst_id,
+                'operation'      => substr((string)$operation, 0, 80),
+                'note'           => substr((string)$note, 0, 255),
+                'tables_json'    => json_encode($saved_tables),
+                'snapshot_path'  => $rel_path,
+                'row_count'      => $total_rows,
+                'created_by'     => $this->_get_fee_actor_name(),
+                'created_at'     => date('Y-m-d H:i:s')
+            ));
+            return intval($this->db->insert_id());
+        } catch (Throwable $e) {
+            log_message('error', 'Restore point failed: ' . $e->getMessage());
+            return false;
+        }
+    }
+
+    public function restore_points() {
+        $institution = $this->_check_auth();
+        if (!$institution) { redirect('institution/login'); return; }
+        $this->_ensure_restore_points_table();
+
+        if ($this->input->server('REQUEST_METHOD') === 'POST') {
+            $action = $this->input->post('action');
+            if ($action === 'create_manual') {
+                $note = trim((string)$this->input->post('note')) ?: 'Manual backup before bulk change';
+                $rp_id = $this->_create_restore_point('manual', array('admissions', 'academic_sessions', 'academic_class_schedules', 'office_transactions'), $note);
+                if ($rp_id) {
+                    $this->_log_audit('bulk', 'restore_points', $rp_id, "Created manual restore point: {$note}");
+                    $this->session->set_flashdata('success', 'Restore point created successfully!');
+                } else {
+                    $this->session->set_flashdata('error', 'Could not create restore point.');
+                }
+                redirect('institution/restore_points');
+                return;
+            } elseif ($action === 'restore') {
+                $id = intval($this->input->post('id'));
+                $rp = $this->db->where('id', $id)->where('institution_id', $institution->id)->get('institution_restore_points')->row();
+                if ($rp && file_exists(FCPATH . $rp->snapshot_path)) {
+                    $snapshot = json_decode((string)file_get_contents(FCPATH . $rp->snapshot_path), true);
+                    if (is_array($snapshot)) {
+                        $this->db->trans_start();
+                        $restored_rows = 0;
+                        foreach ($snapshot as $tbl => $rows) {
+                            if (!$this->db->table_exists($tbl) || !$this->db->field_exists('institution_id', $tbl)) continue;
+                            $this->db->where('institution_id', $institution->id)->delete($tbl);
+                            if (is_array($rows)) {
+                                foreach ($rows as $row) {
+                                    $row['institution_id'] = $institution->id;
+                                    $this->db->insert($tbl, $row);
+                                    $restored_rows++;
+                                }
+                            }
+                        }
+                        $this->db->where('id', $id)->update('institution_restore_points', array('restored_at' => date('Y-m-d H:i:s')));
+                        $this->db->trans_complete();
+                        $this->_log_audit('restore', 'restore_points', $id, "Restored snapshot #{$id} ({$rp->operation}, {$restored_rows} rows)");
+                        $this->session->set_flashdata('success', "Restored {$restored_rows} record(s) from restore point #{$id} ({$rp->operation}).");
+                    } else {
+                        $this->session->set_flashdata('error', 'Snapshot file is corrupted.');
+                    }
+                } else {
+                    $this->session->set_flashdata('error', 'Restore point or snapshot file not found.');
+                }
+                redirect('institution/restore_points');
+                return;
+            } elseif ($action === 'delete') {
+                $id = intval($this->input->post('id'));
+                $rp = $this->db->where('id', $id)->where('institution_id', $institution->id)->get('institution_restore_points')->row();
+                if ($rp) {
+                    if (!empty($rp->snapshot_path) && file_exists(FCPATH . $rp->snapshot_path)) {
+                        @unlink(FCPATH . $rp->snapshot_path);
+                    }
+                    $this->db->where('id', $id)->where('institution_id', $institution->id)->delete('institution_restore_points');
+                    $this->_log_audit('delete', 'restore_points', $id, "Deleted restore point #{$id}");
+                    $this->session->set_flashdata('success', 'Restore point deleted.');
+                }
+                redirect('institution/restore_points');
+                return;
+            }
+        }
+
+        $points = $this->db->where('institution_id', $institution->id)->order_by('id', 'DESC')->get('institution_restore_points')->result();
+        $this->load->view('institution/restore_points', array(
+            'institution' => $institution,
+            'points'      => $points,
+            'success'     => $this->session->flashdata('success') ?? '',
+            'error'       => $this->session->flashdata('error') ?? ''
+        ));
+    }
+
+    private function _ensure_session_archive_column() {
+        if ($this->db->table_exists('academic_sessions') && !$this->db->field_exists('is_archived', 'academic_sessions')) {
+            $this->db->query("ALTER TABLE `academic_sessions` ADD COLUMN `is_archived` TINYINT(1) NOT NULL DEFAULT 0");
+        }
+    }
+
+    private function _amount_to_words_bdt($num) {
+        $n = intval(floor(abs(floatval($num))));
+        if ($n === 0) return 'Zero Taka Only';
+        $ones = array('', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen');
+        $tens = array('', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety');
+        $conv = function($x) use (&$conv, $ones, $tens) {
+            if ($x < 20) return $ones[$x];
+            if ($x < 100) return $tens[intval($x / 10)] . ($x % 10 ? ' ' . $ones[$x % 10] : '');
+            if ($x < 1000) return $ones[intval($x / 100)] . ' Hundred' . ($x % 100 ? ' ' . $conv($x % 100) : '');
+            if ($x < 100000) return $conv(intval($x / 1000)) . ' Thousand' . ($x % 1000 ? ' ' . $conv($x % 1000) : '');
+            if ($x < 10000000) return $conv(intval($x / 100000)) . ' Lakh' . ($x % 100000 ? ' ' . $conv($x % 100000) : '');
+            return $conv(intval($x / 10000000)) . ' Crore' . ($x % 10000000 ? ' ' . $conv($x % 10000000) : '');
+        };
+        return $conv($n) . ' Taka Only';
+    }
+
+    /**
      * Office: Accounts List & Management
      */
     public function office_account() {
@@ -20682,6 +21264,7 @@ class Institution extends CI_Controller {
                         'edit_reason' => ($reason !== '') ? $reason : 'Manual adjustment'
                     ));
                     $this->db->trans_complete();
+                    $this->_log_audit('update', 'office_transactions', $id, "Edited voucher #{$tx->voucher_no} amount to {$new_amt} ({$reason})");
                     $this->session->set_flashdata('success', "Transaction #{$tx->voucher_no} updated with audit record.");
                 }
                 redirect('institution/office_transactions');
@@ -20701,6 +21284,7 @@ class Institution extends CI_Controller {
                     }
                     $this->db->where('id', $id)->where('institution_id', $institution->id)->delete('office_transactions');
                     $this->db->trans_complete();
+                    $this->_log_audit('delete', 'office_transactions', $id, "Deleted voucher #{$tx->voucher_no} ({$tx->transaction_type} ৳{$amt})");
                     $this->session->set_flashdata('success', 'Transaction removed and account balance adjusted.');
                 } else {
                     $this->session->set_flashdata('error', 'Transaction not found.');
@@ -20741,14 +21325,23 @@ class Institution extends CI_Controller {
 
         $transactions = $this->db->order_by('t.date', 'DESC')->order_by('t.id', 'DESC')->get()->result();
 
+        // Compute chronological running balance (oldest -> newest) & amount in words
+        $running = 0.00;
+        for ($i = count($transactions) - 1; $i >= 0; $i--) {
+            $amt = floatval($transactions[$i]->amount ?? 0);
+            $running += ($transactions[$i]->transaction_type === 'deposit') ? $amt : -$amt;
+            $transactions[$i]->running_balance = $running;
+            $transactions[$i]->amount_in_words = $this->_amount_to_words_bdt($amt);
+        }
+
         if ($this->input->get('export') === 'csv') {
             header('Content-Type: text/csv; charset=utf-8');
             header('Content-Disposition: attachment; filename=cashbook_transactions.csv');
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF");
-            fputcsv($out, array('Date', 'Voucher No', 'Type', 'Head', 'Account', 'Amount', 'Description', 'Edited By', 'Edit Reason'));
+            fputcsv($out, array('Date', 'Voucher No', 'Type', 'Head', 'Account', 'Amount', 'Amount in Words', 'Running Balance', 'Description', 'Edited By', 'Edit Reason'));
             foreach ($transactions as $t) {
-                fputcsv($out, array($t->date, $t->voucher_no, $t->transaction_type, $t->head_name ?? '', $t->account_name ?? '', $t->amount, $t->description ?? '', $t->edited_by ?? '', $t->edit_reason ?? ''));
+                fputcsv($out, array($t->date, $t->voucher_no, $t->transaction_type, $t->head_name ?? '', $t->account_name ?? '', $t->amount, $t->amount_in_words ?? '', $t->running_balance ?? 0, $t->description ?? '', $t->edited_by ?? '', $t->edit_reason ?? ''));
             }
             fclose($out);
             exit;

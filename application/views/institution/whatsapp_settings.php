@@ -359,7 +359,10 @@
                                 </div>
                                 <div class="form-group" style="margin-top: 14px; margin-bottom: 0;">
                                     <label>Permanent Access Token *</label>
-                                    <textarea name="access_token" rows="3" placeholder="EAAG... (System User Token from Facebook Business Manager)"><?php echo htmlspecialchars($wa_setting->access_token ?? ''); ?></textarea>
+                                    <input type="password" name="access_token" autocomplete="new-password" value="" placeholder="<?php echo !empty($wa_setting->access_token) ? '•••• সেট আছে — খালি রাখলে আগেরটাই থাকবে' : 'EAAG... (System User Token)'; ?>">
+                                    <?php if (!empty($wa_setting->access_token)): ?>
+                                        <small style="color:#059669; font-weight:700; display:block; margin-top:4px;">•••• সেট আছে (খালি রাখলে আগেরটাই থাকবে)</small>
+                                    <?php endif; ?>
                                     <div class="input-hint">Generate a Permanent Token with <code>whatsapp_business_messaging</code> permission in Meta Business Suite.</div>
                                 </div>
                             </div>
@@ -376,7 +379,10 @@
                                     </div>
                                     <div class="form-group" style="margin-bottom: 0;">
                                         <label>Instance Token</label>
-                                        <input type="text" name="instance_token" value="<?php echo htmlspecialchars($wa_setting->instance_token ?? ''); ?>" placeholder="e.g. abcd1234xyz">
+                                        <input type="password" name="instance_token" autocomplete="new-password" value="" placeholder="<?php echo !empty($wa_setting->instance_token) ? '•••• সেট আছে — খালি রাখলে আগেরটাই থাকবে' : 'Enter instance token'; ?>">
+                                        <?php if (!empty($wa_setting->instance_token)): ?>
+                                            <small style="color:#059669; font-weight:700; display:block; margin-top:4px;">•••• সেট আছে (খালি রাখলে আগেরটাই থাকবে)</small>
+                                        <?php endif; ?>
                                     </div>
                                 </div>
                             </div>

@@ -588,6 +588,7 @@
                                 <th>Voucher Head</th>
                                 <th>Payment Method</th>
                                 <th style="text-align: right;">Amount (৳)</th>
+                                <th style="text-align: right;">Running Balance (৳)</th>
                                 <th>Reference / Notes</th>
                                 <th style="text-align: right; width: 80px;">Action</th>
                             </tr>
@@ -642,6 +643,13 @@
                                             <?php else: ?>
                                                 <strong style="color: #dc2626; font-size: 14px;">-৳<?php echo number_format(floatval($t->amount ?? 0), 2); ?></strong>
                                             <?php endif; ?>
+                                            <?php if (!empty($t->amount_in_words)): ?>
+                                                <div style="font-size: 10.5px; color: #64748b; font-weight: 600; margin-top: 2px;"><?php echo htmlspecialchars($t->amount_in_words); ?></div>
+                                            <?php endif; ?>
+                                        </td>
+                                        <td style="text-align: right; white-space: nowrap;">
+                                            <?php $rbal = floatval($t->running_balance ?? 0); ?>
+                                            <strong style="font-size: 13.5px; color: <?php echo ($rbal >= 0) ? '#0f172a' : '#dc2626'; ?>;">৳<?php echo number_format($rbal, 2); ?></strong>
                                         </td>
                                         <td>
                                             <?php if (!empty($t->reference)): ?>
@@ -671,7 +679,7 @@
                                 <?php endforeach; ?>
                             <?php else: ?>
                                 <tr>
-                                    <td colspan="9" style="text-align: center; padding: 48px 16px; color: var(--text-muted);">
+                                    <td colspan="10" style="text-align: center; padding: 48px 16px; color: var(--text-muted);">
                                         <div style="width: 56px; height: 56px; border-radius: 50%; background: #f1f5f9; display: flex; align-items: center; justify-content: center; margin: 0 auto 14px; color: #94a3b8; font-size: 22px;">
                                             <i class="fa-solid fa-receipt"></i>
                                         </div>

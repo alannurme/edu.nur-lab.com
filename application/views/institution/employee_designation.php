@@ -717,5 +717,33 @@
             if (e.target === eModal) closeEditModal();
         });
     </script>
+<?php if (!empty($auto_map_preview)): ?>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const rows = <?php echo json_encode($auto_map_preview, JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP); ?>;
+    const anchor = document.querySelector('table');
+    if (!anchor || !rows.length) return;
+    const box = document.createElement('form');
+    box.method = 'POST';
+    box.action = '<?php echo site_url("institution/employee_designation"); ?>';
+    box.style.cssText = 'background:#fffbeb;border:1.5px solid #f59e0b;border-radius:12px;padding:14px 18px;margin-bottom:16px;font-size:12.5px;color:#78350f;';
+    box.innerHTML = `<input type="hidden" name="action" value="apply_auto_map">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
+            <strong><i class="fa-solid fa-sitemap"></i> ${rows.length} designation(s) have no department — Review &amp; Apply Mapping Preview:</strong>
+            <button type="submit" style="background:#d97706;color:#fff;border:none;padding:6px 14px;border-radius:8px;font-weight:800;cursor:pointer;">Confirm &amp; Apply Mapping</button>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px;">`
+        + rows.map(r => `<div style="background:#fff;border:1px solid #fde68a;border-radius:8px;padding:6px 10px;display:flex;justify-content:space-between;align-items:center;gap:6px;">
+            <strong>${r.name}</strong>
+            <select name="des_dept_map[${r.id}]" style="padding:3px 6px;border:1px solid #cbd5e1;border-radius:6px;font-size:11.5px;font-weight:700;">
+                <option value="Administration" ${r.suggested==='Administration'?'selected':''}>Administration</option>
+                <option value="Teaching" ${r.suggested==='Teaching'?'selected':''}>Teaching</option>
+                <option value="Support Staff" ${r.suggested==='Support Staff'?'selected':''}>Support Staff</option>
+            </select>
+        </div>`).join('') + `</div>`;
+    anchor.parentNode.insertBefore(box, anchor);
+});
+</script>
+<?php endif; ?>
 </body>
 </html>

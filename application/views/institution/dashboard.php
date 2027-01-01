@@ -1231,7 +1231,7 @@
                                     </div>
                                     <div class="timeline-info">
                                         <div class="timeline-title">
-                                            <?php echo htmlspecialchars($cs->subject_name ?? 'Subject'); ?> (<?php echo htmlspecialchars($cs->class_name ?? 'Class'); ?>)
+                                            <?php echo htmlspecialchars($cs->subject_name ?? 'Subject'); ?> (<?php echo htmlspecialchars($cs->class_name ?? 'Class'); ?><?php if (!empty($cs->section_name)): ?> - Sec <?php echo htmlspecialchars($cs->section_name); ?><?php endif; ?>)
                                         </div>
                                         <div class="timeline-sub">
                                             <i class="fa-solid fa-user-tie"></i> <?php echo htmlspecialchars($cs->teacher_name ?? 'Assigned Faculty'); ?>
