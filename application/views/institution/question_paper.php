@@ -1721,7 +1721,15 @@ foreach ((array)$docs as $d) {
                 closeDocModal();
                 return;
             }
-            openDocChoiceModal();
+            modalState.mode = 'choice';
+            modalState.existingType = null;
+            docModalBox.classList.remove('fullscreen-mode');
+            const fsBtn = document.getElementById('editorFullscreenBtn');
+            if (fsBtn) fsBtn.innerHTML = '<i class="fa-solid fa-expand"></i>';
+            docModalBox.classList.add('choice-modal');
+            docChoiceView.style.display = '';
+            docForm.style.display = 'none';
+            docModal.classList.add('active');
         }
 
         function openAddDocMode(type) {
@@ -2036,6 +2044,19 @@ foreach ((array)$docs as $d) {
                 }
             });
         }
+
+        /* Expose functions used by inline HTML event attributes */
+        window.focusListSection = focusListSection;
+        window.filterDocTable = filterDocTable;
+        window.openDocChoiceModal = openDocChoiceModal;
+        window.backToChoice = backToChoice;
+        window.selectDocMode = selectDocMode;
+        window.openEditDoc = openEditDoc;
+        window.closeDocModal = closeDocModal;
+        window.saveEditorSelection = saveEditorSelection;
+        window.execEditorCmd = execEditorCmd;
+        window.insertEditorTable = insertEditorTable;
+        window.toggleEditorFullscreen = toggleEditorFullscreen;
 
         /* Modal close events */
         docModal.addEventListener('click', function(e) {
