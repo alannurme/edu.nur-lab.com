@@ -15,7 +15,7 @@ $config = array(
 $base_route = 'institution/question_paper';
 $print_route = 'question_paper_print';
 $page_heading = 'Question Paper Management';
-$page_sub = 'Create exam question papers in the rich editor or upload PDF files, then preview and print directly as PDF.';
+$page_sub = 'Create exam question papers in the rich editor or add a Google Drive PDF link, then preview and print directly as PDF.';
 
 $total_docs = is_array($docs) ? count($docs) : 0;
 $editor_count = 0;
@@ -51,7 +51,8 @@ foreach ((array)$docs as $d) {
         'content_html'  => (string)($d->content_html ?? ''),
         'file_path'     => (string)($d->file_path ?? ''),
         'file_name'     => (string)($d->file_name ?? ''),
-        'file_size'     => (string)($d->file_size ?? '')
+        'file_size'     => (string)($d->file_size ?? ''),
+        'drive_link'    => (string)($d->drive_link ?? '')
     );
 }
 ?>
@@ -1013,6 +1014,26 @@ foreach ((array)$docs as $d) {
 
         .pdf-current-box.show { display: block; }
 
+        .drive-link-input-wrap {
+            position: relative;
+        }
+
+        .drive-link-input-wrap > i {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 18px;
+            color: #dc2626;
+            pointer-events: none;
+        }
+
+        .drive-link-input-wrap .form-control-custom {
+            height: 46px;
+            padding-left: 44px;
+            font-size: 13.5px;
+        }
+
         .mode-hint-badge {
             display: inline-flex;
             align-items: center;
@@ -1097,7 +1118,7 @@ foreach ((array)$docs as $d) {
                     </div>
                     <div>
                         <div class="stat-value"><?php echo number_format($pdf_count); ?></div>
-                        <div class="stat-label">Uploaded PDF Files</div>
+                        <div class="stat-label">Google Drive PDFs</div>
                     </div>
                 </div>
                 <div class="stat-card">
@@ -1147,7 +1168,7 @@ foreach ((array)$docs as $d) {
                         <select name="content_type" class="form-control-custom">
                             <option value="">All Types</option>
                             <option value="editor" <?php echo ($type_filter === 'editor') ? 'selected' : ''; ?>>Written in Editor</option>
-                            <option value="pdf" <?php echo ($type_filter === 'pdf') ? 'selected' : ''; ?>>Uploaded PDF</option>
+                            <option value="pdf" <?php echo ($type_filter === 'pdf') ? 'selected' : ''; ?>>Google Drive PDF</option>
                         </select>
                     </div>
                     <div>
@@ -1223,13 +1244,16 @@ foreach ((array)$docs as $d) {
                                                 <div class="doc-desc-sub" title="<?php echo html_escape((string)$doc->description); ?>">
                                                     <?php echo html_escape((string)$doc->description); ?>
                                                 </div>
-                                            <?php elseif ($is_pdf && !empty($doc->file_name)): ?>
-                                                <div class="doc-desc-sub"><?php echo html_escape((string)$doc->file_name); ?> &bull; <?php echo html_escape((string)($doc->file_size ?? '')); ?></div>
+                                            <?php elseif ($is_pdf): ?>
+                                                <div class="doc-desc-sub">
+                                                    <?php echo html_escape(!empty($doc->file_name) ? (string)$doc->file_name : 'Google Drive PDF'); ?>
+                                                    <?php if (!empty($doc->file_size)): ?> &bull; <?php echo html_escape((string)$doc->file_size); ?><?php endif; ?>
+                                                </div>
                                             <?php endif; ?>
                                         </td>
                                         <td>
                                             <?php if ($is_pdf): ?>
-                                                <span class="badge-doc badge-pdf"><i class="fa-solid fa-file-pdf"></i> PDF File</span>
+                                                <span class="badge-doc badge-pdf"><i class="fa-brands fa-google-drive"></i> Drive PDF</span>
                                             <?php else: ?>
                                                 <span class="badge-doc badge-editor"><i class="fa-solid fa-pen-nib"></i> Editor</span>
                                             <?php endif; ?>
@@ -1299,7 +1323,7 @@ foreach ((array)$docs as $d) {
                                             </div>
                                             <h4 style="font-size: 16px; font-weight: 800; color: #1e293b; margin: 0 0 6px 0;">No <?php echo html_escape($config['label']); ?> Created Yet</h4>
                                             <p style="font-size: 13px; color: #64748b; margin: 0 0 16px 0;">
-                                                Click below to write <?php echo html_escape(strtolower($config['label'])); ?> in the editor or upload a PDF file.
+                                                Click below to write <?php echo html_escape(strtolower($config['label'])); ?> in the editor or add a Google Drive PDF link.
                                             </p>
                                             <button type="button" class="btn-top-add" onclick="openDocChoiceModal()">
                                                 <i class="fa-solid fa-plus"></i> <?php echo html_escape($config['add_label']); ?>
@@ -1358,21 +1382,21 @@ foreach ((array)$docs as $d) {
                         <div class="choice-card card-pdf" onclick="selectDocMode('pdf')">
                             <div class="choice-card-top">
                                 <div class="choice-icon pdf">
-                                    <i class="fa-solid fa-file-pdf"></i>
+                                    <i class="fa-brands fa-google-drive"></i>
                                 </div>
                                 <div>
-                                    <h4>Upload PDF File</h4>
-                                    <div class="bn-sub">পিডিএফ ফাইল আপলোড করুন</div>
+                                    <h4>Google Drive PDF Link</h4>
+                                    <div class="bn-sub">গুগল ড্রাইভ লিংক দিয়ে পিডিএফ যুক্ত করুন</div>
                                 </div>
                             </div>
-                            <p>Already have a ready-made PDF? Upload it with class, subject and exam details to view and print directly.</p>
+                            <p>Already have a PDF on Google Drive? Paste the Google Drive link with class, subject and exam details to view and print directly.</p>
                             <ul class="choice-points">
-                                <li><i class="fa-solid fa-circle-check"></i> Accepts PDF files (.pdf)</li>
-                                <li><i class="fa-solid fa-circle-check"></i> Max 20 MB per file</li>
+                                <li><i class="fa-solid fa-circle-check"></i> Only Google Drive PDF links</li>
+                                <li><i class="fa-solid fa-circle-check"></i> No file upload needed</li>
                                 <li><i class="fa-solid fa-circle-check"></i> Instant preview &amp; printing</li>
                             </ul>
                             <button type="button" class="choice-select-btn pdf-btn" onclick="event.stopPropagation(); selectDocMode('pdf');">
-                                <i class="fa-solid fa-cloud-arrow-up"></i> Upload PDF
+                                <i class="fa-solid fa-link"></i> Add Drive PDF Link
                             </button>
                         </div>
                     </div>
@@ -1386,7 +1410,7 @@ foreach ((array)$docs as $d) {
             </div>
 
             <!-- Form View (Editor & PDF modes) -->
-            <form id="docForm" method="POST" action="<?php echo site_url($base_route); ?>" enctype="multipart/form-data" style="display: none; flex-direction: column; flex: 1; min-height: 0;">
+            <form id="docForm" method="POST" action="<?php echo site_url($base_route); ?>" style="display: none; flex-direction: column; flex: 1; min-height: 0;">
                 <input type="hidden" name="action" id="docFormAction" value="add_editor">
                 <input type="hidden" name="doc_id" id="docFormId" value="">
                 <input type="hidden" name="content_type" id="docFormContentType" value="editor">
@@ -1540,14 +1564,15 @@ foreach ((array)$docs as $d) {
 
                     <!-- PDF Mode Block -->
                     <div id="pdfModeBlock" style="display: none; margin-bottom: 14px;">
-                        <label class="form-label">Upload PDF File <span class="req">*</span></label>
+                        <label class="form-label" for="docDriveLink">Google Drive PDF Link <span class="req">*</span></label>
                         <div class="pdf-current-box" id="pdfCurrentInfo"></div>
-                        <label for="docPdfFile" class="pdf-dropzone" id="pdfDropzone">
-                            <i class="fa-solid fa-file-pdf"></i>
-                            <div class="dz-title">Click to choose a PDF file or drag &amp; drop here</div>
-                            <div class="dz-hint">Only .pdf files are accepted &bull; Max 20 MB &bull; আপনার তৈরি করা PDF ফাইল আপলোড করুন</div>
-                            <input type="file" name="pdf_file" id="docPdfFile" accept=".pdf,application/pdf">
-                        </label>
+                        <div class="drive-link-input-wrap">
+                            <i class="fa-brands fa-google-drive"></i>
+                            <input type="url" name="drive_link" id="docDriveLink" class="form-control-custom" placeholder="https://drive.google.com/file/d/FILE_ID/view?usp=sharing" autocomplete="off" required>
+                        </div>
+                        <div class="dz-hint" style="margin-top: 6px; font-size: 12.5px; color: #64748b; font-weight: 600;">
+                            Google Drive-এ PDF শেয়ার লিংক (Anyone with the link) কপি করে এখানে পেস্ট করুন।
+                        </div>
                         <div class="pdf-selected-box" id="pdfSelectedInfo">
                             <i class="fa-solid fa-circle-check"></i>
                             <span id="pdfSelectedText"></span>
@@ -1605,8 +1630,7 @@ foreach ((array)$docs as $d) {
         const richEditor = document.getElementById('richEditor');
         const editorModeBlock = document.getElementById('editorModeBlock');
         const pdfModeBlock = document.getElementById('pdfModeBlock');
-        const docPdfFile = document.getElementById('docPdfFile');
-        const pdfDropzone = document.getElementById('pdfDropzone');
+        const docDriveLink = document.getElementById('docDriveLink');
         const pdfSelectedInfo = document.getElementById('pdfSelectedInfo');
         const pdfSelectedText = document.getElementById('pdfSelectedText');
         const pdfCurrentInfo = document.getElementById('pdfCurrentInfo');
@@ -1695,7 +1719,7 @@ foreach ((array)$docs as $d) {
             docFormId.value = '';
             docContentHtml.value = '';
             richEditor.innerHTML = '';
-            docPdfFile.value = '';
+            if (docDriveLink) docDriveLink.value = '';
             pdfSelectedInfo.classList.remove('show');
             pdfCurrentInfo.classList.remove('show');
             if (docAcademicYear) docAcademicYear.value = DEFAULT_SESSION || '';
@@ -1759,6 +1783,7 @@ foreach ((array)$docs as $d) {
             const existingSession = docAcademicYear ? docAcademicYear.value : '';
             const existingDesc = docDescription ? docDescription.value : '';
             const existingHtml = richEditor ? richEditor.innerHTML : '';
+            const existingDrive = docDriveLink ? docDriveLink.value : '';
             const existingMarks = docFullMarks ? docFullMarks.value : '';
             const existingDuration = docDuration ? docDuration.value : '';
 
@@ -1781,6 +1806,7 @@ foreach ((array)$docs as $d) {
             docAcademicYear.value = existingSession;
             if (docDescription) docDescription.value = existingDesc;
             richEditor.innerHTML = existingHtml;
+            if (docDriveLink) docDriveLink.value = existingDrive;
             if (docFullMarks) docFullMarks.value = existingMarks;
             if (docDuration) docDuration.value = existingDuration;
             updateWordCount();
@@ -1798,7 +1824,10 @@ foreach ((array)$docs as $d) {
             if (isEditor) {
                 editorModeBlock.style.display = '';
                 pdfModeBlock.style.display = 'none';
-                docPdfFile.disabled = true;
+                if (docDriveLink) {
+                    docDriveLink.disabled = true;
+                    docDriveLink.required = false;
+                }
                 docModeBadge.className = 'mode-hint-badge editor';
                 docModeBadge.innerHTML = '<i class="fa-solid fa-pen-nib"></i> Editor Mode';
                 docSaveBtn.style.display = '';
@@ -1809,13 +1838,16 @@ foreach ((array)$docs as $d) {
             } else {
                 editorModeBlock.style.display = 'none';
                 pdfModeBlock.style.display = '';
-                docPdfFile.disabled = false;
+                if (docDriveLink) {
+                    docDriveLink.disabled = false;
+                    docDriveLink.required = true;
+                }
                 docModeBadge.className = 'mode-hint-badge pdf';
-                docModeBadge.innerHTML = '<i class="fa-solid fa-file-pdf"></i> PDF Upload Mode';
+                docModeBadge.innerHTML = '<i class="fa-brands fa-google-drive"></i> Google Drive PDF Mode';
                 docSaveBtn.style.display = '';
                 docSavePrintBtn.style.display = 'none';
-                docSaveBtnText.textContent = isEdit ? 'Update Metadata' + (modalState.existingType === 'pdf' ? ' / Replace PDF' : '') : 'Upload & Save';
-                docFormTitleText.textContent = isEdit ? ('Edit ' + DOC_LABEL + ' (PDF)') : ('Upload ' + DOC_LABEL + ' PDF');
+                docSaveBtnText.textContent = isEdit ? 'Update Drive Link' : 'Save Drive Link';
+                docFormTitleText.textContent = isEdit ? ('Edit ' + DOC_LABEL + ' (Google Drive PDF)') : ('Add ' + DOC_LABEL + ' via Google Drive');
                 docFormAction.value = isEdit ? 'edit_document' : 'add_pdf';
             }
         }
@@ -1850,10 +1882,24 @@ foreach ((array)$docs as $d) {
             updateWordCount();
 
             if (ctype === 'pdf') {
-                pdfCurrentInfo.innerHTML = '<i class="fa-solid fa-file-pdf" style="color:#dc2626;margin-right:6px;"></i><strong>Current PDF:</strong> ' +
-                    (doc.file_name || 'Uploaded PDF') + (doc.file_size ? (' (' + doc.file_size + ')') : '') +
-                    '<div style="margin-top:4px;font-weight:500;">Leave the file field empty to keep the current PDF, or select a new PDF to replace it.</div>';
-                pdfCurrentInfo.classList.add('show');
+                const existingDrive = (doc.drive_link && /^https?:\/\//i.test(doc.drive_link))
+                    ? doc.drive_link
+                    : ((doc.file_path && /^https?:\/\//i.test(doc.file_path)) ? doc.file_path : '');
+                if (docDriveLink) docDriveLink.value = existingDrive;
+                if (existingDrive) {
+                    pdfCurrentInfo.innerHTML = '<i class="fa-brands fa-google-drive" style="color:#dc2626;margin-right:6px;"></i><strong>Current PDF Link:</strong> ' +
+                        escapeHtml(existingDrive) +
+                        '<div style="margin-top:4px;font-weight:500;">Paste a new Google Drive PDF link below to replace the current link.</div>';
+                    pdfCurrentInfo.classList.add('show');
+                } else if (doc.file_name) {
+                    pdfCurrentInfo.innerHTML = '<i class="fa-solid fa-file-pdf" style="color:#dc2626;margin-right:6px;"></i><strong>Current PDF:</strong> ' +
+                        escapeHtml(doc.file_name) +
+                        '<div style="margin-top:4px;font-weight:500;">Please paste a Google Drive PDF link below.</div>';
+                    pdfCurrentInfo.classList.add('show');
+                } else {
+                    pdfCurrentInfo.classList.remove('show');
+                }
+                updateDriveLinkPreview();
             } else {
                 pdfCurrentInfo.classList.remove('show');
             }
@@ -1939,69 +1985,45 @@ foreach ((array)$docs as $d) {
             richEditor.addEventListener('focus', saveEditorSelection);
         }
 
-        /* PDF dropzone */
-        function formatBytes(bytes) {
-            if (bytes >= 1048576) return (bytes / 1048576).toFixed(2) + ' MB';
-            return Math.max(1, Math.round(bytes / 1024)) + ' KB';
-        }
-
-        function handlePdfFileSelected(file) {
-            if (!file) {
-                pdfSelectedInfo.classList.remove('show');
-                return;
-            }
-            if (!/\.pdf$/i.test(file.name)) {
-                alert('Only PDF files (.pdf) are allowed.');
-                docPdfFile.value = '';
-                pdfSelectedInfo.classList.remove('show');
-                return;
-            }
-            if (file.size > 20 * 1024 * 1024) {
-                alert('PDF file is too large. Maximum allowed size is 20 MB.');
-                docPdfFile.value = '';
-                pdfSelectedInfo.classList.remove('show');
-                return;
-            }
-            pdfSelectedText.textContent = file.name + ' (' + formatBytes(file.size) + ')';
-            pdfSelectedInfo.classList.add('show');
-        }
-
-        if (docPdfFile) {
-            docPdfFile.addEventListener('change', function() {
-                handlePdfFileSelected(this.files && this.files[0]);
+        /* Google Drive PDF link */
+        function escapeHtml(str) {
+            return String(str || '').replace(/[&<>"']/g, function(ch) {
+                return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch];
             });
         }
 
-        if (pdfDropzone) {
-            ['dragenter', 'dragover'].forEach(function(ev) {
-                pdfDropzone.addEventListener(ev, function(e) {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    pdfDropzone.classList.add('dragover');
-                });
-            });
-            ['dragleave', 'drop'].forEach(function(ev) {
-                pdfDropzone.addEventListener(ev, function(e) {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    pdfDropzone.classList.remove('dragover');
-                });
-            });
-            pdfDropzone.addEventListener('drop', function(e) {
-                const files = e.dataTransfer && e.dataTransfer.files;
-                if (files && files.length) {
-                    if (!/\.pdf$/i.test(files[0].name)) {
-                        alert('Only PDF files (.pdf) are allowed.');
-                        return;
-                    }
-                    try {
-                        const dt = new DataTransfer();
-                        dt.items.add(files[0]);
-                        docPdfFile.files = dt.files;
-                    } catch (err) {}
-                    handlePdfFileSelected(files[0]);
-                }
-            });
+        function extractDriveFileId(url) {
+            const s = String(url || '').trim();
+            if (!s) return '';
+            let m = s.match(/\/file\/d\/([a-zA-Z0-9_-]{10,})/);
+            if (m) return m[1];
+            m = s.match(/[?&]id=([a-zA-Z0-9_-]{10,})/);
+            if (m) return m[1];
+            m = s.match(/\/d\/([a-zA-Z0-9_-]{10,})/);
+            if (m) return m[1];
+            return '';
+        }
+
+        function isValidDrivePdfUrl(url) {
+            const s = String(url || '').trim();
+            if (!/^https?:\/\/(drive\.google\.com)\//i.test(s)) return false;
+            return !!extractDriveFileId(s);
+        }
+
+        function updateDriveLinkPreview() {
+            if (!docDriveLink || !pdfSelectedInfo || !pdfSelectedText) return;
+            const val = String(docDriveLink.value || '').trim();
+            if (val && isValidDrivePdfUrl(val)) {
+                pdfSelectedText.textContent = 'Valid Google Drive PDF link detected (File ID: ' + extractDriveFileId(val) + ')';
+                pdfSelectedInfo.classList.add('show');
+            } else {
+                pdfSelectedInfo.classList.remove('show');
+            }
+        }
+
+        if (docDriveLink) {
+            docDriveLink.addEventListener('input', updateDriveLinkPreview);
+            docDriveLink.addEventListener('change', updateDriveLinkPreview);
         }
 
         /* Submit validation & sync */
@@ -2018,28 +2040,27 @@ foreach ((array)$docs as $d) {
                         return false;
                     }
                     docContentHtml.value = html;
-                    docPdfFile.disabled = true;
+                    if (docDriveLink) {
+                        docDriveLink.disabled = true;
+                        docDriveLink.required = false;
+                    }
                 } else {
-                    docPdfFile.disabled = false;
-                    const isEditPdf = (modalState.editingId > 0 && modalState.existingType === 'pdf');
-                    const hasFile = docPdfFile.files && docPdfFile.files.length > 0;
-                    if (!isEditPdf && !hasFile) {
+                    if (docDriveLink) {
+                        docDriveLink.disabled = false;
+                        docDriveLink.required = true;
+                    }
+                    const val = docDriveLink ? String(docDriveLink.value || '').trim() : '';
+                    if (!val) {
                         e.preventDefault();
-                        alert('Please select a PDF file to upload.');
+                        alert('Please paste a Google Drive PDF link.');
+                        if (docDriveLink) docDriveLink.focus();
                         return false;
                     }
-                    if (hasFile) {
-                        const f = docPdfFile.files[0];
-                        if (!/\.pdf$/i.test(f.name)) {
-                            e.preventDefault();
-                            alert('Only PDF files (.pdf) are allowed.');
-                            return false;
-                        }
-                        if (f.size > 20 * 1024 * 1024) {
-                            e.preventDefault();
-                            alert('PDF file is too large (max 20 MB).');
-                            return false;
-                        }
+                    if (!isValidDrivePdfUrl(val)) {
+                        e.preventDefault();
+                        alert('Please enter a valid Google Drive PDF link (e.g. https://drive.google.com/file/d/FILE_ID/view?usp=sharing).');
+                        if (docDriveLink) docDriveLink.focus();
+                        return false;
                     }
                 }
             });
@@ -2091,6 +2112,9 @@ foreach ((array)$docs as $d) {
                 if (t === 'editor') {
                     richEditor.innerHTML = OLD_INPUT.content_html || '';
                     updateWordCount();
+                } else if (docDriveLink) {
+                    docDriveLink.value = OLD_INPUT.drive_link || '';
+                    updateDriveLinkPreview();
                 }
             } else if (AUTO_OPEN === 'edit' && AUTO_EDIT_ID > 0) {
                 openEditDoc(AUTO_EDIT_ID);

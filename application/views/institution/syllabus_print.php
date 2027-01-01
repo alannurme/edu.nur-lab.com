@@ -35,9 +35,30 @@ $list_url = site_url('institution/' . $config['route']);
 $edit_url = site_url('institution/' . $config['route'] . '?edit=' . intval($doc->id));
 $print_url = site_url('institution/' . $config['print_route'] . '/' . intval($doc->id));
 
-$rel_pdf = (string)($doc->file_path ?? '');
-$pdf_exists = ($rel_pdf !== '' && strpos($rel_pdf, 'uploads/') === 0 && is_file(FCPATH . $rel_pdf));
-$pdf_url = $pdf_exists ? base_url($rel_pdf) : '';
+$rel_pdf = trim((string)($doc->file_path ?? ''));
+$drive_link = trim((string)($doc->drive_link ?? ''));
+$gdrive_id = '';
+foreach (array($drive_link, $rel_pdf) as $cand) {
+    if ($cand === '') continue;
+    if (preg_match('#drive\.google\.com/file/d/([a-zA-Z0-9_-]{10,})#', $cand, $gm)) {
+        $gdrive_id = $gm[1];
+        break;
+    }
+    if (preg_match('#drive\.google\.com/[^#]*[?&]id=([a-zA-Z0-9_-]{10,})#', $cand, $gm)) {
+        $gdrive_id = $gm[1];
+        break;
+    }
+}
+$is_gdrive = ($gdrive_id !== '');
+$gdrive_preview_url = $is_gdrive ? ('https://drive.google.com/file/d/' . $gdrive_id . '/preview') : '';
+$gdrive_open_url = ($drive_link !== '' && preg_match('#^https?://#i', $drive_link))
+    ? $drive_link
+    : ($is_gdrive ? ('https://drive.google.com/file/d/' . $gdrive_id . '/view') : '');
+$local_pdf_exists = ($rel_pdf !== '' && strpos($rel_pdf, 'uploads/') === 0 && is_file(FCPATH . $rel_pdf));
+$pdf_exists = ($is_gdrive || $local_pdf_exists);
+$pdf_url = $is_gdrive ? $gdrive_preview_url : ($local_pdf_exists ? base_url($rel_pdf) : '');
+$pdf_open_url = $is_gdrive ? $gdrive_open_url : $pdf_url;
+$pdf_iframe_src = $is_gdrive ? $gdrive_preview_url : ($pdf_url !== '' ? ($pdf_url . '#toolbar=1&view=FitH') : '');
 
 $updated_ts = !empty($doc->updated_at) ? strtotime((string)$doc->updated_at) : time();
 $updated_fmt = $updated_ts ? date('d M Y, h:i A', $updated_ts) : '';
@@ -713,7 +734,7 @@ $autoprint_json = json_encode((bool)$autoprint, JSON_HEX_TAG | JSON_HEX_APOS | J
                 <i class="fa-solid fa-pen-to-square"></i> Edit Details
             </a>
             <?php if ($pdf_exists): ?>
-            <a href="<?php echo html_escape($pdf_url); ?>" target="_blank" rel="noopener" class="tb-btn tb-btn-ghost">
+            <a href="<?php echo html_escape($pdf_open_url); ?>" target="_blank" rel="noopener" class="tb-btn tb-btn-ghost">
                 <i class="fa-solid fa-up-right-from-square"></i> Open in New Tab
             </a>
             <button type="button" class="tb-btn tb-btn-emerald" onclick="printPdfViewer()">
@@ -727,10 +748,10 @@ $autoprint_json = json_encode((bool)$autoprint, JSON_HEX_TAG | JSON_HEX_APOS | J
         <?php if (!$pdf_exists): ?>
             <div class="pdf-missing-card">
                 <i class="fa-solid fa-file-circle-xmark"></i>
-                <h3>PDF File Not Found</h3>
-                <p>The uploaded PDF file for this document could not be located on the server. Please edit and re-upload the PDF file.</p>
+                <h3>PDF Link Not Found</h3>
+                <p>The Google Drive PDF link for this document is missing or invalid. Please edit the document and paste a valid Google Drive PDF link.</p>
                 <a href="<?php echo html_escape($edit_url); ?>" class="tb-btn tb-btn-amber" style="display:inline-flex;">
-                    <i class="fa-solid fa-upload"></i> Re-upload PDF
+                    <i class="fa-solid fa-link"></i> Add Google Drive Link
                 </a>
             </div>
         <?php else: ?>
@@ -758,7 +779,7 @@ $autoprint_json = json_encode((bool)$autoprint, JSON_HEX_TAG | JSON_HEX_APOS | J
             </div>
 
             <div class="pdf-viewer-card">
-                <iframe id="pdfFrame" class="pdf-viewer-frame" src="<?php echo html_escape($pdf_url); ?>#toolbar=1&amp;view=FitH" title="<?php echo html_escape($doc_title_text); ?>"></iframe>
+                <iframe id="pdfFrame" class="pdf-viewer-frame" src="<?php echo html_escape($pdf_iframe_src); ?>" title="<?php echo html_escape($doc_title_text); ?>"<?php echo $is_gdrive ? ' allow="autoplay"' : ''; ?>></iframe>
             </div>
         <?php endif; ?>
     </div>
@@ -766,7 +787,12 @@ $autoprint_json = json_encode((bool)$autoprint, JSON_HEX_TAG | JSON_HEX_APOS | J
     <script>
     function printPdfViewer() {
         var frame = document.getElementById('pdfFrame');
-        var pdfUrl = <?php echo json_encode($pdf_url, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>;
+        var isGdrive = <?php echo $is_gdrive ? 'true' : 'false'; ?>;
+        var pdfOpenUrl = <?php echo json_encode($pdf_open_url, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>;
+        if (isGdrive) {
+            if (pdfOpenUrl) window.open(pdfOpenUrl, '_blank', 'noopener');
+            return;
+        }
         if (frame && frame.contentWindow) {
             try {
                 frame.contentWindow.focus();
@@ -776,8 +802,8 @@ $autoprint_json = json_encode((bool)$autoprint, JSON_HEX_TAG | JSON_HEX_APOS | J
                 // Fallback below
             }
         }
-        if (pdfUrl) {
-            window.open(pdfUrl, '_blank');
+        if (pdfOpenUrl) {
+            window.open(pdfOpenUrl, '_blank');
         }
     }
     </script>

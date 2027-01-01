@@ -23788,6 +23788,7 @@ class Institution extends CI_Controller {
             `file_path` VARCHAR(255) DEFAULT NULL,
             `file_name` VARCHAR(255) DEFAULT NULL,
             `file_size` VARCHAR(50) DEFAULT NULL,
+            `drive_link` TEXT DEFAULT NULL,
             `status` ENUM('active','draft') NOT NULL DEFAULT 'active',
             `created_by` VARCHAR(150) DEFAULT NULL,
             `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -23816,6 +23817,7 @@ class Institution extends CI_Controller {
             `file_path` VARCHAR(255) DEFAULT NULL,
             `file_name` VARCHAR(255) DEFAULT NULL,
             `file_size` VARCHAR(50) DEFAULT NULL,
+            `drive_link` TEXT DEFAULT NULL,
             `status` ENUM('active','draft') NOT NULL DEFAULT 'active',
             `created_by` VARCHAR(150) DEFAULT NULL,
             `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -23826,6 +23828,13 @@ class Institution extends CI_Controller {
             KEY `idx_qp_subject` (`subject_id`),
             KEY `idx_qp_exam` (`exam_id`)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+
+        if ($this->db->table_exists('institution_syllabi') && !$this->db->field_exists('drive_link', 'institution_syllabi')) {
+            $this->db->query("ALTER TABLE `institution_syllabi` ADD COLUMN `drive_link` TEXT NULL AFTER `file_size`");
+        }
+        if ($this->db->table_exists('institution_question_papers') && !$this->db->field_exists('drive_link', 'institution_question_papers')) {
+            $this->db->query("ALTER TABLE `institution_question_papers` ADD COLUMN `drive_link` TEXT NULL AFTER `file_size`");
+        }
     }
 
     public function syllabus() {
@@ -23910,7 +23919,8 @@ class Institution extends CI_Controller {
                 'description'   => (string)$this->input->post('description'),
                 'full_marks'    => (string)$this->input->post('full_marks'),
                 'duration'      => (string)$this->input->post('duration'),
-                'content_html'  => (string)$this->input->post('content_html')
+                'content_html'  => (string)$this->input->post('content_html'),
+                'drive_link'    => (string)$this->input->post('drive_link')
             );
 
             $created_by = trim((string)($this->session->userdata('name') ?: $this->session->userdata('employee_name') ?: 'Admin'));
@@ -23958,24 +23968,33 @@ class Institution extends CI_Controller {
                     redirect('institution/' . $route . '?add=1&type=pdf');
                     return;
                 }
-                $up = $this->_handle_sq_pdf_upload($cfg['upload_subdir'], 'pdf_file');
-                if (!$up['ok']) {
+                $drive_link = trim((string)$this->input->post('drive_link'));
+                $gdrive_id = $this->_extract_sq_gdrive_file_id($drive_link);
+                if ($drive_link === '') {
                     $old_input_snapshot['content_type'] = 'pdf';
                     $this->session->set_flashdata('sq_old_input', $old_input_snapshot);
-                    $this->session->set_flashdata('error', 'PDF upload failed: ' . $up['error']);
+                    $this->session->set_flashdata('error', 'Please paste a Google Drive PDF link.');
+                    redirect('institution/' . $route . '?add=1&type=pdf');
+                    return;
+                }
+                if ($gdrive_id === '') {
+                    $old_input_snapshot['content_type'] = 'pdf';
+                    $this->session->set_flashdata('sq_old_input', $old_input_snapshot);
+                    $this->session->set_flashdata('error', 'Please enter a valid Google Drive PDF link (for example https://drive.google.com/file/d/FILE_ID/view?usp=sharing).');
                     redirect('institution/' . $route . '?add=1&type=pdf');
                     return;
                 }
                 $insert = array_merge($common, array(
                     'institution_id' => intval($institution->id),
                     'content_type'   => 'pdf',
-                    'file_path'      => $up['path'],
-                    'file_name'      => $up['orig'],
-                    'file_size'      => $up['size_lbl'],
+                    'file_path'      => 'https://drive.google.com/file/d/' . $gdrive_id . '/preview',
+                    'drive_link'     => $drive_link,
+                    'file_name'      => 'Google Drive PDF',
+                    'file_size'      => '',
                     'created_by'     => $created_by
                 ));
                 $this->db->insert($table, $insert);
-                $this->session->set_flashdata('success', $cfg['label'] . ' PDF uploaded successfully!');
+                $this->session->set_flashdata('success', $cfg['label'] . ' PDF link saved successfully!');
                 redirect('institution/' . $route);
                 return;
             }
@@ -24006,21 +24025,27 @@ class Institution extends CI_Controller {
                     }
                     $update['content_html'] = $clean_html;
                 } else {
-                    if (!empty($_FILES['pdf_file']['name'])) {
-                        $up = $this->_handle_sq_pdf_upload($cfg['upload_subdir'], 'pdf_file');
-                        if (!$up['ok']) {
-                            $this->session->set_flashdata('error', 'PDF upload failed: ' . $up['error']);
-                            redirect('institution/' . $route . '?edit=' . $id);
-                            return;
-                        }
-                        $old_path = (string)($row->file_path ?? '');
-                        if ($old_path !== '' && strpos($old_path, 'uploads/') === 0 && is_file(FCPATH . $old_path)) {
-                            @unlink(FCPATH . $old_path);
-                        }
-                        $update['file_path'] = $up['path'];
-                        $update['file_name'] = $up['orig'];
-                        $update['file_size'] = $up['size_lbl'];
+                    $drive_link = trim((string)$this->input->post('drive_link'));
+                    $gdrive_id = $this->_extract_sq_gdrive_file_id($drive_link);
+                    if ($drive_link === '') {
+                        $this->session->set_flashdata('error', 'Please paste a Google Drive PDF link.');
+                        redirect('institution/' . $route . '?edit=' . $id);
+                        return;
                     }
+                    if ($gdrive_id === '') {
+                        $this->session->set_flashdata('error', 'Please enter a valid Google Drive PDF link (for example https://drive.google.com/file/d/FILE_ID/view?usp=sharing).');
+                        redirect('institution/' . $route . '?edit=' . $id);
+                        return;
+                    }
+                    $old_path = (string)($row->file_path ?? '');
+                    if ($old_path !== '' && strpos($old_path, 'uploads/') === 0 && is_file(FCPATH . $old_path)) {
+                        @unlink(FCPATH . $old_path);
+                    }
+                    $update['content_html'] = null;
+                    $update['file_path'] = 'https://drive.google.com/file/d/' . $gdrive_id . '/preview';
+                    $update['drive_link'] = $drive_link;
+                    $update['file_name'] = 'Google Drive PDF';
+                    $update['file_size'] = '';
                 }
                 $this->db->where('id', $id)->where('institution_id', $institution->id)->update($table, $update);
                 $this->session->set_flashdata('success', $cfg['label'] . ' updated successfully!');
@@ -24191,6 +24216,36 @@ class Institution extends CI_Controller {
         );
         $sq_print_view = ($doc_type === 'question_paper') ? 'institution/question_paper_print' : 'institution/syllabus_print';
         $this->load->view($sq_print_view, $data);
+    }
+
+    private function _extract_sq_gdrive_file_id($url) {
+        $url = trim((string)$url);
+        if ($url === '' || !filter_var($url, FILTER_VALIDATE_URL)) {
+            return '';
+        }
+        $parts = @parse_url($url);
+        if (!$parts || empty($parts['host'])) {
+            return '';
+        }
+        $host = strtolower((string)$parts['host']);
+        if (!preg_match('/(^|\.)drive\.google\.com$/', $host)) {
+            return '';
+        }
+        $path = isset($parts['path']) ? (string)$parts['path'] : '';
+        $query = isset($parts['query']) ? (string)$parts['query'] : '';
+        if (preg_match('#/file/d/([a-zA-Z0-9_-]{10,})#', $path, $m)) {
+            return $m[1];
+        }
+        if (preg_match('#/d/([a-zA-Z0-9_-]{10,})#', $path, $m)) {
+            return $m[1];
+        }
+        if ($query !== '') {
+            parse_str($query, $q);
+            if (!empty($q['id']) && preg_match('/^[a-zA-Z0-9_-]{10,}$/', (string)$q['id'])) {
+                return (string)$q['id'];
+            }
+        }
+        return '';
     }
 
     private function _handle_sq_pdf_upload($subdir, $field = 'pdf_file') {
