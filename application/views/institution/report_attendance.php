@@ -417,7 +417,13 @@
                     </h1>
                     <p class="page-subtitle">Track day-to-day student attendance logs, roll-call percentages, and absenteeism patterns</p>
                 </div>
-                <div class="header-actions">
+                <div class="header-actions" style="display:flex; gap:8px; flex-wrap:wrap;">
+                    <button type="button" class="btn-print-primary" style="background:#059669;" onclick="var b=document.querySelector('.uni-export-csv'); if(b) b.click();">
+                        <i class="fa-solid fa-file-csv"></i> Export CSV
+                    </button>
+                    <button type="button" class="btn-print-primary" style="background:#15803d;" onclick="var b=document.querySelector('.uni-export-xls'); if(b) b.click();">
+                        <i class="fa-solid fa-file-excel"></i> Excel
+                    </button>
                     <button type="button" class="btn-print-primary" onclick="window.print()">
                         <i class="fa-solid fa-print"></i> Print Report
                     </button>
@@ -513,6 +519,19 @@
                             <?php foreach ($classes as $c): ?>
                                 <option value="<?php echo $c->id; ?>" <?php echo ($class_id == $c->id) ? 'selected' : ''; ?>>
                                     <?php echo htmlspecialchars((string)($c->name ?? '')); ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+
+                        <?php
+                            $ra_secs = !empty($sections) ? $sections : ($this->db->table_exists('academic_sections') ? $this->db->where('institution_id', intval($institution->id ?? 0))->order_by('name', 'ASC')->get('academic_sections')->result() : array());
+                            $ra_sec_sel = intval($this->input->get('section_id') ?: ($section_id ?? 0));
+                        ?>
+                        <select name="section_id" class="filter-select-custom" onchange="this.form.submit()">
+                            <option value="">-- All Sections --</option>
+                            <?php foreach ($ra_secs as $sec): ?>
+                                <option value="<?php echo intval($sec->id); ?>" data-class="<?php echo intval($sec->class_id ?? 0); ?>" <?php echo ($ra_sec_sel === intval($sec->id)) ? 'selected' : ''; ?>>
+                                    <?php echo htmlspecialchars((string)($sec->name ?? '')); ?>
                                 </option>
                             <?php endforeach; ?>
                         </select>

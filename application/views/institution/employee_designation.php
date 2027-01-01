@@ -727,7 +727,8 @@ document.addEventListener('DOMContentLoaded', function() {
     box.method = 'POST';
     box.action = '<?php echo site_url("institution/employee_designation"); ?>';
     box.style.cssText = 'background:#fffbeb;border:1.5px solid #f59e0b;border-radius:12px;padding:14px 18px;margin-bottom:16px;font-size:12.5px;color:#78350f;';
-    box.innerHTML = `<input type="hidden" name="action" value="apply_auto_map">
+    box.innerHTML = `<input type="hidden" name="<?php echo $this->security->get_csrf_token_name(); ?>" value="<?php echo $this->security->get_csrf_hash(); ?>">
+        <input type="hidden" name="action" value="apply_auto_map">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
             <strong><i class="fa-solid fa-sitemap"></i> ${rows.length} designation(s) have no department — Review &amp; Apply Mapping Preview:</strong>
             <button type="submit" style="background:#d97706;color:#fff;border:none;padding:6px 14px;border-radius:8px;font-weight:800;cursor:pointer;">Confirm &amp; Apply Mapping</button>

@@ -1457,6 +1457,7 @@ document.addEventListener('DOMContentLoaded', function() {
     box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:8px;">
         <strong><i class="fa-solid fa-code-branch"></i> Found ${preview.length} merged guardian record(s) with multiple different guardian names under one phone!</strong>
         <form method="POST" action="<?php echo site_url('institution/parents_list'); ?>" style="margin:0;" onsubmit="var t = prompt('মোট ${preview.length} টি মেশানো guardian record আলাদা পরিবারের অ্যাকাউন্টে split করা হবে।\nনিশ্চিত করতে SPLIT লিখুন:'); return t !== null && t.trim().toUpperCase() === 'SPLIT';">
+            <input type="hidden" name="<?php echo $this->security->get_csrf_token_name(); ?>" value="<?php echo $this->security->get_csrf_hash(); ?>">
             <input type="hidden" name="action" value="fix_merged_guardians">
             <button type="submit" style="background:#d97706;color:#fff;border:none;padding:7px 14px;border-radius:8px;font-weight:800;cursor:pointer;">Confirm &amp; Fix (${preview.length})</button>
         </form>

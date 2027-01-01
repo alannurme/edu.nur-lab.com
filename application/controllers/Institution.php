@@ -3707,6 +3707,39 @@ class Institution extends CI_Controller {
         $live_setting = $this->db->get_where('institution_live_class_settings', array('institution_id' => $main_inst->id))->row();
 
         if ($this->input->post()) {
+            if ($this->input->post('action') === 'test_zoom') {
+                $acc_id = trim((string)($this->input->post('zoom_account_id') ?: ($live_setting->zoom_account_id ?? '')));
+                $cli_id = trim((string)($this->input->post('zoom_api_key') ?: ($live_setting->zoom_api_key ?? '')));
+                $cli_sec = trim((string)($this->input->post('zoom_api_secret') ?: ($live_setting->zoom_api_secret ?? '')));
+                if ($acc_id === '' || $cli_id === '' || $cli_sec === '') {
+                    $this->session->set_flashdata('error', 'Zoom Test Failed: Account ID, Client ID, and Client Secret must be set first.');
+                } elseif (!function_exists('curl_init')) {
+                    $this->session->set_flashdata('error', 'Zoom Test Failed: PHP cURL extension is not enabled on this server.');
+                } else {
+                    $ch = curl_init('https://zoom.us/oauth/token?grant_type=account_credentials&account_id=' . rawurlencode($acc_id));
+                    curl_setopt_array($ch, array(
+                        CURLOPT_POST           => true,
+                        CURLOPT_RETURNTRANSFER => true,
+                        CURLOPT_TIMEOUT        => 12,
+                        CURLOPT_HTTPHEADER     => array('Authorization: Basic ' . base64_encode($cli_id . ':' . $cli_sec))
+                    ));
+                    $resp = curl_exec($ch);
+                    $http = intval(curl_getinfo($ch, CURLINFO_HTTP_CODE));
+                    $cerr = curl_error($ch);
+                    curl_close($ch);
+                    if ($cerr) {
+                        $this->session->set_flashdata('error', 'Zoom Connection Error: ' . $cerr);
+                    } elseif ($http === 200 && strpos((string)$resp, 'access_token') !== false) {
+                        $this->session->set_flashdata('success', 'Zoom Connection Successful! OAuth credentials verified.');
+                    } else {
+                        $j = json_decode((string)$resp, true);
+                        $reason = isset($j['reason']) ? $j['reason'] : ('HTTP ' . $http);
+                        $this->session->set_flashdata('error', 'Zoom Connection Failed: ' . $reason);
+                    }
+                }
+                redirect('institution/live_class_settings');
+                return;
+            }
             $default_platform         = $this->input->post('default_platform') ?: 'zoom';
             $zoom_api_key             = trim((string)$this->input->post('zoom_api_key'));
             $zoom_api_secret          = trim((string)$this->input->post('zoom_api_secret'));
@@ -7664,6 +7697,11 @@ class Institution extends CI_Controller {
             if ($action === 'bulk_wizard_promote') {
                 $from_session = intval($this->input->post('from_session_id'));
                 $to_session   = intval($this->input->post('to_session_id'));
+                if ($from_session > 0 && $to_session > 0 && $from_session === $to_session) {
+                    $this->session->set_flashdata('error', 'Cannot promote students into the same academic session! Please create or select the next session (e.g. ' . (intval(date('Y')) + 1) . ') in Academic Sessions first.');
+                    redirect('institution/academic_promotion');
+                    return;
+                }
                 $roll_mode    = ($this->input->post('roll_mode') === 'merit') ? 'merit' : 'keep_roll';
                 $carry_fee    = ($this->input->post('carry_fee_category') === '1') ? 1 : 0;
                 $to_class_map = $this->input->post('to_class_map') ?: array();
@@ -18445,20 +18483,35 @@ class Institution extends CI_Controller {
         if ($this->db->table_exists('institution_automations') && !$this->db->field_exists('last_run_at', 'institution_automations')) {
             $this->db->query("ALTER TABLE `institution_automations` ADD COLUMN `last_run_at` DATETIME NULL DEFAULT NULL");
         }
+        // One-time safe reset so legacy pre-enabled 29 SMS + 29 Email rules (incl. Hostel/Transport) start genuinely OFF
+        if ($this->db->table_exists('institution_automations') && !$this->db->field_exists('defaults_reset_v1', 'institution_automations')) {
+            $this->db->query("ALTER TABLE `institution_automations` ADD COLUMN `defaults_reset_v1` TINYINT(1) NOT NULL DEFAULT 0");
+            $this->db->update('institution_automations', array('sms_enabled' => 0, 'email_enabled' => 0, 'defaults_reset_v1' => 1));
+        }
         if ($this->input->post('action') === 'disable_all_rules') {
             $this->db->where('institution_id', $institution->id)->update('institution_automations', array('sms_enabled' => 0, 'email_enabled' => 0));
+            $this->_log_audit('bulk', 'automation', null, 'Turned OFF all SMS & Email automation rules');
             $this->session->set_flashdata('success', 'All automation rules turned OFF. Enable only the rules you need.');
             redirect('institution/automation');
             return;
         }
         $rules = $this->db->where('institution_id', $institution->id)->order_by('id', 'ASC')->get('institution_automations')->result();
 
+        $sms_on_count = 0;
+        $email_on_count = 0;
+        foreach ($rules as $rl) {
+            if (!empty($rl->sms_enabled)) $sms_on_count++;
+            if (!empty($rl->email_enabled)) $email_on_count++;
+        }
+
         $data = array(
-            'institution' => $institution,
-            'rules'       => $rules,
-            'sms_balance' => (int)($main_inst->sms_balance ?? 0),
-            'success'     => $this->session->flashdata('success') ?? '',
-            'error'       => $this->session->flashdata('error') ?? ''
+            'institution'    => $institution,
+            'rules'          => $rules,
+            'sms_balance'    => (int)($main_inst->sms_balance ?? 0),
+            'sms_on_count'   => $sms_on_count,
+            'email_on_count' => $email_on_count,
+            'success'        => $this->session->flashdata('success') ?? '',
+            'error'          => $this->session->flashdata('error') ?? ''
         );
 
         $this->load->view('institution/automation', $data);
@@ -21767,8 +21820,9 @@ class Institution extends CI_Controller {
         $this->_require_permission(array('att_report_student', 'att_report_employee'), 'view');
         $main_inst = $this->_get_main_institution($institution);
 
-        $date     = $this->input->get('date') ?: date('Y-m-d');
-        $class_id = intval($this->input->get('class_id'));
+        $date       = $this->input->get('date') ?: date('Y-m-d');
+        $class_id   = intval($this->input->get('class_id'));
+        $section_id = intval($this->input->get('section_id'));
 
         $classes  = $this->db->where('institution_id', $institution->id)->order_by('numeric_name', 'ASC')->get('academic_classes')->result();
         if (empty($classes)) {
@@ -21783,6 +21837,9 @@ class Institution extends CI_Controller {
         $this->db->where('a.institution_id', $institution->id);
         if ($class_id > 0) {
             $this->db->where('a.class_id', $class_id);
+        }
+        if ($section_id > 0) {
+            $this->db->where('a.section_id', $section_id);
         }
         $students = $this->db->order_by('a.roll_no', 'ASC')->order_by('a.first_name', 'ASC')->get()->result();
 
@@ -21891,8 +21948,9 @@ class Institution extends CI_Controller {
             ? $this->db->where('institution_id', $institution->id)->order_by('id', 'DESC')->get('exam_masters')->result()
             : array();
 
-        $class_id = intval($this->input->get('class_id'));
-        $exam_id  = intval($this->input->get('exam_id'));
+        $class_id   = intval($this->input->get('class_id'));
+        $section_id = intval($this->input->get('section_id'));
+        $exam_id    = intval($this->input->get('exam_id'));
 
         // Fetch REAL exam marks only — never fabricate grades or GPA
         $results = array();
@@ -21906,6 +21964,9 @@ class Institution extends CI_Controller {
             $this->db->where('em.institution_id', $institution->id);
             if ($class_id > 0) {
                 $this->db->where('em.class_id', $class_id);
+            }
+            if ($section_id > 0) {
+                $this->db->where('adm.section_id', $section_id);
             }
             if ($exam_id > 0) {
                 $this->db->where('em.exam_id', $exam_id);

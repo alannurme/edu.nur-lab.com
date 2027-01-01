@@ -513,6 +513,27 @@
                     <span>Balance Due:</span>
                     <span>৳ <?php echo number_format($sum_due, 2); ?></span>
                 </div>
+                <?php
+                    $_inw_num = intval(floor(abs(floatval($net_payable))));
+                    if ($_inw_num === 0) {
+                        $_inw_str = 'Zero Taka Only';
+                    } else {
+                        $_inw_ones = array('', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen');
+                        $_inw_tens = array('', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety');
+                        $_inw_fn = function($x) use (&$_inw_fn, $_inw_ones, $_inw_tens) {
+                            if ($x < 20) return $_inw_ones[$x];
+                            if ($x < 100) return $_inw_tens[intval($x / 10)] . ($x % 10 ? ' ' . $_inw_ones[$x % 10] : '');
+                            if ($x < 1000) return $_inw_ones[intval($x / 100)] . ' Hundred' . ($x % 100 ? ' ' . $_inw_fn($x % 100) : '');
+                            if ($x < 100000) return $_inw_fn(intval($x / 1000)) . ' Thousand' . ($x % 1000 ? ' ' . $_inw_fn($x % 1000) : '');
+                            if ($x < 10000000) return $_inw_fn(intval($x / 100000)) . ' Lakh' . ($x % 100000 ? ' ' . $_inw_fn($x % 100000) : '');
+                            return $_inw_fn(intval($x / 10000000)) . ' Crore' . ($x % 10000000 ? ' ' . $_inw_fn($x % 10000000) : '');
+                        };
+                        $_inw_str = $_inw_fn($_inw_num) . ' Taka Only';
+                    }
+                ?>
+                <div style="margin-top:8px; padding-top:8px; border-top:1px dashed #cbd5e1; font-size:12px; color:#334155; font-weight:700; text-align:right;">
+                    In Words: <span style="color:#0f172a;"><?php echo htmlspecialchars($_inw_str); ?></span>
+                </div>
             </div>
         </div>
         <?php if (!empty($disc_notes)): ?>

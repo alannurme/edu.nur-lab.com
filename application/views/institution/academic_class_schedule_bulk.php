@@ -510,7 +510,25 @@
     <script>
         var ALL_GROUPS = <?php echo json_encode($groups, $json_flags); ?>;
         var ALL_CLASSES = <?php echo json_encode($classes_js, $json_flags); ?>;
+        <?php
+            $sec_stu_counts = array();
+            if (!empty($institution->id) && $this->db->table_exists('admissions')) {
+                $sc_rows = $this->db->select('section_id, COUNT(*) as cnt')
+                    ->where('institution_id', intval($institution->id))
+                    ->where('section_id IS NOT NULL', null, false)
+                    ->group_by('section_id')
+                    ->get('admissions')->result();
+                foreach ($sc_rows as $scr) {
+                    $sec_stu_counts[strval(intval($scr->section_id))] = intval($scr->cnt);
+                }
+                foreach ($sections as $sec_i) {
+                    $sk = strval(intval($sec_i->id));
+                    if (!isset($sec_stu_counts[$sk])) $sec_stu_counts[$sk] = 0;
+                }
+            }
+        ?>
         var ALL_SECTIONS = <?php echo json_encode($sections_js, $json_flags); ?>;
+        var ALL_SECTION_COUNTS = <?php echo json_encode($sec_stu_counts, $json_flags); ?>;
         var ALL_SUBJECTS = <?php echo json_encode($subjects_js, $json_flags); ?>;
         var ALL_TEACHERS = <?php echo json_encode($teachers_js, $json_flags); ?>;
         var ALL_DAY_ORDER = <?php echo json_encode($day_order, $json_flags); ?>;
@@ -682,13 +700,23 @@
         }
 
         function allSyncAddSections() {
-            var cls = document.getElementById('addClass').value;
+            var cls = String(document.getElementById('addClass').value || '');
             var sel = document.getElementById('addSection');
-            var cur = sel.value;
+            var cur = String(sel.value || '');
+            if (!cls) {
+                sel.innerHTML = '<option value="">-- Select Class First --</option>';
+                return;
+            }
             var html = '<option value="">-- Section --</option>';
+            var seen = {};
             ALL_SECTIONS.forEach(function(s) {
-                if (cls && String(s.class_id) !== String(cls)) return;
-                html += '<option value="' + s.id + '"' + (String(s.id) === String(cur) ? ' selected' : '') + '>' + allEsc(s.name) + '</option>';
+                if (String(s.class_id) !== cls) return;
+                var nm = String(s.name || '').trim().toLowerCase();
+                if (seen[nm]) return;
+                seen[nm] = true;
+                var stuCnt = (typeof ALL_SECTION_COUNTS !== 'undefined' && ALL_SECTION_COUNTS[String(s.id)] !== undefined) ? parseInt(ALL_SECTION_COUNTS[String(s.id)], 10) : -1;
+                var warn = (stuCnt === 0) ? ' (0 students — empty!)' : (stuCnt > 0 ? ' (' + stuCnt + ' students)' : '');
+                html += '<option value="' + s.id + '" data-students="' + stuCnt + '"' + (String(s.id) === cur ? ' selected' : '') + '>' + allEsc(s.name + warn) + '</option>';
             });
             sel.innerHTML = html;
         }
@@ -698,6 +726,9 @@
             var sid = document.getElementById('addSection').value;
             var day = document.getElementById('addDay').value;
             if (!cid || !sid || !day) { alert('Please choose class, section and day to add a routine block.'); return; }
+            if (typeof ALL_SECTION_COUNTS !== 'undefined' && ALL_SECTION_COUNTS[String(sid)] === 0) {
+                if (!confirm('Warning: এই section-এ 0 জন student আছে (খালি section)। তবুও কি routine block যোগ করতে চান?')) return;
+            }
             var existing = document.querySelector('.all-block[data-class-id="' + cid + '"][data-section-id="' + sid + '"][data-day="' + day + '"]');
             if (existing) {
                 existing.classList.remove('filtered-out');

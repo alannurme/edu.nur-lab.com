@@ -437,6 +437,12 @@
                     <a href="<?php echo site_url('institution/accounting_due_invoice'); ?>" class="btn-action-outline">
                         <i class="fa-solid fa-clock" style="color: #ef4444;"></i> Due Invoices
                     </a>
+                    <button type="button" class="btn-action-outline" style="border-color:#059669; color:#059669;" onclick="var b=document.querySelector('.uni-export-csv'); if(b) b.click();">
+                        <i class="fa-solid fa-file-csv"></i> Export CSV
+                    </button>
+                    <button type="button" class="btn-action-outline" style="border-color:#15803d; color:#15803d;" onclick="var b=document.querySelector('.uni-export-xls'); if(b) b.click();">
+                        <i class="fa-solid fa-file-excel"></i> Excel
+                    </button>
                     <button type="button" class="btn-print-primary" onclick="window.print()">
                         <i class="fa-solid fa-print"></i> Print Report
                     </button>

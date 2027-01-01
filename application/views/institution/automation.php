@@ -437,22 +437,34 @@
                     </div>
                 </div>
 
-                <!-- Stats / Quick Info Banner -->
-                <div style="background:<?php echo ($sms_balance <= 0) ? '#fef2f2' : '#fffbeb'; ?>; border:1px solid <?php echo ($sms_balance <= 0) ? '#fecaca' : '#fde68a'; ?>; border-radius:12px; padding:12px 18px; margin-bottom:16px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; font-size:13px;">
-                    <div style="color:<?php echo ($sms_balance <= 0) ? '#991b1b' : '#92400e'; ?>; font-weight:700;">
+                <!-- Stats / Quick Info Banner (shows real live ON/OFF counts) -->
+                <?php
+                    $live_sms_on = isset($sms_on_count) ? intval($sms_on_count) : 0;
+                    $live_email_on = isset($email_on_count) ? intval($email_on_count) : 0;
+                    $all_off = ($live_sms_on === 0 && $live_email_on === 0);
+                    $bn_bg = ($sms_balance <= 0) ? '#fef2f2' : ($all_off ? '#f0fdf4' : '#fffbeb');
+                    $bn_bd = ($sms_balance <= 0) ? '#fecaca' : ($all_off ? '#bbf7d0' : '#fde68a');
+                    $bn_fg = ($sms_balance <= 0) ? '#991b1b' : ($all_off ? '#166534' : '#92400e');
+                ?>
+                <div style="background:<?php echo $bn_bg; ?>; border:1px solid <?php echo $bn_bd; ?>; border-radius:12px; padding:12px 18px; margin-bottom:16px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; font-size:13px;">
+                    <div style="color:<?php echo $bn_fg; ?>; font-weight:700;">
                         <i class="fa-solid fa-shield-halved"></i>
                         <?php if ($sms_balance <= 0): ?>
-                            SMS Balance is 0 — automated SMS will pause &amp; queue safely until recharged.
+                            SMS Balance is 0 / Gateway not ready — automated SMS is paused until configured/recharged. (Live: <?php echo $live_sms_on; ?> SMS ON, <?php echo $live_email_on; ?> Email ON)
+                        <?php elseif ($all_off): ?>
+                            All automation rules are currently OFF (0 SMS ON, 0 Email ON). Enable only the rules you need.
                         <?php else: ?>
-                            Default rules are OFF until enabled. Failed SMS go to Retry Queue (no duplicates); credential SMS require admin confirmation.
+                            Currently <strong><?php echo $live_sms_on; ?> SMS</strong> and <strong><?php echo $live_email_on; ?> Email</strong> rule(s) are ON. Failed SMS go to Retry Queue (no duplicates); credential SMS require confirmation.
                         <?php endif; ?>
                     </div>
                     <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                        <a href="<?php echo site_url('institution/comm_reports'); ?>" style="background:#2563eb; color:#fff; padding:6px 12px; border-radius:8px; font-size:12px; font-weight:700; text-decoration:none;"><i class="fa-solid fa-rotate-right"></i> Retry Queue / Logs</a>
-                        <form method="POST" action="<?php echo site_url('institution/automation'); ?>" style="margin:0;" onsubmit="return confirm('Turn OFF all automation rules? You can turn on only the ones you need.');">
+                        <a href="<?php echo site_url('institution/comm_reports#retryQueueCard'); ?>" style="background:#2563eb; color:#fff; padding:6px 12px; border-radius:8px; font-size:12px; font-weight:700; text-decoration:none;"><i class="fa-solid fa-rotate-right"></i> Retry Queue / Logs</a>
+                        <?php if (!$all_off): ?>
+                        <form method="POST" action="<?php echo site_url('institution/automation'); ?>" style="margin:0;" onsubmit="return confirm('Turn OFF all <?php echo ($live_sms_on + $live_email_on); ?> active rule toggle(s)? You can turn on only the ones you need.');">
                             <input type="hidden" name="action" value="disable_all_rules">
                             <button type="submit" style="background:#dc2626; color:#fff; border:none; padding:6px 12px; border-radius:8px; font-size:12px; font-weight:700; cursor:pointer;"><i class="fa-solid fa-power-off"></i> Turn OFF All Rules</button>
                         </form>
+                        <?php endif; ?>
                     </div>
                 </div>
                 <div class="automation-stats-row">
@@ -785,6 +797,20 @@
 
     <script>
         function toggleAutomation(ruleId, channel, checkboxEl) {
+            const smsBal = <?php echo intval($sms_balance ?? 0); ?>;
+            if (channel === 'sms' && checkboxEl.checked && smsBal <= 0) {
+                checkboxEl.checked = false;
+                alert('SMS Balance is 0 / Gateway not ready! Please recharge or configure SMS gateway before enabling Auto SMS.');
+                return;
+            }
+            const card = checkboxEl.closest('.automation-card');
+            const titleTxt = card ? (card.textContent || '').toLowerCase() : '';
+            if (checkboxEl.checked && (titleTxt.includes('credential') || titleTxt.includes('password'))) {
+                if (!confirm('Enable automatic sending of portal Credentials/Password? Confirm that your gateway is tested and ready.')) {
+                    checkboxEl.checked = false;
+                    return;
+                }
+            }
             const formData = new FormData();
             formData.append('action', 'toggle');
             formData.append('id', ruleId);

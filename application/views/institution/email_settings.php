@@ -312,7 +312,8 @@
                                 </div>
                                 <div class="form-group">
                                     <label>SMTP Password / App Password <?php if (!empty($email_setting->smtp_pass)): ?><span style="color:#059669; font-size:11px; font-weight:700;">(Saved)</span><?php endif; ?></label>
-                                    <input type="password" name="smtp_pass" autocomplete="new-password" placeholder="<?php echo !empty($email_setting->smtp_pass) ? 'Saved (write-only) — enter new value to change' : 'Enter SMTP Password'; ?>" value="">
+                                    <input type="password" name="smtp_pass" autocomplete="new-password" placeholder="<?php echo !empty($email_setting->smtp_pass) ? '•••• সেট আছে — খালি রাখলে আগেরটাই থাকবে' : 'Enter SMTP Password'; ?>" value="">
+                                    <?php if (!empty($email_setting->smtp_pass)): ?><small style="color:#059669; font-weight:700; display:block; margin-top:3px;">•••• সেট আছে (খালি রাখলে আগেরটাই থাকবে)</small><?php endif; ?>
                                 </div>
                             </div>
                         </div>

@@ -523,12 +523,16 @@
                             </select>
                         </div>
                         <div>
-                            <label class="form-label">To Next Session</label>
+                            <label class="form-label" style="display:flex; justify-content:space-between; align-items:center;">
+                                <span>To Next Session</span>
+                                <a href="<?php echo site_url('institution/sessions'); ?>" style="font-size:11px; font-weight:700; color:#2563eb; text-decoration:none;"><i class="fa-solid fa-plus"></i> Create New Session</a>
+                            </label>
                             <select name="to_session_id" id="wizToSession" class="form-control-custom">
                                 <?php foreach (($sessions ?? []) as $s): ?>
                                     <option value="<?php echo $s->id; ?>"><?php echo html_escape((string)$s->session_name); ?></option>
                                 <?php endforeach; ?>
                             </select>
+                            <div id="sameSessionWarn" style="display:none; color:#dc2626; font-size:11px; font-weight:700; margin-top:4px;"><i class="fa-solid fa-triangle-exclamation"></i> From ও To session একই হতে পারবে না! পরের session তৈরি বা বাছুন।</div>
                         </div>
                         <div>
                             <label class="form-label">New Roll Assignment</label>

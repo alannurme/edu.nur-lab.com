@@ -651,7 +651,7 @@
 
             <!-- Failed SMS Retry Queue -->
             <?php if (!empty($retry_queue)): ?>
-                <div class="card-main" style="margin-bottom:20px; border:1px solid #fecaca;">
+                <div id="retryQueueCard" class="card-main" style="margin-bottom:20px; border:1px solid #fecaca;">
                     <div class="card-header-bar" style="background:#fef2f2;">
                         <h2 class="card-header-title" style="color:#991b1b;">
                             <i class="fa-solid fa-rotate" style="color:#dc2626;"></i>

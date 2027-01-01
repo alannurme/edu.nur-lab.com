@@ -727,7 +727,7 @@
                 </div>
 
                 <div class="table-responsive">
-                    <table class="classes-table" id="classesTable">
+                    <table class="classes-table no-auto-enhance" id="classesTable">
                         <thead>
                             <tr>
                                 <th style="width: 44px; text-align: center;">

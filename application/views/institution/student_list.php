@@ -682,7 +682,13 @@
                             All enrolled students database and profile records for <strong><?php echo htmlspecialchars(!empty($institution->school_name) ? $institution->school_name : ($institution->branch_name ?: 'Branch')); ?></strong>
                         </div>
                     </div>
-                    <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                    <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                        <button type="button" onclick="var b=document.querySelector('.uni-export-csv'); if(b) b.click(); else window.print();" class="btn-outline-action" style="border-color:#059669; color:#059669;" title="Export filtered students as CSV">
+                            <i class="fa-solid fa-file-csv"></i> Export CSV
+                        </button>
+                        <button type="button" onclick="var b=document.querySelector('.uni-export-xls'); if(b) b.click(); else window.print();" class="btn-outline-action" style="border-color:#15803d; color:#15803d;" title="Export filtered students as Excel">
+                            <i class="fa-solid fa-file-excel"></i> Excel
+                        </button>
                         <button onclick="window.print()" class="btn-outline-action" title="Print student roster">
                             <i class="fa-solid fa-print"></i> Print Roster
                         </button>
@@ -777,7 +783,7 @@
                                 <select name="section_id" class="form-control-custom">
                                     <option value="">All Sections</option>
                                     <?php foreach ($sections as $s): ?>
-                                        <option value="<?php echo $s->id; ?>" <?php echo ($section_id == $s->id) ? 'selected' : ''; ?>>
+                                        <option value="<?php echo $s->id; ?>" data-class="<?php echo intval($s->class_id ?? 0); ?>" <?php echo ($section_id == $s->id) ? 'selected' : ''; ?>>
                                             <?php echo htmlspecialchars((string)($s->name ?? '')); ?>
                                         </option>
                                     <?php endforeach; ?>
@@ -826,7 +832,7 @@
                                     <div id="bulkEditInputs"></div>
                                     <select name="bulk_section_id" style="padding:4px 6px; font-size:11.5px; border:1px solid #cbd5e1; border-radius:6px;">
                                         <option value="">Section…</option>
-                                        <?php foreach (($sections ?? []) as $sc): ?><option value="<?php echo $sc->id; ?>"><?php echo html_escape($sc->name); ?></option><?php endforeach; ?>
+                                        <?php foreach (($sections ?? []) as $sc): ?><option value="<?php echo $sc->id; ?>" data-class="<?php echo intval($sc->class_id ?? 0); ?>"><?php echo html_escape($sc->name); ?></option><?php endforeach; ?>
                                     </select>
                                     <select name="bulk_status" style="padding:4px 6px; font-size:11.5px; border:1px solid #cbd5e1; border-radius:6px;">
                                         <option value="">Status…</option>

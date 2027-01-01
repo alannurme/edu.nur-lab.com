@@ -349,6 +349,12 @@
                                         <input type="email" name="zoom_email" value="<?php echo htmlspecialchars($live_setting->zoom_email ?? ''); ?>" placeholder="e.g. zoom@school.edu">
                                     </div>
                                 </div>
+                                <div style="margin-top: 12px; display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                                    <button type="submit" name="action" value="test_zoom" formnovalidate style="background:#0284c7; color:#fff; border:none; padding:7px 14px; border-radius:8px; font-size:12.5px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
+                                        <i class="fa-solid fa-plug-circle-check"></i> Test Zoom Connection
+                                    </button>
+                                    <span style="font-size:11.5px; color:#64748b;">Saves check using stored Account ID, Client ID &amp; Client Secret (never echoes secrets).</span>
+                                </div>
                             </div>
 
                             <!-- Google Meet Credentials Panel -->

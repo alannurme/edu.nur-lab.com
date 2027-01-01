@@ -660,25 +660,37 @@
         }
     }
 
+    const __COMM_MASTER_SECTIONS = (function() {
+        const sel = document.getElementById('sectionSelect');
+        if (!sel) return [];
+        return Array.from(sel.options)
+            .filter(o => o.value !== '')
+            .map(o => ({ value: o.value, text: o.text.trim(), classId: String(o.getAttribute('data-class') || '') }));
+    })();
+
     function filterSectionOptions() {
-        const selectedClass = document.getElementById('classSelect').value;
+        const selectedClass = String(document.getElementById('classSelect').value || '');
         const sectionSelect = document.getElementById('sectionSelect');
-        const options = sectionSelect.querySelectorAll('option');
-
-        options.forEach(opt => {
-            const optClass = opt.getAttribute('data-class');
-            if (!optClass || !selectedClass || optClass === selectedClass) {
-                opt.style.display = '';
-            } else {
-                opt.style.display = 'none';
-            }
+        if (!sectionSelect) return;
+        const prev = sectionSelect.value;
+        sectionSelect.innerHTML = '<option value="">-- All Sections --</option>';
+        const seen = new Set();
+        let keptPrev = false;
+        __COMM_MASTER_SECTIONS.forEach(s => {
+            if (selectedClass && s.classId !== selectedClass) return;
+            const key = selectedClass ? s.value : s.text.toLowerCase();
+            if (seen.has(key)) return;
+            seen.add(key);
+            const opt = document.createElement('option');
+            opt.value = s.value;
+            opt.textContent = s.text;
+            opt.setAttribute('data-class', s.classId);
+            if (s.value === prev) { opt.selected = true; keptPrev = true; }
+            sectionSelect.appendChild(opt);
         });
-
-        const currentSelectedOpt = sectionSelect.options[sectionSelect.selectedIndex];
-        if (currentSelectedOpt && currentSelectedOpt.style.display === 'none') {
-            sectionSelect.value = '';
-        }
+        if (!keptPrev) sectionSelect.value = '';
     }
+    document.addEventListener('DOMContentLoaded', filterSectionOptions);
 
     function updateCounter() {
         const txt = document.getElementById('messageBody').value || '';

@@ -606,6 +606,28 @@
                 if (clsSel) clsSel.addEventListener('change', () => applyInScope(f));
             });
         });
+
+        // Universal CSRF safety net for all POST forms (including dynamically injected JS forms)
+        (function() {
+            const csrfName = <?php echo json_encode($this->security->get_csrf_token_name()); ?>;
+            const csrfHash = <?php echo json_encode($this->security->get_csrf_hash()); ?>;
+            function injectCsrf(form) {
+                if (!form || !form.tagName || form.tagName.toLowerCase() !== 'form') return;
+                if ((form.getAttribute('method') || '').toUpperCase() !== 'POST') return;
+                if (form.querySelector('input[name="' + csrfName + '"]')) return;
+                const inp = document.createElement('input');
+                inp.type = 'hidden';
+                inp.name = csrfName;
+                inp.value = csrfHash;
+                form.appendChild(inp);
+            }
+            document.addEventListener('DOMContentLoaded', function() {
+                document.querySelectorAll('form').forEach(injectCsrf);
+            });
+            document.addEventListener('submit', function(e) {
+                injectCsrf(e.target);
+            }, true);
+        })();
     })();
 })();
 </script>

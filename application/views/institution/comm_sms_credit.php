@@ -818,8 +818,26 @@
                                             </div>
                                         </td>
                                         <td>
-                                             <div style="font-weight: 700; color: #334155;"><?php echo $p->validity_days; ?> Days</div>
-                                             <div style="font-size: 11.5px; color: #64748b;">Exp: <?php echo date('d M, Y', strtotime($p->expiry_date)); ?></div>
+                                             <?php
+                                                 $p_val_days = intval($p->validity_days ?? 0);
+                                                 $p_exp_ts = !empty($p->expiry_date) ? strtotime($p->expiry_date . ' 23:59:59') : false;
+                                                 $p_cre_ts = !empty($p->created_at) ? strtotime($p->created_at) : time();
+                                                 $p_actual_days = ($p_exp_ts && $p_cre_ts) ? max(0, intval(round(($p_exp_ts - $p_cre_ts) / 86400))) : $p_val_days;
+                                                 $p_left_days = $p_exp_ts ? intval(ceil(($p_exp_ts - time()) / 86400)) : null;
+                                                 $p_mismatch = ($p_val_days > 0 && abs($p_actual_days - $p_val_days) > 5);
+                                             ?>
+                                             <div style="font-weight: 700; color: #334155;">
+                                                 <?php echo $p_actual_days; ?> Days
+                                                 <?php if ($p_mismatch): ?>
+                                                     <span style="font-size:10px; background:#fef3c7; color:#92400e; padding:1px 6px; border-radius:8px; margin-left:4px;" title="Recorded validity was <?php echo $p_val_days; ?> days, calculated expiry is <?php echo $p_actual_days; ?> days">Pkg: <?php echo $p_val_days; ?>d</span>
+                                                 <?php endif; ?>
+                                             </div>
+                                             <div style="font-size: 11.5px; color: #64748b;">
+                                                 Exp: <?php echo $p_exp_ts ? date('d M, Y', $p_exp_ts) : 'N/A'; ?>
+                                                 <?php if ($p_left_days !== null): ?>
+                                                     (<?php echo $p_left_days >= 0 ? ($p_left_days . 'd left') : 'Expired'; ?>)
+                                                 <?php endif; ?>
+                                             </div>
                                          </td>
                                          <td>
                                              <span class="badge-status badge-paid">

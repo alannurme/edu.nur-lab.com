@@ -667,8 +667,8 @@
                     <button type="button" onclick="window.print()" class="btn-action-outline">
                         <i class="fa-solid fa-print"></i> Print Register
                     </button>
-                    <button type="button" class="btn-top-add" onclick="openAddModal()">
-                        <i class="fa-solid fa-plus"></i> Record Marks
+                    <button type="button" class="btn-top-add" onclick="focusBulkGridOrFilter()">
+                        <i class="fa-solid fa-table-cells"></i> Bulk Marks Entry
                     </button>
                 </div>
             </div>
@@ -753,6 +753,21 @@
                             </div>
                         <?php endif; ?>
                     </form>
+                </div>
+            <?php else: ?>
+                <div id="bulkGridPromptBanner" style="background:linear-gradient(135deg,#fffbeb,#fef3c7); border:1.5px solid #f59e0b; border-radius:14px; padding:14px 20px; margin-bottom:20px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+                    <div style="display:flex; align-items:center; gap:12px;">
+                        <div style="width:40px; height:40px; border-radius:10px; background:#f59e0b; color:#fff; display:flex; align-items:center; justify-content:center; font-size:18px; flex-shrink:0;">
+                            <i class="fa-solid fa-keyboard"></i>
+                        </div>
+                        <div>
+                            <div style="font-size:14.5px; font-weight:800; color:#78350f;">Bulk Marks Entry Grid</div>
+                            <div style="font-size:12.5px; color:#92400e;">নিচের ফিল্টারে <strong>Exam + Class + Section + Subject</strong> বাছাই করে Apply চাপলে ওই section-এর সব student রোল অনুযায়ী এক টেবিলে চলে আসবে।</div>
+                        </div>
+                    </div>
+                    <button type="button" onclick="focusBulkGridOrFilter()" style="background:#d97706; color:#fff; border:none; padding:8px 16px; border-radius:8px; font-size:12.5px; font-weight:700; cursor:pointer;">
+                        <i class="fa-solid fa-arrow-down"></i> Select Filter &amp; Open Grid
+                    </button>
                 </div>
             <?php endif; ?>
 
@@ -1033,12 +1048,21 @@
                             </select>
                         </div>
 
-                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px;">
+                        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; margin-bottom: 16px;">
                             <div>
                                 <label class="form-label">Class *</label>
                                 <select name="class_id" id="mkClassId" class="form-control" required>
                                     <?php foreach ($classes as $c): ?>
                                         <option value="<?php echo $c->id; ?>"><?php echo htmlspecialchars((string)($c->name ?? '')); ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="form-label">Section *</label>
+                                <select name="section_id" id="mkSectionId" class="form-control">
+                                    <option value="">All Sections</option>
+                                    <?php foreach ($sections as $sec): ?>
+                                        <option value="<?php echo intval($sec->id); ?>" data-class="<?php echo intval($sec->class_id ?? 0); ?>"><?php echo htmlspecialchars((string)($sec->name ?? '')); ?></option>
                                     <?php endforeach; ?>
                                 </select>
                             </div>
@@ -1215,28 +1239,94 @@ function bulkMarkKeyNav(e, idx) {
 </script>
 <?php $this->load->view('institution/includes/footer'); ?>
 <script>
+function focusBulkGridOrFilter() {
+    var firstInp = document.querySelector('.bulk-mark-inp:not(:disabled)');
+    if (firstInp) {
+        firstInp.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        setTimeout(function() { firstInp.focus(); firstInp.select(); }, 250);
+        return;
+    }
+    var panel = document.querySelector('.filter-panel');
+    if (panel) {
+        panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        panel.style.transition = 'box-shadow 0.3s ease';
+        panel.style.boxShadow = '0 0 0 4px rgba(245, 158, 11, 0.35)';
+        setTimeout(function() { panel.style.boxShadow = ''; }, 1800);
+        var sel = panel.querySelector('select[name="exam_id"]');
+        if (sel) sel.focus();
+    }
+}
 document.addEventListener('DOMContentLoaded', function() {
     const clsSel = document.getElementById('mkClassId');
+    const secSel = document.getElementById('mkSectionId');
+    const subSel = document.getElementById('mkSubjectId');
     const stuSel = document.getElementById('mkStudentId');
-    function filterModalStudents() {
-        if (!clsSel || !stuSel) return;
-        const cid = String(clsSel.value || '');
-        let firstVis = null;
-        Array.from(stuSel.options).forEach(opt => {
-            const ok = (!cid || !opt.dataset.class || opt.dataset.class === cid);
-            opt.hidden = !ok;
-            opt.disabled = !ok;
-            opt.style.display = ok ? '' : 'none';
-            if (ok && !firstVis) firstVis = opt;
+
+    const masterSecs = secSel ? Array.from(secSel.options).map(o => ({ value: o.value, text: o.text, classId: o.dataset.class || '' })) : [];
+    const masterSubs = subSel ? Array.from(subSel.options).map(o => ({ value: o.value, text: o.text, classId: o.dataset.class || '' })) : [];
+    const masterStus = stuSel ? Array.from(stuSel.options).map(o => ({ value: o.value, text: o.text, classId: o.dataset.class || '', sectionId: o.dataset.section || '' })) : [];
+
+    function rebuildStudents() {
+        if (!stuSel) return;
+        const cid = clsSel ? String(clsSel.value || '') : '';
+        const sid = secSel ? String(secSel.value || '') : '';
+        const prev = stuSel.value;
+        stuSel.innerHTML = '';
+        const filtered = masterStus.filter(o => {
+            if (cid && o.classId !== cid) return false;
+            if (sid && o.sectionId !== sid) return false;
+            return true;
         });
-        if (stuSel.selectedOptions[0] && stuSel.selectedOptions[0].hidden && firstVis) {
-            stuSel.value = firstVis.value;
+        if (!filtered.length) {
+            const opt = document.createElement('option');
+            opt.value = '';
+            opt.textContent = 'No students in this class/section';
+            stuSel.appendChild(opt);
+            return;
         }
+        filtered.forEach(o => {
+            const opt = document.createElement('option');
+            opt.value = o.value;
+            opt.textContent = o.text;
+            opt.dataset.class = o.classId;
+            opt.dataset.section = o.sectionId;
+            stuSel.appendChild(opt);
+        });
+        if (filtered.some(o => o.value === prev)) stuSel.value = prev;
     }
-    if (clsSel) {
-        clsSel.addEventListener('change', filterModalStudents);
-        filterModalStudents();
+
+    function rebuildByClass() {
+        const cid = clsSel ? String(clsSel.value || '') : '';
+        if (secSel) {
+            const prevSec = secSel.value;
+            secSel.innerHTML = '<option value="">All Sections</option>';
+            masterSecs.filter(o => o.value !== '' && (!cid || o.classId === cid)).forEach(o => {
+                const opt = document.createElement('option');
+                opt.value = o.value;
+                opt.textContent = o.text;
+                opt.dataset.class = o.classId;
+                secSel.appendChild(opt);
+            });
+            if (Array.from(secSel.options).some(o => o.value === prevSec)) secSel.value = prevSec;
+        }
+        if (subSel) {
+            const prevSub = subSel.value;
+            subSel.innerHTML = '';
+            masterSubs.filter(o => !cid || o.classId === cid).forEach(o => {
+                const opt = document.createElement('option');
+                opt.value = o.value;
+                opt.textContent = o.text;
+                opt.dataset.class = o.classId;
+                subSel.appendChild(opt);
+            });
+            if (Array.from(subSel.options).some(o => o.value === prevSub)) subSel.value = prevSub;
+        }
+        rebuildStudents();
     }
+
+    if (clsSel) clsSel.addEventListener('change', rebuildByClass);
+    if (secSel) secSel.addEventListener('change', rebuildStudents);
+    rebuildByClass();
 });
 </script>
 </body>
