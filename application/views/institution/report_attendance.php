@@ -426,6 +426,24 @@
 
             <?php
                 $total_students = !empty($students) ? count($students) : 0;
+                $att_logs = !empty($attendance_logs) ? $attendance_logs : array();
+                $recorded_count = 0;
+                $present_count = 0;
+                $absent_count = 0;
+                $late_count = 0;
+                $other_count = 0;
+                foreach ($students as $st_row) {
+                    $sid = intval($st_row->id);
+                    if (isset($att_logs[$sid])) {
+                        $recorded_count++;
+                        $st_status = strtolower(trim((string)($att_logs[$sid]->status ?? '')));
+                        if ($st_status === 'present') $present_count++;
+                        elseif ($st_status === 'absent') $absent_count++;
+                        elseif ($st_status === 'late') $late_count++;
+                        else $other_count++;
+                    }
+                }
+                $att_rate = $recorded_count > 0 ? round((($present_count + $late_count) / $recorded_count) * 100, 1) . '%' : '—';
             ?>
 
             <!-- KPI Metric Summary Row -->
@@ -443,32 +461,32 @@
                 </div>
 
                 <div class="kpi-card">
-                    <div class="kpi-icon-wrap" style="background: #fef3c7; color: #d97706;">
-                        <i class="fa-solid fa-users"></i>
-                    </div>
-                    <div class="kpi-metric-info">
-                        <div class="kpi-label">Total Roll Call List</div>
-                        <div class="kpi-value"><?php echo $total_students; ?></div>
-                    </div>
-                </div>
-
-                <div class="kpi-card">
                     <div class="kpi-icon-wrap" style="background: #ecfdf5; color: #059669;">
                         <i class="fa-solid fa-user-check"></i>
                     </div>
                     <div class="kpi-metric-info">
-                        <div class="kpi-label">Recorded Status</div>
-                        <div class="kpi-value" style="color: #059669;">Verified Active</div>
+                        <div class="kpi-label">Present / Late</div>
+                        <div class="kpi-value" style="color: #059669;"><?php echo $present_count . ($late_count > 0 ? ' (+' . $late_count . ' late)' : ''); ?></div>
                     </div>
                 </div>
 
                 <div class="kpi-card">
-                    <div class="kpi-icon-wrap" style="background: #f1f5f9; color: #475569;">
-                        <i class="fa-solid fa-school"></i>
+                    <div class="kpi-icon-wrap" style="background: #fef2f2; color: #dc2626;">
+                        <i class="fa-solid fa-user-xmark"></i>
                     </div>
                     <div class="kpi-metric-info">
-                        <div class="kpi-label">Available Classes</div>
-                        <div class="kpi-value"><?php echo !empty($classes) ? count($classes) : 0; ?></div>
+                        <div class="kpi-label">Absent</div>
+                        <div class="kpi-value" style="color: #dc2626;"><?php echo $absent_count; ?></div>
+                    </div>
+                </div>
+
+                <div class="kpi-card">
+                    <div class="kpi-icon-wrap" style="background: #fef3c7; color: #d97706;">
+                        <i class="fa-solid fa-percent"></i>
+                    </div>
+                    <div class="kpi-metric-info">
+                        <div class="kpi-label">Attendance Rate</div>
+                        <div class="kpi-value" style="color: #d97706;"><?php echo $att_rate; ?></div>
                     </div>
                 </div>
             </div>
@@ -481,7 +499,7 @@
                         Daily Attendance Registry
                     </h3>
                     <span style="font-size: 12.5px; font-weight: 700; color: var(--text-muted);">
-                        Total Count: <?php echo $total_students; ?> Students
+                        Recorded: <?php echo $recorded_count; ?> / <?php echo $total_students; ?> Students
                     </span>
                 </div>
 
@@ -522,35 +540,45 @@
                         <thead>
                             <tr>
                                 <th>Student Details</th>
+                                <th>Class</th>
                                 <th style="text-align: center;">Roll #</th>
                                 <th>Log Date</th>
                                 <th>Status</th>
                             </tr>
                         </thead>
                         <tbody>
-                            <?php if (!empty($students)): ?>
+                            <?php if ($recorded_count > 0 && !empty($students)): ?>
                                 <?php foreach ($students as $s): ?>
-                                    <?php 
+                                    <?php
+                                        $sid = intval($s->id);
+                                        $log = isset($att_logs[$sid]) ? $att_logs[$sid] : null;
+                                        $status_raw = $log ? strtolower(trim((string)($log->status ?? ''))) : '';
                                         $full_name = trim(($s->first_name ?? '') . ' ' . ($s->last_name ?? ''));
-                                        if (empty($full_name)) $full_name = 'Student #' . $s->id;
+                                        if ($full_name === '') $full_name = 'Student #' . $sid;
                                         $initial = strtoupper(mb_substr($full_name, 0, 1));
                                     ?>
                                     <tr>
                                         <td>
                                             <div class="student-cell">
-                                                <div class="student-avatar"><?php echo $initial; ?></div>
+                                                <div class="student-avatar"><?php echo htmlspecialchars($initial); ?></div>
                                                 <div>
                                                     <div style="font-weight: 700; color: var(--brand-dark);">
                                                         <?php echo htmlspecialchars($full_name); ?>
                                                     </div>
                                                     <div style="font-size: 11px; font-family: monospace; color: var(--text-muted);">
-                                                        #STU-<?php echo str_pad($s->id, 4, '0', STR_PAD_LEFT); ?>
+                                                        #STU-<?php echo str_pad($sid, 4, '0', STR_PAD_LEFT); ?>
                                                     </div>
                                                 </div>
                                             </div>
                                         </td>
+                                        <td>
+                                            <?php echo htmlspecialchars((string)(($s->class_name ?? '') !== '' ? $s->class_name : '—')); ?>
+                                            <?php if (!empty($s->section_name)): ?>
+                                                <span style="color:var(--text-muted); font-size:12px;">(<?php echo htmlspecialchars((string)$s->section_name); ?>)</span>
+                                            <?php endif; ?>
+                                        </td>
                                         <td style="text-align: center;">
-                                            <span class="roll-pill"><?php echo htmlspecialchars($s->roll_no ?: '-'); ?></span>
+                                            <span class="roll-pill"><?php echo htmlspecialchars((string)(($s->roll_no ?? '') !== '' ? $s->roll_no : '-')); ?></span>
                                         </td>
                                         <td>
                                             <span style="font-weight: 600; color: var(--text-heading);">
@@ -559,20 +587,28 @@
                                             </span>
                                         </td>
                                         <td>
-                                            <span class="badge-status badge-present">
-                                                <i class="fa-solid fa-circle-check"></i> Present / Enrolled
-                                            </span>
+                                            <?php if ($status_raw === 'present'): ?>
+                                                <span class="badge-status badge-present"><i class="fa-solid fa-circle-check"></i> Present</span>
+                                            <?php elseif ($status_raw === 'absent'): ?>
+                                                <span class="badge-status" style="background:#fef2f2; color:#dc2626; border:1px solid #fecaca;"><i class="fa-solid fa-circle-xmark"></i> Absent</span>
+                                            <?php elseif ($status_raw === 'late'): ?>
+                                                <span class="badge-status" style="background:#fffbeb; color:#d97706; border:1px solid #fde68a;"><i class="fa-solid fa-clock"></i> Late</span>
+                                            <?php elseif ($status_raw !== ''): ?>
+                                                <span class="badge-status" style="background:#f1f5f9; color:#475569; border:1px solid #e2e8f0;"><?php echo htmlspecialchars(ucfirst(str_replace('_', ' ', $status_raw))); ?></span>
+                                            <?php else: ?>
+                                                <span class="badge-status" style="background:#f8fafc; color:#94a3b8; border:1px solid #e2e8f0;">Not Marked</span>
+                                            <?php endif; ?>
                                         </td>
                                     </tr>
                                 <?php endforeach; ?>
                             <?php else: ?>
                                 <tr>
-                                    <td colspan="4" style="text-align: center; padding: 48px 16px; color: var(--text-muted);">
+                                    <td colspan="5" style="text-align: center; padding: 48px 16px; color: var(--text-muted);">
                                         <div style="width: 56px; height: 56px; border-radius: 50%; background: #f1f5f9; display: flex; align-items: center; justify-content: center; margin: 0 auto 14px; color: #94a3b8; font-size: 22px;">
                                             <i class="fa-solid fa-clipboard-user"></i>
                                         </div>
-                                        <div style="font-size: 15px; font-weight: 700; color: var(--brand-dark); margin-bottom: 4px;">No Attendance Records Found</div>
-                                        <p style="font-size: 13px; margin: 0; color: var(--text-muted);">No students found for this class or selected date.</p>
+                                        <div style="font-size: 15px; font-weight: 700; color: var(--brand-dark); margin-bottom: 4px;">No data</div>
+                                        <p style="font-size: 13px; margin: 0; color: var(--text-muted);">No attendance has been recorded for <?php echo date('d M, Y', strtotime($date)); ?>.</p>
                                     </td>
                                 </tr>
                             <?php endif; ?>

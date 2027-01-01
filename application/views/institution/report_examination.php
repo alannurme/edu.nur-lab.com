@@ -438,8 +438,27 @@
             </div>
 
             <?php
-                $total_students = !empty($students) ? count($students) : 0;
-                $selected_class_id = $this->input->get('class_id');
+                $total_results = !empty($results) ? count($results) : 0;
+                $unique_students = array();
+                $gpa_sum = 0;
+                $gpa_count = 0;
+                $pass_count = 0;
+                if (!empty($results)) {
+                    foreach ($results as $r) {
+                        $unique_students[intval($r->student_id)] = true;
+                        $gpa_val = floatval($r->gpa ?? 0);
+                        $gpa_sum += $gpa_val;
+                        $gpa_count++;
+                        $g_up = strtoupper(trim((string)($r->grade ?? '')));
+                        if ($g_up !== '' && $g_up !== 'F') {
+                            $pass_count++;
+                        }
+                    }
+                }
+                $avg_gpa = $gpa_count > 0 ? number_format($gpa_sum / $gpa_count, 2) : '—';
+                $pass_rate = $total_results > 0 ? round(($pass_count / $total_results) * 100, 1) . '%' : '—';
+                $selected_class_id = intval($class_id ?? 0);
+                $selected_exam_id = intval($exam_id ?? 0);
             ?>
 
             <!-- KPI Metric Summary Row -->
@@ -449,8 +468,8 @@
                         <i class="fa-solid fa-graduation-cap"></i>
                     </div>
                     <div class="kpi-metric-info">
-                        <div class="kpi-label">Ranked Candidates</div>
-                        <div class="kpi-value"><?php echo $total_students; ?></div>
+                        <div class="kpi-label">Evaluated Students</div>
+                        <div class="kpi-value"><?php echo count($unique_students); ?></div>
                     </div>
                 </div>
 
@@ -459,28 +478,28 @@
                         <i class="fa-solid fa-award"></i>
                     </div>
                     <div class="kpi-metric-info">
-                        <div class="kpi-label">Academic Standing</div>
-                        <div class="kpi-value" style="color: #059669;">Verified Active</div>
+                        <div class="kpi-label">Pass Rate</div>
+                        <div class="kpi-value" style="color: #059669;"><?php echo $pass_rate; ?></div>
                     </div>
                 </div>
 
                 <div class="kpi-card">
                     <div class="kpi-icon-wrap" style="background: #eff6ff; color: #2563eb;">
-                        <i class="fa-solid fa-book-open"></i>
+                        <i class="fa-solid fa-star-half-stroke"></i>
                     </div>
                     <div class="kpi-metric-info">
-                        <div class="kpi-label">Examination Cycle</div>
-                        <div class="kpi-value" style="font-size: 16px; color: #2563eb;">Annual / Mid-Term</div>
+                        <div class="kpi-label">Average GPA</div>
+                        <div class="kpi-value" style="color: #2563eb;"><?php echo $avg_gpa; ?></div>
                     </div>
                 </div>
 
                 <div class="kpi-card">
                     <div class="kpi-icon-wrap" style="background: #f1f5f9; color: #475569;">
-                        <i class="fa-solid fa-school"></i>
+                        <i class="fa-solid fa-file-lines"></i>
                     </div>
                     <div class="kpi-metric-info">
-                        <div class="kpi-label">Available Classes</div>
-                        <div class="kpi-value"><?php echo !empty($classes) ? count($classes) : 0; ?></div>
+                        <div class="kpi-label">Total Marks Records</div>
+                        <div class="kpi-value"><?php echo $total_results; ?></div>
                     </div>
                 </div>
             </div>
@@ -490,35 +509,48 @@
                 <div class="card-header-clean">
                     <h3>
                         <i class="fa-solid fa-table-list" style="color: var(--brand-primary);"></i>
-                        Merit List & Tabulation Sheet
+                        Examination Results &amp; Merit Sheet
                     </h3>
                     <span style="font-size: 12.5px; font-weight: 700; color: var(--text-muted);">
-                        Total Count: <?php echo $total_students; ?> Candidates
+                        Total Records: <?php echo $total_results; ?>
                     </span>
                 </div>
 
                 <!-- Filter Toolbar -->
                 <div class="filter-toolbar-wrap">
                     <form method="GET" action="<?php echo base_url('institution/report_examination'); ?>" class="filter-form-bar">
+                        <select name="exam_id" class="filter-select-custom" onchange="this.form.submit()">
+                            <option value="">-- All Exams --</option>
+                            <?php if (!empty($exams)): ?>
+                                <?php foreach ($exams as $ex): ?>
+                                    <option value="<?php echo intval($ex->id); ?>" <?php echo ($selected_exam_id === intval($ex->id)) ? 'selected' : ''; ?>>
+                                        <?php echo htmlspecialchars((string)($ex->name ?? '')); ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            <?php endif; ?>
+                        </select>
+
                         <select name="class_id" class="filter-select-custom" onchange="this.form.submit()">
                             <option value="">-- All Classes --</option>
-                            <?php foreach ($classes as $c): ?>
-                                <option value="<?php echo $c->id; ?>" <?php echo ($selected_class_id == $c->id) ? 'selected' : ''; ?>>
-                                    <?php echo htmlspecialchars((string)($c->name ?? '')); ?>
-                                </option>
-                            <?php endforeach; ?>
+                            <?php if (!empty($classes)): ?>
+                                <?php foreach ($classes as $c): ?>
+                                    <option value="<?php echo intval($c->id); ?>" <?php echo ($selected_class_id === intval($c->id)) ? 'selected' : ''; ?>>
+                                        <?php echo htmlspecialchars((string)($c->name ?? '')); ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            <?php endif; ?>
                         </select>
 
                         <div class="search-box-custom">
                             <i class="fa-solid fa-magnifying-glass"></i>
-                            <input type="text" id="examReportSearch" placeholder="Search candidate, roll, ID...">
+                            <input type="text" id="examReportSearch" placeholder="Search candidate, subject, exam...">
                         </div>
 
                         <button type="submit" class="btn-filter-submit">
                             <i class="fa-solid fa-filter"></i> Apply
                         </button>
 
-                        <?php if (!empty($selected_class_id)): ?>
+                        <?php if ($selected_class_id > 0 || $selected_exam_id > 0): ?>
                             <a href="<?php echo base_url('institution/report_examination'); ?>" class="btn-reset-link">
                                 <i class="fa-solid fa-rotate-left"></i> Reset
                             </a>
@@ -531,20 +563,25 @@
                     <table class="custom-data-table" id="examReportTable">
                         <thead>
                             <tr>
-                                <th style="text-align: center; width: 80px;">Merit Rank</th>
+                                <th style="text-align: center; width: 70px;">Rank</th>
                                 <th>Student Details</th>
                                 <th style="text-align: center;">Roll #</th>
-                                <th>Exam Assessment Cycle</th>
-                                <th>GPA / Evaluation Grade</th>
+                                <th>Exam &amp; Class</th>
+                                <th>Subject</th>
+                                <th style="text-align: center;">Marks</th>
+                                <th>Grade / GPA</th>
                             </tr>
                         </thead>
                         <tbody>
-                            <?php if (!empty($students)): ?>
-                                <?php foreach ($students as $idx => $s): ?>
-                                    <?php 
-                                        $full_name = trim(($s->first_name ?? '') . ' ' . ($s->last_name ?? ''));
-                                        if (empty($full_name)) $full_name = 'Student #' . $s->id;
+                            <?php if (!empty($results)): ?>
+                                <?php foreach ($results as $idx => $r): ?>
+                                    <?php
+                                        $full_name = trim(($r->first_name ?? '') . ' ' . ($r->last_name ?? ''));
+                                        if ($full_name === '') $full_name = 'Student #' . intval($r->student_id);
                                         $initial = strtoupper(mb_substr($full_name, 0, 1));
+                                        $grade_str = trim((string)($r->grade ?? ''));
+                                        $gpa_num = isset($r->gpa) ? number_format(floatval($r->gpa), 2) : null;
+                                        $is_fail = (strtoupper($grade_str) === 'F');
                                     ?>
                                     <tr>
                                         <td style="text-align: center;">
@@ -560,41 +597,55 @@
                                         </td>
                                         <td>
                                             <div class="student-cell">
-                                                <div class="student-avatar"><?php echo $initial; ?></div>
+                                                <div class="student-avatar"><?php echo htmlspecialchars($initial); ?></div>
                                                 <div>
                                                     <div style="font-weight: 700; color: var(--brand-dark);">
                                                         <?php echo htmlspecialchars($full_name); ?>
                                                     </div>
                                                     <div style="font-size: 11px; font-family: monospace; color: var(--text-muted);">
-                                                        #STU-<?php echo str_pad($s->id, 4, '0', STR_PAD_LEFT); ?>
+                                                        #STU-<?php echo str_pad(intval($r->student_id), 4, '0', STR_PAD_LEFT); ?>
                                                     </div>
                                                 </div>
                                             </div>
                                         </td>
                                         <td style="text-align: center;">
-                                            <span class="roll-pill"><?php echo htmlspecialchars($s->roll_no ?: '-'); ?></span>
+                                            <span class="roll-pill"><?php echo htmlspecialchars((string)(($r->roll_no ?? '') !== '' ? $r->roll_no : '-')); ?></span>
+                                        </td>
+                                        <td>
+                                            <div style="font-weight: 700; color: var(--text-heading);">
+                                                <?php echo htmlspecialchars((string)(($r->exam_name ?? '') !== '' ? $r->exam_name : '—')); ?>
+                                            </div>
+                                            <div style="font-size: 11.5px; color: var(--text-muted);">
+                                                <?php echo htmlspecialchars((string)(($r->class_name ?? '') !== '' ? $r->class_name : '—')); ?>
+                                            </div>
                                         </td>
                                         <td>
                                             <span style="font-weight: 600; color: var(--text-heading);">
-                                                <i class="fa-solid fa-file-pen" style="color: var(--brand-primary); margin-right: 4px;"></i>
-                                                Mid-Term Assessment 2026
+                                                <?php echo htmlspecialchars((string)(($r->subject_name ?? '') !== '' ? $r->subject_name : '—')); ?>
                                             </span>
                                         </td>
+                                        <td style="text-align: center; font-weight: 800;">
+                                            <?php echo htmlspecialchars((string)($r->obtained_marks ?? '—')); ?>
+                                        </td>
                                         <td>
-                                            <span class="grade-badge">
-                                                <i class="fa-solid fa-star"></i> A+ (GPA 5.00)
-                                            </span>
+                                            <?php if ($grade_str !== '' || $gpa_num !== null): ?>
+                                                <span class="grade-badge" style="<?php echo $is_fail ? 'background:#fef2f2; color:#dc2626; border-color:#fecaca;' : ''; ?>">
+                                                    <?php echo htmlspecialchars($grade_str !== '' ? $grade_str : '—'); ?><?php echo $gpa_num !== null ? ' (GPA ' . $gpa_num . ')' : ''; ?>
+                                                </span>
+                                            <?php else: ?>
+                                                <span style="color: var(--text-muted);">—</span>
+                                            <?php endif; ?>
                                         </td>
                                     </tr>
                                 <?php endforeach; ?>
                             <?php else: ?>
                                 <tr>
-                                    <td colspan="5" style="text-align: center; padding: 48px 16px; color: var(--text-muted);">
+                                    <td colspan="7" style="text-align: center; padding: 48px 16px; color: var(--text-muted);">
                                         <div style="width: 56px; height: 56px; border-radius: 50%; background: #f1f5f9; display: flex; align-items: center; justify-content: center; margin: 0 auto 14px; color: #94a3b8; font-size: 22px;">
                                             <i class="fa-solid fa-square-poll-vertical"></i>
                                         </div>
-                                        <div style="font-size: 15px; font-weight: 700; color: var(--brand-dark); margin-bottom: 4px;">No Exam Records Found</div>
-                                        <p style="font-size: 13px; margin: 0; color: var(--text-muted);">No student results found for this class or selected examination criteria.</p>
+                                        <div style="font-size: 15px; font-weight: 700; color: var(--brand-dark); margin-bottom: 4px;">No data</div>
+                                        <p style="font-size: 13px; margin: 0; color: var(--text-muted);">No examination marks recorded yet for the selected filters.</p>
                                     </td>
                                 </tr>
                             <?php endif; ?>

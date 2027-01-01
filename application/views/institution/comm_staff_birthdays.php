@@ -559,16 +559,33 @@
                 $today_md = date('m-d');
 
                 foreach (($employees ?? []) as $em) {
-                    $dob = !empty($em->dob) ? $em->dob : (!empty($em->date_of_birth) ? $em->date_of_birth : '1988-'.$month_filter.'-18');
-                    $em_m = date('m', strtotime($dob));
+                    $raw_dob = '';
+                    if (!empty($em->dob) && $em->dob !== '0000-00-00') {
+                        $raw_dob = (string)$em->dob;
+                    } elseif (!empty($em->date_of_birth) && $em->date_of_birth !== '0000-00-00') {
+                        $raw_dob = (string)$em->date_of_birth;
+                    }
+                    $dob_ts = ($raw_dob !== '') ? strtotime($raw_dob) : false;
+                    if ($dob_ts === false) {
+                        if (!empty($month_filter)) {
+                            continue;
+                        }
+                        $em->display_dob = '';
+                        $filtered_employees[] = $em;
+                        if (isset($wished[$em->id])) {
+                            $wished_count++;
+                        }
+                        continue;
+                    }
+                    $em_m = date('m', $dob_ts);
                     if ($em_m == $month_filter || empty($month_filter)) {
-                        $em->display_dob = $dob;
+                        $em->display_dob = $raw_dob;
                         $filtered_employees[] = $em;
 
                         if (isset($wished[$em->id])) {
                             $wished_count++;
                         }
-                        if (date('m-d', strtotime($dob)) === $today_md) {
+                        if (date('m-d', $dob_ts) === $today_md) {
                             $today_count++;
                         }
                     }
@@ -686,11 +703,13 @@
                                 <?php foreach ($filtered_employees as $em): 
                                     $ename = trim(($em->first_name ?? '') . ' ' . ($em->last_name ?? ''));
                                     if (empty($ename)) { $ename = 'Employee #' . $em->id; }
-                                    $is_today = (date('m-d', strtotime($em->display_dob)) === $today_md);
+                                    $dob_ts = (!empty($em->display_dob)) ? strtotime((string)$em->display_dob) : false;
+                                    $is_today = ($dob_ts !== false && date('m-d', $dob_ts) === $today_md);
                                     $is_wished = isset($wished[$em->id]);
-                                    $initial = strtoupper(substr($ename, 0, 1));
-                                    $contact_num = $em->mobile ?: ($em->phone ?: '01912445566');
-                                    $designation = $em->designation ?? 'Faculty / Staff';
+                                    $initial = strtoupper(mb_substr($ename, 0, 1));
+                                    $contact_num = trim((string)($em->mobile ?? ''));
+                                    if ($contact_num === '') $contact_num = trim((string)($em->phone ?? ''));
+                                    $designation = trim((string)($em->designation_name ?? ''));
                                 ?>
                                     <tr class="staff-bday-row-item">
                                         <td>
@@ -710,19 +729,27 @@
                                             </strong>
                                         </td>
                                         <td>
-                                            <span class="birthday-tag <?php echo $is_today ? 'today' : ''; ?>">
-                                                <i class="fa-solid fa-cake-candles"></i> 
-                                                <?php echo date('d M', strtotime($em->display_dob)); ?>
-                                                <?php if ($is_today): ?>
-                                                    <strong style="margin-left: 3px;">(TODAY!)</strong>
-                                                <?php endif; ?>
-                                            </span>
+                                            <?php if ($dob_ts !== false): ?>
+                                                <span class="birthday-tag <?php echo $is_today ? 'today' : ''; ?>">
+                                                    <i class="fa-solid fa-cake-candles"></i> 
+                                                    <?php echo date('d M', $dob_ts); ?>
+                                                    <?php if ($is_today): ?>
+                                                        <strong style="margin-left: 3px;">(TODAY!)</strong>
+                                                    <?php endif; ?>
+                                                </span>
+                                            <?php else: ?>
+                                                <span style="color: #94a3b8;">—</span>
+                                            <?php endif; ?>
                                         </td>
                                         <td>
-                                            <span style="font-family: monospace; font-size: 12px; font-weight: 600; color: #475569;">
-                                                <i class="fa-solid fa-phone" style="font-size: 10px; color: #94a3b8; margin-right: 4px;"></i>
-                                                <?php echo htmlspecialchars($contact_num); ?>
-                                            </span>
+                                            <?php if ($contact_num !== ''): ?>
+                                                <span style="font-family: monospace; font-size: 12px; font-weight: 600; color: #475569;">
+                                                    <i class="fa-solid fa-phone" style="font-size: 10px; color: #94a3b8; margin-right: 4px;"></i>
+                                                    <?php echo htmlspecialchars($contact_num); ?>
+                                                </span>
+                                            <?php else: ?>
+                                                <span style="color: #94a3b8;">—</span>
+                                            <?php endif; ?>
                                         </td>
                                         <td>
                                             <?php if ($is_wished): ?>
@@ -799,7 +826,7 @@ function openStaffWishModal(em) {
     document.getElementById('modalEmpId').value = em.id;
     document.getElementById('modalEmpName').value = fullName;
     document.getElementById('displayEmpName').value = fullName + ' (ID: ' + (em.employee_id || 'EMP-' + em.id) + ')';
-    document.getElementById('modalEmpContact').value = em.mobile || em.phone || '01912445566';
+    document.getElementById('modalEmpContact').value = em.mobile || em.phone || '';
     document.getElementById('modalEmpMsg').value = 'Happy Birthday Respected ' + fullName + '! Wishing you robust health, joy, happiness and continued success in shaping the future of our students! - ' + instName;
     
     document.getElementById('staffWishModal').style.display = 'flex';

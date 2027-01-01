@@ -569,7 +569,7 @@ $can_view_module = function($module_keys) use ($is_super_or_inst_admin, $user_em
         <?php 
         $academic_perms = array('academic_classes', 'academic_section', 'academic_assign_class_teacher', 'academic_subject', 'academic_class_timetable', 'academic_teacher_timetable', 'student_promotion');
         if ($can_view_module($academic_perms)):
-            $academic_pages = array('academic_classes', 'academic_class', 'academic_assign_class_teacher', 'assign_class_teacher', 'academic_subjects', 'academic_subject', 'class_schedule', 'teacher_schedule', 'academic_promotion');
+            $academic_pages = array('academic_classes', 'academic_class', 'academic_assign_class_teacher', 'assign_class_teacher', 'academic_subjects', 'academic_subject', 'class_schedule', 'bulk_class_schedule', 'teacher_schedule', 'academic_promotion');
             $is_academic_active = in_array($current_page, $academic_pages);
         ?>
         <li class="menu-item <?php echo $is_academic_active ? 'open active' : ''; ?>">
@@ -615,6 +615,11 @@ $can_view_module = function($module_keys) use ($is_super_or_inst_admin, $user_em
                 <li>
                     <a href="<?php echo site_url('institution/class_schedule'); ?>" class="submenu-link <?php echo ($current_page == 'class_schedule') ? 'active' : ''; ?>" style="display: flex; align-items: center; gap: 8px; font-weight: 600; padding: 7px 10px;">
                         <i class="fa-solid fa-dna" style="font-size: 11px; color: #f59e0b;"></i> Class Schedule
+                    </a>
+                </li>
+                <li>
+                    <a href="<?php echo site_url('institution/bulk_class_schedule'); ?>" class="submenu-link <?php echo ($current_page == 'bulk_class_schedule') ? 'active' : ''; ?>" style="display: flex; align-items: center; gap: 8px; font-weight: 600; padding: 7px 10px;">
+                        <i class="fa-solid fa-table-list" style="font-size: 11px; color: #f59e0b;"></i> Bulk Routine Editor
                     </a>
                 </li>
                 <?php endif; ?>

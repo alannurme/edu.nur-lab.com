@@ -677,7 +677,7 @@
                 </div>
                 <div class="form-group-modal">
                     <label for="modalContact">Guardian Mobile Number <span style="color: #ef4444;">*</span></label>
-                    <input type="text" name="contact" id="modalContact" class="form-control-modal" value="01711000000" placeholder="e.g. 017XXXXXXXX" required>
+                    <input type="text" name="contact" id="modalContact" class="form-control-modal" value="" placeholder="e.g. 017XXXXXXXX" required>
                 </div>
                 <div class="form-group-modal">
                     <label>SMS Preview Text</label>

@@ -1501,7 +1501,7 @@
                         if (strtolower(trim($branch_name)) === strtolower(trim($school_name))) {
                             $branch_name = '';
                         }
-                        $school_phone = !empty($institution->phone) ? $institution->phone : (!empty($main_inst->phone) ? $main_inst->phone : '01700-000000');
+                        $school_phone = !empty($institution->phone) ? $institution->phone : (!empty($main_inst->phone) ? $main_inst->phone : '');
                         $school_email = !empty($institution->email) ? $institution->email : (!empty($main_inst->email) ? $main_inst->email : 'info@school.edu.bd');
                         $school_address = !empty($institution->address) ? $institution->address : (!empty($main_inst->address) ? $main_inst->address : 'Bangladesh');
 

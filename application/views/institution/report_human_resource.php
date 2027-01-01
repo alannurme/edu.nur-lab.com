@@ -425,12 +425,13 @@
 
                 if (!empty($employees)) {
                     foreach ($employees as $e) {
-                        $r = strtolower($e->role ?? $e->designation ?? '');
+                        $r = strtolower(trim((string)($e->role_name ?? $e->designation_name ?? '')));
                         if (strpos($r, 'teach') !== false || strpos($r, 'faculty') !== false) $teacher_count++;
                         elseif (strpos($r, 'acc') !== false) $accountant_count++;
                         else $staff_count++;
                     }
                 }
+                $selected_dept_id = intval($dept_filter ?? 0);
             ?>
 
             <!-- KPI Metric Summary Row -->
@@ -470,7 +471,7 @@
                         <i class="fa-solid fa-briefcase"></i>
                     </div>
                     <div class="kpi-metric-info">
-                        <div class="kpi-label">Administrative Staff</div>
+                        <div class="kpi-label">Other Staff</div>
                         <div class="kpi-value"><?php echo $staff_count; ?></div>
                     </div>
                 </div>
@@ -491,23 +492,38 @@
                 <!-- Filter Toolbar -->
                 <div class="filter-toolbar-wrap">
                     <form method="GET" action="<?php echo base_url('institution/report_human_resource'); ?>" class="filter-form-bar">
+                        <select name="department_id" class="filter-select-custom" onchange="this.form.submit()">
+                            <option value="">-- All Departments --</option>
+                            <?php if (!empty($departments)): ?>
+                                <?php foreach ($departments as $d): ?>
+                                    <option value="<?php echo intval($d->id); ?>" <?php echo ($selected_dept_id === intval($d->id)) ? 'selected' : ''; ?>>
+                                        <?php echo htmlspecialchars((string)($d->name ?? '')); ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            <?php endif; ?>
+                        </select>
+
                         <select name="role" class="filter-select-custom" onchange="this.form.submit()">
                             <option value="">-- All Employee Roles --</option>
-                            <option value="Teacher" <?php echo ($role_filter == 'Teacher') ? 'selected' : ''; ?>>Teachers / Faculty</option>
-                            <option value="Staff" <?php echo ($role_filter == 'Staff') ? 'selected' : ''; ?>>General Staff</option>
-                            <option value="Accountant" <?php echo ($role_filter == 'Accountant') ? 'selected' : ''; ?>>Accountants</option>
+                            <?php if (!empty($roles)): ?>
+                                <?php foreach ($roles as $rl): ?>
+                                    <option value="<?php echo intval($rl->id); ?>" <?php echo ((string)$role_filter === (string)$rl->id) ? 'selected' : ''; ?>>
+                                        <?php echo htmlspecialchars((string)($rl->name ?? '')); ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            <?php endif; ?>
                         </select>
 
                         <div class="search-box-custom">
                             <i class="fa-solid fa-magnifying-glass"></i>
-                            <input type="text" id="hrReportSearch" placeholder="Search staff name, role, contact...">
+                            <input type="text" id="hrReportSearch" placeholder="Search staff name, designation, dept...">
                         </div>
 
                         <button type="submit" class="btn-filter-submit">
                             <i class="fa-solid fa-filter"></i> Apply
                         </button>
 
-                        <?php if (!empty($role_filter)): ?>
+                        <?php if (!empty($role_filter) || $selected_dept_id > 0): ?>
                             <a href="<?php echo base_url('institution/report_human_resource'); ?>" class="btn-reset-link">
                                 <i class="fa-solid fa-rotate-left"></i> Reset
                             </a>
@@ -521,7 +537,7 @@
                         <thead>
                             <tr>
                                 <th>Staff Details</th>
-                                <th>Designation / Role</th>
+                                <th>Designation</th>
                                 <th>Department</th>
                                 <th>Contact Information</th>
                                 <th>Joining Date</th>
@@ -530,40 +546,50 @@
                         <tbody>
                             <?php if (!empty($employees)): ?>
                                 <?php foreach ($employees as $e): ?>
-                                    <?php 
+                                    <?php
                                         $full_name = trim(($e->first_name ?? '') . ' ' . ($e->last_name ?? ''));
-                                        if (empty($full_name)) $full_name = $e->name ?? ('Employee #' . $e->id);
+                                        if ($full_name === '') $full_name = 'Employee #' . intval($e->id);
                                         $initial = strtoupper(mb_substr($full_name, 0, 1));
-                                        $role_str = $e->role ?? ($e->designation ?? 'Staff');
+                                        $desig_str = trim((string)($e->designation_name ?? ''));
+                                        $role_str = trim((string)($e->role_name ?? ''));
+                                        $dept_str = trim((string)($e->department_name ?? ''));
+                                        $emp_code = trim((string)($e->employee_id ?? ''));
+                                        $join_date = !empty($e->joining_date) ? $e->joining_date : ($e->created_at ?? '');
+                                        $r_low = strtolower($desig_str !== '' ? $desig_str : $role_str);
                                     ?>
                                     <tr>
                                         <td>
                                             <div class="staff-cell">
-                                                <div class="staff-avatar"><?php echo $initial; ?></div>
+                                                <div class="staff-avatar"><?php echo htmlspecialchars($initial); ?></div>
                                                 <div>
                                                     <div style="font-weight: 700; color: var(--brand-dark);">
                                                         <?php echo htmlspecialchars($full_name); ?>
                                                     </div>
                                                     <div style="font-size: 11px; font-family: monospace; color: var(--text-muted);">
-                                                        #EMP-<?php echo str_pad($e->id, 4, '0', STR_PAD_LEFT); ?>
+                                                        <?php echo htmlspecialchars($emp_code !== '' ? $emp_code : '#EMP-' . str_pad(intval($e->id), 4, '0', STR_PAD_LEFT)); ?>
                                                     </div>
                                                 </div>
                                             </div>
                                         </td>
                                         <td>
-                                            <?php 
-                                            $r_low = strtolower($role_str);
-                                            if (strpos($r_low, 'teach') !== false): ?>
-                                                <span class="role-pill role-teacher"><i class="fa-solid fa-chalkboard-user"></i> <?php echo htmlspecialchars($role_str); ?></span>
-                                            <?php elseif (strpos($r_low, 'acc') !== false): ?>
-                                                <span class="role-pill role-accountant"><i class="fa-solid fa-calculator"></i> <?php echo htmlspecialchars($role_str); ?></span>
+                                            <?php if ($desig_str !== ''): ?>
+                                                <?php if (strpos($r_low, 'teach') !== false): ?>
+                                                    <span class="role-pill role-teacher"><i class="fa-solid fa-chalkboard-user"></i> <?php echo htmlspecialchars($desig_str); ?></span>
+                                                <?php elseif (strpos($r_low, 'acc') !== false): ?>
+                                                    <span class="role-pill role-accountant"><i class="fa-solid fa-calculator"></i> <?php echo htmlspecialchars($desig_str); ?></span>
+                                                <?php else: ?>
+                                                    <span class="role-pill"><i class="fa-solid fa-user-tie"></i> <?php echo htmlspecialchars($desig_str); ?></span>
+                                                <?php endif; ?>
                                             <?php else: ?>
-                                                <span class="role-pill"><i class="fa-solid fa-user-tie"></i> <?php echo htmlspecialchars($role_str); ?></span>
+                                                <span style="color: var(--text-muted);">—</span>
+                                            <?php endif; ?>
+                                            <?php if ($role_str !== '' && strcasecmp($role_str, $desig_str) !== 0): ?>
+                                                <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;"><?php echo htmlspecialchars($role_str); ?></div>
                                             <?php endif; ?>
                                         </td>
                                         <td>
                                             <span style="font-weight: 600; color: var(--text-heading);">
-                                                <?php echo htmlspecialchars($e->department ?: 'General Administration'); ?>
+                                                <?php echo htmlspecialchars($dept_str !== '' ? $dept_str : '—'); ?>
                                             </span>
                                         </td>
                                         <td>
@@ -571,28 +597,28 @@
                                                 <?php if (!empty($e->phone)): ?>
                                                     <div style="font-size: 12.5px; font-family: monospace; color: var(--text-heading);">
                                                         <i class="fa-solid fa-phone" style="font-size: 11px; color: var(--text-muted); margin-right: 3px;"></i>
-                                                        <?php echo htmlspecialchars((string)($e->phone ?? '')); ?>
+                                                        <?php echo htmlspecialchars((string)$e->phone); ?>
                                                     </div>
                                                 <?php endif; ?>
                                                 <?php if (!empty($e->email)): ?>
                                                     <div style="font-size: 11.5px; color: var(--text-muted);">
                                                         <i class="fa-regular fa-envelope" style="font-size: 10px; margin-right: 3px;"></i>
-                                                        <?php echo htmlspecialchars((string)($e->email ?? '')); ?>
+                                                        <?php echo htmlspecialchars((string)$e->email); ?>
                                                     </div>
                                                 <?php endif; ?>
                                                 <?php if (empty($e->phone) && empty($e->email)): ?>
-                                                    <span style="color: #cbd5e1;">--</span>
+                                                    <span style="color: #cbd5e1;">—</span>
                                                 <?php endif; ?>
                                             </div>
                                         </td>
                                         <td>
-                                            <?php if (!empty($e->created_at)): ?>
+                                            <?php if (!empty($join_date)): ?>
                                                 <span style="font-size: 12px; font-weight: 500;">
                                                     <i class="fa-regular fa-calendar" style="color: var(--text-muted); margin-right: 4px; font-size: 11px;"></i>
-                                                    <?php echo date('d M, Y', strtotime($e->created_at)); ?>
+                                                    <?php echo date('d M, Y', strtotime($join_date)); ?>
                                                 </span>
                                             <?php else: ?>
-                                                <span style="color: #cbd5e1;">--</span>
+                                                <span style="color: #cbd5e1;">—</span>
                                             <?php endif; ?>
                                         </td>
                                     </tr>
@@ -603,8 +629,8 @@
                                         <div style="width: 56px; height: 56px; border-radius: 50%; background: #f1f5f9; display: flex; align-items: center; justify-content: center; margin: 0 auto 14px; color: #94a3b8; font-size: 22px;">
                                             <i class="fa-solid fa-users"></i>
                                         </div>
-                                        <div style="font-size: 15px; font-weight: 700; color: var(--brand-dark); margin-bottom: 4px;">No Employee Records Found</div>
-                                        <p style="font-size: 13px; margin: 0; color: var(--text-muted);">No employees found matching the selected role filter.</p>
+                                        <div style="font-size: 15px; font-weight: 700; color: var(--brand-dark); margin-bottom: 4px;">No data</div>
+                                        <p style="font-size: 13px; margin: 0; color: var(--text-muted);">No employees found matching the selected filters.</p>
                                     </td>
                                 </tr>
                             <?php endif; ?>

@@ -56,7 +56,7 @@
         .header-actions {
             display: flex;
             align-items: center;
-            gap: 12px;
+            gap: 10px;
             flex-wrap: wrap;
         }
 
@@ -64,7 +64,7 @@
             background: linear-gradient(135deg, #f59e0b, #d97706);
             color: #ffffff;
             border: none;
-            padding: 10px 22px;
+            padding: 10px 20px;
             border-radius: var(--radius-md);
             font-weight: 700;
             font-size: 13.5px;
@@ -86,10 +86,10 @@
             background: #ffffff;
             color: var(--brand-dark);
             border: 1px solid var(--border-soft);
-            padding: 10px 18px;
+            padding: 10px 16px;
             border-radius: var(--radius-md);
             font-weight: 700;
-            font-size: 13.5px;
+            font-size: 13px;
             cursor: pointer;
             display: inline-flex;
             align-items: center;
@@ -105,9 +105,9 @@
         /* KPI Metric Cards */
         .stats-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
             gap: 16px;
-            margin-bottom: 24px;
+            margin-bottom: 22px;
         }
 
         .stat-card {
@@ -128,13 +128,13 @@
         }
 
         .stat-icon {
-            width: 48px;
-            height: 48px;
+            width: 46px;
+            height: 46px;
             border-radius: 12px;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 20px;
+            font-size: 19px;
             flex-shrink: 0;
         }
 
@@ -157,73 +157,7 @@
             margin-top: 2px;
         }
 
-        /* Quick Form Card */
-        .quick-form-card {
-            background: var(--card-bg);
-            border: 1px solid var(--border-soft);
-            border-radius: var(--radius-lg);
-            box-shadow: var(--shadow-card);
-            padding: 22px 24px;
-            margin-bottom: 24px;
-        }
-
-        .quick-form-header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            margin-bottom: 18px;
-        }
-
-        .quick-form-title {
-            font-size: 16px;
-            font-weight: 800;
-            color: var(--brand-dark);
-            margin: 0;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-
-        .form-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-            gap: 16px;
-            align-items: end;
-        }
-
-        .form-group-custom {
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-        }
-
-        .form-label {
-            font-size: 12px;
-            font-weight: 700;
-            color: var(--text-heading);
-            margin: 0;
-        }
-
-        .form-control-custom {
-            width: 100%;
-            height: 42px;
-            padding: 8px 14px;
-            border: 1px solid var(--border-soft);
-            border-radius: var(--radius-md);
-            font-size: 13.5px;
-            color: var(--brand-dark);
-            background: #ffffff;
-            transition: all 0.2s ease;
-            box-sizing: border-box;
-        }
-
-        .form-control-custom:focus {
-            outline: none;
-            border-color: var(--brand-primary);
-            box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.15);
-        }
-
-        /* Content Card */
+        /* Filter & Controls Bar */
         .content-card {
             background: var(--card-bg);
             border-radius: var(--radius-lg);
@@ -234,13 +168,13 @@
         }
 
         .content-card-header {
-            padding: 18px 24px;
+            padding: 18px 22px;
             border-bottom: 1px solid var(--border-soft);
             display: flex;
             align-items: center;
             justify-content: space-between;
             flex-wrap: wrap;
-            gap: 16px;
+            gap: 14px;
             background: #ffffff;
         }
 
@@ -263,7 +197,7 @@
         .header-filter-tools {
             display: flex;
             align-items: center;
-            gap: 12px;
+            gap: 10px;
             flex-wrap: wrap;
         }
 
@@ -281,6 +215,7 @@
 
         .filter-select:focus {
             border-color: var(--brand-primary);
+            box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.14);
         }
 
         .search-box-wrap {
@@ -290,7 +225,7 @@
 
         .search-box-wrap i {
             position: absolute;
-            left: 14px;
+            left: 13px;
             top: 50%;
             transform: translateY(-50%);
             color: #94a3b8;
@@ -299,86 +234,343 @@
 
         .search-input {
             width: 100%;
+            height: 38px;
             padding: 8px 14px 8px 36px;
             border: 1px solid var(--border-soft);
             border-radius: var(--radius-md);
             font-size: 13px;
             outline: none;
+            background: #ffffff;
             transition: all 0.2s ease;
             box-sizing: border-box;
         }
 
         .search-input:focus {
             border-color: var(--brand-primary);
-            box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.15);
+            box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.14);
         }
 
-        /* Schedule Table */
-        .table-responsive {
-            width: 100%;
-            overflow-x: auto;
-        }
-
-        .schedule-table {
-            width: 100%;
-            border-collapse: collapse;
-            text-align: left;
-        }
-
-        .schedule-table th {
+        /* Secondary Controls Strip */
+        .roster-controls-strip {
+            padding: 12px 22px;
             background: #f8fafc;
-            color: #475569;
+            border-bottom: 1px solid var(--border-soft);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .group-toggle-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+            font-size: 12.5px;
+            font-weight: 700;
+            color: var(--text-heading);
+            cursor: pointer;
+            user-select: none;
+            background: #ffffff;
+            border: 1px solid var(--border-soft);
+            padding: 6px 12px;
+            border-radius: 999px;
+            transition: all 0.15s ease;
+        }
+
+        .group-toggle-label:hover {
+            border-color: #cbd5e1;
+        }
+
+        .group-toggle-label.is-on {
+            background: #fffbeb;
+            border-color: #fcd34d;
+            color: #92400e;
+        }
+
+        .group-toggle-label input {
+            accent-color: #f59e0b;
+            width: 15px;
+            height: 15px;
+            cursor: pointer;
+            margin: 0;
+        }
+
+        .controls-right {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .roster-count-pill {
             font-size: 12px;
             font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            padding: 14px 20px;
-            border-bottom: 1px solid var(--border-soft);
+            color: var(--text-muted);
+            margin-right: 4px;
+        }
+
+        .btn-tool-mini {
+            background: #ffffff;
+            border: 1px solid var(--border-soft);
+            color: var(--text-heading);
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.15s ease;
+        }
+
+        .btn-tool-mini:hover {
+            background: #f1f5f9;
+            border-color: #cbd5e1;
+        }
+
+        /* Teacher Accordion Cards */
+        .teacher-list-wrap {
+            padding: 18px 22px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            background: #f8fafc;
+        }
+
+        .teacher-card {
+            background: #ffffff;
+            border: 1px solid var(--border-soft);
+            border-radius: 14px;
+            overflow: hidden;
+            box-shadow: 0 2px 10px -2px rgba(15, 23, 42, 0.04);
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .teacher-card:hover {
+            border-color: #cbd5e1;
+            box-shadow: 0 6px 18px -4px rgba(15, 23, 42, 0.07);
+        }
+
+        .teacher-card.is-open {
+            border-color: #fcd34d;
+            box-shadow: 0 8px 24px -6px rgba(245, 158, 11, 0.16);
+        }
+
+        .teacher-card-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            padding: 15px 20px;
+            cursor: pointer;
+            user-select: none;
+            background: #ffffff;
+            transition: background 0.15s ease;
+        }
+
+        .teacher-card-head:hover {
+            background: #fafbfc;
+        }
+
+        .teacher-card.is-open .teacher-card-head {
+            background: #fffbeb;
+            border-bottom: 1px solid #fde68a;
+        }
+
+        .teacher-identity {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            min-width: 0;
+            flex: 1;
+        }
+
+        .teacher-avatar {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #fffbeb, #fef3c7);
+            border: 1px solid #fde68a;
+            color: #b45309;
+            font-weight: 800;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .teacher-meta {
+            min-width: 0;
+        }
+
+        .teacher-name-row {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            flex-wrap: wrap;
+        }
+
+        .teacher-name-text {
+            font-size: 15.5px;
+            font-weight: 800;
+            color: var(--brand-dark);
+            line-height: 1.25;
+        }
+
+        .teacher-desig-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 11.5px;
+            font-weight: 700;
+            color: #475569;
+            background: #f1f5f9;
+            border: 1px solid #e2e8f0;
+            padding: 2px 9px;
+            border-radius: 999px;
+        }
+
+        .teacher-sub-info {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 4px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .teacher-head-right {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            flex-shrink: 0;
+        }
+
+        .weekly-load-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            color: #1d4ed8;
+            font-size: 12.5px;
+            font-weight: 800;
+            padding: 6px 12px;
+            border-radius: 999px;
             white-space: nowrap;
         }
 
-        .schedule-table td {
-            padding: 15px 20px;
-            border-bottom: 1px solid #f1f5f9;
-            font-size: 13.5px;
-            color: var(--brand-dark);
-            vertical-align: middle;
+        .btn-card-action {
+            background: #ffffff;
+            border: 1px solid var(--border-soft);
+            color: var(--text-heading);
+            padding: 6px 11px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.15s ease;
+            white-space: nowrap;
         }
 
-        .schedule-table tr:hover {
-            background-color: #fafbfc;
+        .btn-card-action:hover {
+            background: #f1f5f9;
+            border-color: #cbd5e1;
         }
 
-        .teacher-badge-icon {
-            width: 36px;
-            height: 36px;
-            border-radius: 10px;
-            background: #eff6ff;
-            color: #2563eb;
+        .btn-expand-chevron {
+            width: 34px;
+            height: 34px;
+            border-radius: 9px;
+            border: 1px solid var(--border-soft);
+            background: #ffffff;
+            color: #475569;
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            font-size: 15px;
-            margin-right: 12px;
-            flex-shrink: 0;
-            border: 1px solid #dbeafe;
+            cursor: pointer;
+            transition: all 0.2s ease;
         }
 
-        .teacher-name-flex {
+        .teacher-card.is-open .btn-expand-chevron {
+            background: #f59e0b;
+            border-color: #f59e0b;
+            color: #ffffff;
+            transform: rotate(180deg);
+        }
+
+        /* Expanded Card Body */
+        .teacher-card-body {
+            display: none;
+            padding: 16px 20px 20px;
+            background: #ffffff;
+        }
+
+        .teacher-card.is-open .teacher-card-body {
+            display: block;
+        }
+
+        .day-group-block {
+            border: 1px solid var(--border-soft);
+            border-radius: 11px;
+            overflow: hidden;
+            margin-bottom: 14px;
+        }
+
+        .day-group-block:last-child {
+            margin-bottom: 0;
+        }
+
+        .day-group-header {
+            padding: 10px 16px;
+            background: #f8fafc;
+            border-bottom: 1px solid var(--border-soft);
             display: flex;
             align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
         }
 
-        .teacher-title {
+        .day-group-header.is-same-routine {
+            background: #f0fdf4;
+            border-bottom-color: #bbf7d0;
+        }
+
+        .day-group-label-wrap {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            flex-wrap: wrap;
+        }
+
+        .same-routine-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #dcfce7;
+            border: 1px solid #86efac;
+            color: #166534;
+            font-size: 12px;
             font-weight: 800;
-            font-size: 14px;
-            color: var(--brand-dark);
+            padding: 4px 11px;
+            border-radius: 8px;
         }
 
         .day-pill {
-            display: inline-block;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
             font-weight: 800;
-            font-size: 12px;
+            font-size: 11.5px;
             padding: 4px 10px;
             border-radius: 8px;
             text-transform: uppercase;
@@ -393,6 +585,52 @@
         .day-friday { background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; }
         .day-saturday { background: #faf5ff; color: #7e22ce; border: 1px solid #f3e8ff; }
 
+        .day-group-meta {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text-muted);
+        }
+
+        /* Period Table Inside Day Group */
+        .table-responsive {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        .period-table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+        }
+
+        .period-table th {
+            background: #ffffff;
+            color: #64748b;
+            font-size: 11px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.45px;
+            padding: 9px 16px;
+            border-bottom: 1px solid #f1f5f9;
+            white-space: nowrap;
+        }
+
+        .period-table td {
+            padding: 11px 16px;
+            border-bottom: 1px solid #f1f5f9;
+            font-size: 13px;
+            color: var(--brand-dark);
+            vertical-align: middle;
+        }
+
+        .period-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .period-table tbody tr:hover {
+            background: #fafbfc;
+        }
+
         .time-badge {
             display: inline-flex;
             align-items: center;
@@ -402,8 +640,9 @@
             background: #f8fafc;
             border: 1px solid #e2e8f0;
             padding: 4px 10px;
-            border-radius: 8px;
-            font-size: 13px;
+            border-radius: 7px;
+            font-size: 12.5px;
+            white-space: nowrap;
         }
 
         .class-sec-badge {
@@ -412,6 +651,7 @@
             display: inline-flex;
             align-items: center;
             gap: 6px;
+            white-space: nowrap;
         }
 
         .subject-tag {
@@ -428,29 +668,57 @@
             border: 1px solid #e2e8f0;
             font-size: 12px;
             font-weight: 700;
-            padding: 3px 8px;
+            padding: 3px 9px;
             border-radius: 6px;
+            white-space: nowrap;
         }
 
-        .btn-schedule-delete {
-            background: #fef2f2;
-            color: #dc2626;
-            border: 1px solid #fee2e2;
-            padding: 6px 12px;
-            border-radius: var(--radius-md);
+        .btn-slot-edit {
+            background: #eff6ff;
+            color: #1d4ed8;
+            border: 1px solid #bfdbfe;
+            padding: 5px 10px;
+            border-radius: 7px;
             font-size: 12px;
             font-weight: 700;
             cursor: pointer;
             display: inline-flex;
             align-items: center;
             gap: 5px;
-            transition: all 0.2s ease;
+            transition: all 0.15s ease;
         }
 
-        .btn-schedule-delete:hover {
+        .btn-slot-edit:hover {
+            background: #dbeafe;
+            border-color: #93c5fd;
+        }
+
+        .btn-slot-delete {
+            background: #fef2f2;
+            color: #dc2626;
+            border: 1px solid #fee2e2;
+            padding: 5px 10px;
+            border-radius: 7px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            transition: all 0.15s ease;
+        }
+
+        .btn-slot-delete:hover {
             background: #fee2e2;
             border-color: #fca5a5;
             color: #b91c1c;
+        }
+
+        .same-days-hint {
+            font-size: 11px;
+            color: #64748b;
+            font-weight: 600;
+            margin-left: 6px;
         }
 
         /* Modal Dialog Styling */
@@ -514,7 +782,6 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            transition: all 0.15s ease;
         }
 
         .modal-close-btn:hover {
@@ -523,17 +790,43 @@
         }
 
         .modal-body-custom {
-            padding: 24px;
+            padding: 22px 24px;
         }
 
         .modal-footer-custom {
-            padding: 16px 24px;
+            padding: 15px 24px;
             background: #f8fafc;
             border-top: 1px solid var(--border-soft);
             display: flex;
             align-items: center;
             justify-content: flex-end;
-            gap: 12px;
+            gap: 10px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text-heading);
+            margin: 0 0 6px 0;
+        }
+
+        .form-control-custom {
+            width: 100%;
+            height: 42px;
+            padding: 8px 14px;
+            border: 1px solid var(--border-soft);
+            border-radius: var(--radius-md);
+            font-size: 13.5px;
+            color: var(--brand-dark);
+            background: #ffffff;
+            box-sizing: border-box;
+        }
+
+        .form-control-custom:focus {
+            outline: none;
+            border-color: var(--brand-primary);
+            box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.15);
         }
 
         .btn-cancel-modal {
@@ -552,19 +845,12 @@
             color: var(--brand-dark);
         }
 
-        @keyframes fadeIn {
-            from { opacity: 0; }
-            to { opacity: 1; }
-        }
-
-        @keyframes slideUp {
-            from { transform: translateY(20px); opacity: 0; }
-            to { transform: translateY(0); opacity: 1; }
-        }
-
         .empty-state {
             padding: 50px 20px;
             text-align: center;
+            background: #ffffff;
+            border-radius: 12px;
+            border: 1px dashed var(--border-soft);
         }
 
         .empty-icon {
@@ -580,17 +866,84 @@
             margin-bottom: 16px;
         }
 
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes slideUp { from { transform: translateY(18px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+        /* Print Container (hidden on screen) */
+        #singleTeacherPrintRoot {
+            display: none;
+        }
+
+        .print-all-header {
+            display: none;
+        }
+
+        @media (max-width: 768px) {
+            .teacher-card-head {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            .teacher-head-right {
+                width: 100%;
+                justify-content: flex-start;
+            }
+        }
+
         @media print {
-            .page-header-wrap, .stats-grid, .quick-form-card, .header-filter-tools, .btn-schedule-delete, #sidebar, .header-container {
+            @page { size: A4 portrait; margin: 12mm; }
+            .sidebar, .top-header, .inst-footer, .sidebar-backdrop,
+            .page-header-wrap, .stats-grid, .content-card-header,
+            .roster-controls-strip, .btn-card-action, .btn-expand-chevron,
+            .col-action, .modal-overlay {
                 display: none !important;
             }
-            .content-card {
-                border: none !important;
-                box-shadow: none !important;
-            }
-            body {
+            html, body, .main-wrapper, .content-container {
+                margin: 0 !important;
+                padding: 0 !important;
+                width: 100% !important;
+                max-width: 100% !important;
                 background: #ffffff !important;
             }
+
+            /* Normal Print All mode */
+            body:not(.printing-single-teacher) .print-all-header {
+                display: block !important;
+                text-align: center;
+                margin-bottom: 16px;
+                padding-bottom: 10px;
+                border-bottom: 2px solid #0f172a;
+            }
+            body:not(.printing-single-teacher) .print-all-header h2 { margin: 0 0 4px; font-size: 20px; color: #0f172a; }
+            body:not(.printing-single-teacher) .print-all-header p { margin: 0; font-size: 12px; color: #475569; }
+            body:not(.printing-single-teacher) .content-card { border: none !important; box-shadow: none !important; margin: 0 !important; }
+            body:not(.printing-single-teacher) .teacher-list-wrap { padding: 0 !important; background: #ffffff !important; gap: 16px; }
+            body:not(.printing-single-teacher) .teacher-card { box-shadow: none !important; border: 1px solid #94a3b8 !important; page-break-inside: avoid; }
+            body:not(.printing-single-teacher) .teacher-card-body { display: block !important; padding: 12px 14px !important; }
+            body:not(.printing-single-teacher) .teacher-card-head { background: #f1f5f9 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; border-bottom: 1px solid #94a3b8 !important; }
+
+            /* Single Teacher Print mode */
+            body.printing-single-teacher .content-card,
+            body.printing-single-teacher .main-wrapper > *:not(#singleTeacherPrintRoot),
+            body.printing-single-teacher .sidebar,
+            body.printing-single-teacher .top-header {
+                display: none !important;
+            }
+            body.printing-single-teacher #singleTeacherPrintRoot {
+                display: block !important;
+                padding: 4px;
+            }
+            .st-print-header {
+                text-align: center;
+                padding-bottom: 12px;
+                margin-bottom: 16px;
+                border-bottom: 2px solid #0f172a;
+            }
+            .st-print-header h2 { margin: 0 0 4px; font-size: 20px; color: #0f172a; }
+            .st-print-header .st-meta { font-size: 13px; color: #334155; font-weight: 700; margin-top: 6px; }
+            .st-print-header .st-sub { font-size: 11.5px; color: #64748b; margin-top: 3px; }
+            .day-group-block { border: 1px solid #94a3b8 !important; page-break-inside: avoid; }
+            .period-table th, .period-table td { border-bottom: 1px solid #cbd5e1 !important; padding: 8px 12px !important; font-size: 12px !important; }
+            .time-badge, .room-pill { border: none !important; background: transparent !important; padding: 0 !important; }
         }
     </style>
 </head>
@@ -600,6 +953,100 @@
         <?php $this->load->view('institution/includes/header'); ?>
         <main class="content-container">
 
+            <?php
+            $day_order = array('Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday');
+            $day_short = array(
+                'Saturday' => 'Sat', 'Sunday' => 'Sun', 'Monday' => 'Mon',
+                'Tuesday' => 'Tue', 'Wednesday' => 'Wed', 'Thursday' => 'Thu', 'Friday' => 'Fri'
+            );
+
+            // Build designation lookup from $teachers
+            $teacher_meta_by_id = array();
+            $teacher_meta_by_name = array();
+            if (!empty($teachers)) {
+                foreach ($teachers as $t) {
+                    $full_name = trim(($t->first_name ?? '') . ' ' . ($t->last_name ?? ''));
+                    $desig = trim((string)($t->designation_name ?? ''));
+                    if ($desig === '') $desig = 'Teacher';
+                    $meta = array(
+                        'id'          => intval($t->id),
+                        'name'        => $full_name,
+                        'designation' => $desig,
+                        'employee_id' => (string)($t->employee_id ?? '')
+                    );
+                    $teacher_meta_by_id[intval($t->id)] = $meta;
+                    if ($full_name !== '') {
+                        $teacher_meta_by_name[strtolower($full_name)] = $meta;
+                    }
+                }
+            }
+
+            // Group schedules by teacher
+            $total_assignments = 0;
+            $unique_subjects = array();
+            $teacher_groups = array();
+
+            if (!empty($schedules)) {
+                foreach ($schedules as $ts) {
+                    $total_assignments++;
+                    if (!empty($ts->subject_name)) $unique_subjects[$ts->subject_name] = true;
+
+                    $tid = intval($ts->teacher_id ?? 0);
+                    $tname = trim((string)($ts->teacher_name ?? ''));
+                    if ($tname === '') $tname = 'Unassigned Teacher';
+
+                    $meta = null;
+                    if ($tid > 0 && isset($teacher_meta_by_id[$tid])) {
+                        $meta = $teacher_meta_by_id[$tid];
+                        $gkey = 'id_' . $tid;
+                    } elseif (isset($teacher_meta_by_name[strtolower($tname)])) {
+                        $meta = $teacher_meta_by_name[strtolower($tname)];
+                        $gkey = 'id_' . $meta['id'];
+                    } else {
+                        $gkey = 'name_' . strtolower($tname);
+                    }
+
+                    if (!isset($teacher_groups[$gkey])) {
+                        $teacher_groups[$gkey] = array(
+                            'key'         => $gkey,
+                            'teacher_id'  => $meta ? $meta['id'] : $tid,
+                            'name'        => $meta ? $meta['name'] : $tname,
+                            'designation' => $meta ? $meta['designation'] : 'Teacher',
+                            'employee_id' => $meta ? $meta['employee_id'] : '',
+                            'slots'       => array()
+                        );
+                    }
+
+                    $teacher_groups[$gkey]['slots'][] = array(
+                        'id'           => intval($ts->id),
+                        'teacher_id'   => intval($ts->teacher_id ?? 0),
+                        'teacher_name' => $tname,
+                        'day'          => (string)($ts->day ?? ''),
+                        'class_id'     => intval($ts->class_id ?? 0),
+                        'class_name'   => (string)($ts->class_name ?? ''),
+                        'section_id'   => intval($ts->section_id ?? 0),
+                        'section_name' => (string)($ts->section_name ?? ''),
+                        'subject_id'   => intval($ts->subject_id ?? 0),
+                        'subject_name' => (string)($ts->subject_name ?? ''),
+                        'start_time'   => substr((string)($ts->start_time ?? ''), 0, 5),
+                        'end_time'     => substr((string)($ts->end_time ?? ''), 0, 5),
+                        'room_no'      => (string)($ts->room_no ?? '')
+                    );
+                }
+            }
+
+            // Sort teachers alphabetically
+            uasort($teacher_groups, function ($a, $b) {
+                return strcasecmp($a['name'], $b['name']);
+            });
+            $teacher_groups = array_values($teacher_groups);
+
+            $teacher_count = count($teacher_groups);
+            $avg_load = $teacher_count > 0 ? round($total_assignments / $teacher_count, 1) : 0;
+            $json_flags = JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP;
+            $inst_name = (string)($institution->school_name ?? 'Institution');
+            ?>
+
             <!-- Top Header -->
             <div class="page-header-wrap">
                 <div>
@@ -607,11 +1054,11 @@
                         <i class="fa-solid fa-chalkboard-user" style="color: #f59e0b;"></i>
                         Teacher Schedule Management
                     </h1>
-                    <p class="page-subtitle">Track faculty teaching loads, assigned lecture periods, daily class routines, and allocated subject distribution.</p>
+                    <p class="page-subtitle">Grouped by teacher with weekly teaching load, expandable day-wise routines, identical-day collapsing, and individual print/export.</p>
                 </div>
                 <div class="header-actions">
-                    <button type="button" class="btn-print-timetable" onclick="window.print()">
-                        <i class="fa-solid fa-print"></i> Print Schedule
+                    <button type="button" class="btn-print-timetable" onclick="printAllSchedules()">
+                        <i class="fa-solid fa-print"></i> Print All
                     </button>
                     <button type="button" class="btn-add-schedule" onclick="openScheduleModal()">
                         <i class="fa-solid fa-plus-circle"></i> Assign Teacher Schedule
@@ -619,72 +1066,52 @@
                 </div>
             </div>
 
+            <!-- Print All Header -->
+            <div class="print-all-header">
+                <h2><?php echo html_escape($inst_name); ?></h2>
+                <p>Faculty Weekly Teaching Schedule &bull; Printed on <?php echo date('d M Y, h:i A'); ?></p>
+            </div>
+
             <!-- Flash Notifications -->
             <?php if (!empty($success)): ?>
-                <div style="background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; padding: 14px 20px; border-radius: var(--radius-md); margin-bottom: 22px; font-weight: 700; display: flex; align-items: center; gap: 10px; box-shadow: 0 2px 8px rgba(16, 185, 129, 0.1);">
+                <div style="background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; padding: 14px 20px; border-radius: var(--radius-md); margin-bottom: 20px; font-weight: 700; display: flex; align-items: center; gap: 10px;">
                     <i class="fa-solid fa-circle-check" style="font-size: 18px; color: #10b981;"></i>
                     <span><?php echo html_escape($success); ?></span>
                 </div>
             <?php endif; ?>
 
             <?php if (!empty($error)): ?>
-                <div style="background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; padding: 14px 20px; border-radius: var(--radius-md); margin-bottom: 22px; font-weight: 700; display: flex; align-items: center; gap: 10px;">
+                <div style="background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; padding: 14px 20px; border-radius: var(--radius-md); margin-bottom: 20px; font-weight: 700; display: flex; align-items: center; gap: 10px;">
                     <i class="fa-solid fa-triangle-exclamation" style="font-size: 18px; color: #ef4444;"></i>
                     <span><?php echo html_escape($error); ?></span>
                 </div>
             <?php endif; ?>
 
-            <!-- Calculated KPI Metrics -->
-            <?php
-            $total_assignments = !empty($schedules) ? count($schedules) : 0;
-            $unique_teachers = array();
-            $unique_subjects = array();
-            $unique_days = array();
-            if (!empty($schedules)) {
-                foreach ($schedules as $ts) {
-                    if (!empty($ts->teacher_name)) $unique_teachers[$ts->teacher_name] = true;
-                    if (!empty($ts->subject_name)) $unique_subjects[$ts->subject_name] = true;
-                    if (!empty($ts->day)) $unique_days[$ts->day] = true;
-                }
-            }
-            $avg_load = count($unique_teachers) > 0 ? round($total_assignments / count($unique_teachers), 1) : 0;
-            ?>
-
+            <!-- KPI Metrics -->
             <div class="stats-grid">
                 <div class="stat-card">
-                    <div class="stat-icon stat-icon-amber">
-                        <i class="fa-solid fa-chalkboard-teacher"></i>
-                    </div>
+                    <div class="stat-icon stat-icon-amber"><i class="fa-solid fa-chalkboard-teacher"></i></div>
                     <div>
-                        <div class="stat-value"><?php echo count($unique_teachers); ?></div>
+                        <div class="stat-value"><?php echo $teacher_count; ?></div>
                         <div class="stat-label">Active Instructors</div>
                     </div>
                 </div>
-
                 <div class="stat-card">
-                    <div class="stat-icon stat-icon-blue">
-                        <i class="fa-solid fa-calendar-check"></i>
-                    </div>
+                    <div class="stat-icon stat-icon-blue"><i class="fa-solid fa-calendar-check"></i></div>
                     <div>
                         <div class="stat-value"><?php echo number_format($total_assignments); ?></div>
                         <div class="stat-label">Total Assigned Periods</div>
                     </div>
                 </div>
-
                 <div class="stat-card">
-                    <div class="stat-icon stat-icon-emerald">
-                        <i class="fa-solid fa-book-open"></i>
-                    </div>
+                    <div class="stat-icon stat-icon-emerald"><i class="fa-solid fa-book-open"></i></div>
                     <div>
                         <div class="stat-value"><?php echo count($unique_subjects); ?></div>
                         <div class="stat-label">Covered Subjects</div>
                     </div>
                 </div>
-
                 <div class="stat-card">
-                    <div class="stat-icon stat-icon-purple">
-                        <i class="fa-solid fa-chart-pie"></i>
-                    </div>
+                    <div class="stat-icon stat-icon-purple"><i class="fa-solid fa-chart-pie"></i></div>
                     <div>
                         <div class="stat-value"><?php echo $avg_load; ?></div>
                         <div class="stat-label">Avg Periods / Teacher</div>
@@ -692,145 +1119,71 @@
                 </div>
             </div>
 
-
-            <!-- Schedule Overview Table Card -->
+            <!-- Grouped Teacher Schedule Card -->
             <div class="content-card">
                 <div class="content-card-header">
                     <div class="card-title-group">
                         <h3>
-                            <i class="fa-solid fa-list-check" style="color: #f59e0b;"></i>
-                            Teacher Duty Roster & Timetable
+                            <i class="fa-solid fa-users-rectangle" style="color: #f59e0b;"></i>
+                            Teacher Duty Roster
                         </h3>
-                        <p>Weekly lecture allocation organized by teacher, day, time, and class</p>
+                        <p>Click any teacher row to expand their day-by-day class schedule</p>
                     </div>
                     <div class="header-filter-tools">
-                        <select id="teacherDayFilter" class="filter-select" onchange="filterTeacherSchedules()">
+                        <select id="teacherDayFilter" class="filter-select" onchange="renderTeacherRoster()">
                             <option value="">All Days</option>
-                            <option value="sunday">Sunday</option>
-                            <option value="monday">Monday</option>
-                            <option value="tuesday">Tuesday</option>
-                            <option value="wednesday">Wednesday</option>
-                            <option value="thursday">Thursday</option>
-                            <option value="friday">Friday</option>
-                            <option value="saturday">Saturday</option>
+                            <?php foreach ($day_order as $d): ?>
+                                <option value="<?php echo html_escape($d); ?>"><?php echo html_escape($d); ?></option>
+                            <?php endforeach; ?>
                         </select>
-                        <select id="teacherClassFilter" class="filter-select" onchange="filterTeacherSchedules()">
+                        <select id="teacherClassFilter" class="filter-select" onchange="renderTeacherRoster()">
                             <option value="">All Classes</option>
                             <?php if (!empty($classes)): ?>
                                 <?php foreach ($classes as $c): ?>
-                                    <option value="<?php echo strtolower(html_escape((string)($c->name ?? ''))); ?>"><?php echo html_escape((string)($c->name ?? '')); ?></option>
+                                    <option value="<?php echo intval($c->id); ?>"><?php echo html_escape((string)($c->name ?? '')); ?></option>
                                 <?php endforeach; ?>
                             <?php endif; ?>
                         </select>
                         <div class="search-box-wrap">
                             <i class="fa-solid fa-magnifying-glass"></i>
-                            <input type="text" id="teacherSearchInput" class="search-input" placeholder="Search teacher, room, subject..." onkeyup="filterTeacherSchedules()">
+                            <input type="text" id="teacherSearchInput" class="search-input" placeholder="Search teacher name..." oninput="renderTeacherRoster()">
                         </div>
                     </div>
                 </div>
 
-                <div class="table-responsive">
-                    <table class="schedule-table" id="teacherScheduleTable">
-                        <thead>
-                            <tr>
-                                <th style="width: 50px; text-align: center;">#</th>
-                                <th>Teacher Name</th>
-                                <th style="width: 110px;">Day</th>
-                                <th style="width: 170px;">Period Time</th>
-                                <th>Class & Section</th>
-                                <th>Subject</th>
-                                <th style="text-align: center;">Room</th>
-                                <th style="text-align: right; width: 110px;">Action</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <?php if (!empty($schedules)): ?>
-                                <?php foreach ($schedules as $idx => $ts): ?>
-                                    <?php $day_lower = strtolower((string)($ts->day ?? '')); ?>
-                                    <tr class="teacher-row-item" 
-                                        data-day="<?php echo $day_lower; ?>"
-                                        data-class="<?php echo strtolower(html_escape((string)($ts->class_name ?? ''))); ?>"
-                                        data-name="<?php echo strtolower(html_escape($ts->teacher_name . ' ' . $ts->class_name . ' ' . $ts->section_name . ' ' . $ts->subject_name . ' ' . $ts->room_no)); ?>">
-                                        <td style="text-align: center; color: #94a3b8; font-weight: 700;">
-                                            <?php echo $idx + 1; ?>
-                                        </td>
-                                        <td>
-                                            <div class="teacher-name-flex">
-                                                <div class="teacher-badge-icon">
-                                                    <i class="fa-solid fa-user-tie"></i>
-                                                </div>
-                                                <div class="teacher-title">
-                                                    <?php echo html_escape((string)($ts->teacher_name ?? '')); ?>
-                                                </div>
-                                            </div>
-                                        </td>
-                                        <td>
-                                            <span class="day-pill day-<?php echo $day_lower; ?>">
-                                                <?php echo html_escape((string)($ts->day ?? '')); ?>
-                                            </span>
-                                        </td>
-                                        <td>
-                                            <div class="time-badge">
-                                                <i class="fa-regular fa-clock" style="color: #64748b;"></i>
-                                                <?php echo date('h:i A', strtotime($ts->start_time)) . ' - ' . date('h:i A', strtotime($ts->end_time)); ?>
-                                            </div>
-                                        </td>
-                                        <td>
-                                            <div class="class-sec-badge">
-                                                <i class="fa-solid fa-graduation-cap" style="color: #f59e0b;"></i>
-                                                <span><?php echo html_escape($ts->class_name . ' (' . $ts->section_name . ')'); ?></span>
-                                            </div>
-                                        </td>
-                                        <td>
-                                            <div class="subject-tag">
-                                                <i class="fa-solid fa-book-open"></i>
-                                                <span><?php echo html_escape((string)($ts->subject_name ?? '')); ?></span>
-                                            </div>
-                                        </td>
-                                        <td style="text-align: center;">
-                                            <span class="room-pill">
-                                                <?php echo html_escape($ts->room_no ?: 'TBA'); ?>
-                                            </span>
-                                        </td>
-                                        <td style="text-align: right; white-space: nowrap;">
-                                            <button type="button" class="btn-schedule-delete" style="background:#eff6ff; color:#1d4ed8; border-color:#bfdbfe; margin-right:4px;" onclick='openEditTeacherScheduleModal(<?php echo json_encode($ts, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP); ?>)'>
-                                                <i class="fa-solid fa-pencil"></i> Edit
-                                            </button>
-                                            <form action="<?php echo site_url('institution/teacher_schedule'); ?>" method="POST" style="display:inline;" onsubmit="return confirm('Are you sure you want to delete this teacher duty slot?');">
-                                                <input type="hidden" name="action" value="delete">
-                                                <input type="hidden" name="id" value="<?php echo $ts->id; ?>">
-                                                <button type="submit" class="btn-schedule-delete">
-                                                    <i class="fa-regular fa-trash-can"></i> Delete
-                                                </button>
-                                            </form>
-                                        </td>
-                                    </tr>
-                                <?php endforeach; ?>
-                            <?php else: ?>
-                                <tr>
-                                    <td colspan="8">
-                                        <div class="empty-state">
-                                            <div class="empty-icon">
-                                                <i class="fa-solid fa-user-clock"></i>
-                                            </div>
-                                            <h4 style="font-size: 16px; font-weight: 800; color: #1e293b; margin: 0 0 6px 0;">No Teacher Schedules Configured Yet</h4>
-                                            <p style="font-size: 13px; color: #64748b; margin: 0 0 16px 0;">Start assigning teaching routines to instructors above.</p>
-                                            <button type="button" class="btn-add-schedule" onclick="openScheduleModal()">
-                                                <i class="fa-solid fa-plus"></i> Assign Teacher Duty
-                                            </button>
-                                        </div>
-                                    </td>
-                                </tr>
-                            <?php endif; ?>
-                        </tbody>
-                    </table>
+                <div class="roster-controls-strip">
+                    <label class="group-toggle-label is-on" id="sameRoutineToggleWrap">
+                        <input type="checkbox" id="groupSameDaysToggle" checked onchange="onToggleSameRoutine()">
+                        <i class="fa-solid fa-layer-group"></i>
+                        <span>Group identical days (e.g. Same routine Sat–Thu)</span>
+                    </label>
+                    <div class="controls-right">
+                        <span class="roster-count-pill" id="rosterCountPill"></span>
+                        <button type="button" class="btn-tool-mini" onclick="expandAllTeachers(true)">
+                            <i class="fa-solid fa-angles-down"></i> Expand All
+                        </button>
+                        <button type="button" class="btn-tool-mini" onclick="expandAllTeachers(false)">
+                            <i class="fa-solid fa-angles-up"></i> Collapse All
+                        </button>
+                    </div>
                 </div>
+
+                <div class="teacher-list-wrap" id="teacherRosterList"></div>
             </div>
 
         </main>
     </div>
 
-    <!-- Modal: Assign Teacher Schedule -->
+    <!-- Dedicated Single-Teacher Print Target -->
+    <div id="singleTeacherPrintRoot"></div>
+
+    <!-- Hidden Delete Form (shared by period Delete buttons) -->
+    <form id="deleteSlotForm" action="<?php echo site_url('institution/teacher_schedule'); ?>" method="POST" style="display:none;">
+        <input type="hidden" name="action" value="delete">
+        <input type="hidden" name="id" id="deleteSlotId" value="">
+    </form>
+
+    <!-- Modal: Assign / Edit Teacher Schedule -->
     <div class="modal-overlay" id="modalSchedule">
         <div class="modal-box">
             <div class="modal-header-custom">
@@ -853,10 +1206,10 @@
                                 <select name="teacher_name" id="tsModalTeacher" class="form-control-custom" required>
                                     <option value="">-- Choose Teacher --</option>
                                     <?php foreach ($teachers as $t): ?>
-                                        <?php $tname = trim($t->first_name . ' ' . $t->last_name); ?>
+                                        <?php $tname = trim(($t->first_name ?? '') . ' ' . ($t->last_name ?? '')); ?>
                                         <option value="<?php echo html_escape($tname); ?>">
                                             <?php echo html_escape($tname); ?>
-                                            <?php if (!empty($t->employee_id)): ?> (ID: <?php echo html_escape((string)($t->employee_id ?? '')); ?>)<?php endif; ?>
+                                            <?php if (!empty($t->employee_id)): ?> (ID: <?php echo html_escape((string)$t->employee_id); ?>)<?php endif; ?>
                                         </option>
                                     <?php endforeach; ?>
                                 </select>
@@ -867,13 +1220,9 @@
                         <div>
                             <label class="form-label">Day *</label>
                             <select name="day" id="tsModalDay" class="form-control-custom" required>
-                                <option value="Sunday">Sunday</option>
-                                <option value="Monday">Monday</option>
-                                <option value="Tuesday">Tuesday</option>
-                                <option value="Wednesday">Wednesday</option>
-                                <option value="Thursday">Thursday</option>
-                                <option value="Saturday">Saturday</option>
-                                <option value="Friday">Friday</option>
+                                <?php foreach ($day_order as $d): ?>
+                                    <option value="<?php echo html_escape($d); ?>"><?php echo html_escape($d); ?></option>
+                                <?php endforeach; ?>
                             </select>
                         </div>
                     </div>
@@ -944,13 +1293,407 @@
     <?php $this->load->view('institution/includes/footer'); ?>
 
     <script>
+        var TS_TEACHERS = <?php echo json_encode($teacher_groups, $json_flags); ?>;
+        var TS_DAY_ORDER = <?php echo json_encode($day_order, $json_flags); ?>;
+        var TS_DAY_SHORT = <?php echo json_encode($day_short, $json_flags); ?>;
+        var TS_INST_NAME = <?php echo json_encode($inst_name, $json_flags); ?>;
+        var TS_EXPANDED = {};
+        var TS_SLOT_MAP = {};
+
+        function tsEsc(s) {
+            return String(s == null ? '' : s)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function tsInitials(name) {
+            var parts = String(name || 'T').trim().split(/\s+/);
+            if (parts.length >= 2) return (parts[0].charAt(0) + parts[1].charAt(0)).toUpperCase();
+            return parts[0].substring(0, 2).toUpperCase();
+        }
+
+        function tsFormatTime(t) {
+            if (!t) return '';
+            var p = String(t).split(':');
+            var h = parseInt(p[0], 10);
+            var m = parseInt(p[1], 10) || 0;
+            if (isNaN(h)) return t;
+            var ampm = h >= 12 ? 'PM' : 'AM';
+            var h12 = h % 12;
+            if (h12 === 0) h12 = 12;
+            return (h12 < 10 ? '0' : '') + h12 + ':' + (m < 10 ? '0' : '') + m + ' ' + ampm;
+        }
+
+        function tsTimeToMin(t) {
+            if (!t) return 0;
+            var p = String(t).split(':');
+            return (parseInt(p[0], 10) || 0) * 60 + (parseInt(p[1], 10) || 0);
+        }
+
+        function tsFormatDayRange(days) {
+            if (!days || !days.length) return '';
+            var idxs = days.map(function(d) { return TS_DAY_ORDER.indexOf(d); }).sort(function(a, b) { return a - b; });
+            var runs = [];
+            var start = idxs[0], prev = idxs[0];
+            for (var i = 1; i < idxs.length; i++) {
+                if (idxs[i] === prev + 1) {
+                    prev = idxs[i];
+                } else {
+                    runs.push([start, prev]);
+                    start = idxs[i];
+                    prev = idxs[i];
+                }
+            }
+            runs.push([start, prev]);
+            return runs.map(function(r) {
+                var a = TS_DAY_SHORT[TS_DAY_ORDER[r[0]]] || TS_DAY_ORDER[r[0]];
+                var b = TS_DAY_SHORT[TS_DAY_ORDER[r[1]]] || TS_DAY_ORDER[r[1]];
+                if (r[1] - r[0] >= 2) return a + '–' + b;
+                if (r[1] - r[0] === 1) return a + ', ' + b;
+                return a;
+            }).join(', ');
+        }
+
+        function tsBuildDayGroups(slots, collapseSameDays) {
+            var byDay = {};
+            slots.forEach(function(s) {
+                if (!byDay[s.day]) byDay[s.day] = [];
+                byDay[s.day].push(s);
+            });
+            var orderedDays = [];
+            TS_DAY_ORDER.forEach(function(d) {
+                if (byDay[d] && byDay[d].length) {
+                    byDay[d].sort(function(a, b) {
+                        return tsTimeToMin(a.start_time) - tsTimeToMin(b.start_time);
+                    });
+                    orderedDays.push(d);
+                }
+            });
+
+            if (!collapseSameDays) {
+                return orderedDays.map(function(d) {
+                    return {
+                        days: [d],
+                        isSame: false,
+                        periods: byDay[d].map(function(s) { return { slot: s, allDaySlots: [s] }; })
+                    };
+                });
+            }
+
+            // Compute signature per day to detect identical daily routines
+            var sigMap = {};
+            var groups = [];
+            orderedDays.forEach(function(d) {
+                var sig = byDay[d].map(function(s) {
+                    return s.start_time + '|' + s.end_time + '|' + s.class_id + '|' + s.section_id + '|' + s.subject_id + '|' + String(s.room_no || '').trim().toLowerCase();
+                }).join('||');
+                if (sigMap[sig] === undefined) {
+                    sigMap[sig] = groups.length;
+                    groups.push({
+                        days: [d],
+                        dayLists: [byDay[d]],
+                        isSame: false
+                    });
+                } else {
+                    groups[sigMap[sig]].days.push(d);
+                    groups[sigMap[sig]].dayLists.push(byDay[d]);
+                }
+            });
+
+            return groups.map(function(g) {
+                var baseList = g.dayLists[0];
+                var periods = baseList.map(function(s, idx) {
+                    var matching = g.dayLists.map(function(dl) { return dl[idx]; });
+                    return { slot: s, allDaySlots: matching };
+                });
+                return {
+                    days: g.days,
+                    isSame: g.days.length > 1,
+                    periods: periods
+                };
+            });
+        }
+
+        function tsRenderDayGroupsHtml(dayGroups, forPrint) {
+            var html = '';
+            dayGroups.forEach(function(g) {
+                var dayCount = g.days.length;
+                var periodCount = g.periods.length;
+                html += '<div class="day-group-block">';
+                html += '<div class="day-group-header' + (g.isSame ? ' is-same-routine' : '') + '">';
+                html += '<div class="day-group-label-wrap">';
+                if (g.isSame) {
+                    var rangeLabel = tsFormatDayRange(g.days);
+                    html += '<span class="same-routine-badge"><i class="fa-solid fa-layer-group"></i> Same routine ' + tsEsc(rangeLabel) + '</span>';
+                    html += '<span class="day-group-meta">' + dayCount + ' days</span>';
+                } else {
+                    var d = g.days[0];
+                    html += '<span class="day-pill day-' + tsEsc(d.toLowerCase()) + '"><i class="fa-regular fa-calendar"></i> ' + tsEsc(d) + '</span>';
+                }
+                html += '</div>';
+                html += '<span class="day-group-meta">' + periodCount + ' period' + (periodCount === 1 ? '' : 's') + (g.isSame ? ' / day' : '') + '</span>';
+                html += '</div>';
+
+                html += '<div class="table-responsive"><table class="period-table"><thead><tr>';
+                html += '<th style="width:170px;">Time</th>';
+                html += '<th>Class &amp; Section</th>';
+                html += '<th>Subject</th>';
+                html += '<th style="width:110px; text-align:center;">Room</th>';
+                if (!forPrint) {
+                    html += '<th class="col-action" style="width:170px; text-align:right;">Action</th>';
+                }
+                html += '</tr></thead><tbody>';
+
+                g.periods.forEach(function(p) {
+                    var s = p.slot;
+                    var secText = s.section_name ? ' (' + tsEsc(s.section_name) + ')' : '';
+                    var subjText = (s.subject_id === 0 && !s.subject_name) ? 'Break / Tiffin' : (s.subject_name || 'N/A');
+                    html += '<tr>';
+                    html += '<td><span class="time-badge"><i class="fa-regular fa-clock" style="color:#64748b;"></i> ' + tsEsc(tsFormatTime(s.start_time) + ' – ' + tsFormatTime(s.end_time)) + '</span></td>';
+                    html += '<td><span class="class-sec-badge"><i class="fa-solid fa-graduation-cap" style="color:#f59e0b;"></i> ' + tsEsc(s.class_name || 'TBA') + secText + '</span></td>';
+                    html += '<td><span class="subject-tag"><i class="fa-solid fa-book-open"></i> ' + tsEsc(subjText) + '</span></td>';
+                    html += '<td style="text-align:center;"><span class="room-pill">' + tsEsc(s.room_no || 'TBA') + '</span></td>';
+                    if (!forPrint) {
+                        html += '<td class="col-action" style="text-align:right; white-space:nowrap;">';
+                        html += '<button type="button" class="btn-slot-edit" onclick="tsEditSlot(' + s.id + ')" title="Edit ' + tsEsc(s.day) + ' period"><i class="fa-solid fa-pencil"></i> Edit</button> ';
+                        html += '<button type="button" class="btn-slot-delete" onclick="tsDeleteSlot(' + s.id + ')" title="Delete ' + tsEsc(s.day) + ' period"><i class="fa-regular fa-trash-can"></i> Delete</button>';
+                        if (g.isSame) {
+                            html += '<div class="same-days-hint">Edits ' + tsEsc(TS_DAY_SHORT[s.day] || s.day) + ' slot</div>';
+                        }
+                        html += '</td>';
+                    }
+                    html += '</tr>';
+                });
+
+                html += '</tbody></table></div></div>';
+            });
+            return html;
+        }
+
+        function onToggleSameRoutine() {
+            var cb = document.getElementById('groupSameDaysToggle');
+            var wrap = document.getElementById('sameRoutineToggleWrap');
+            if (wrap && cb) wrap.classList.toggle('is-on', cb.checked);
+            renderTeacherRoster();
+        }
+
+        function toggleTeacherCard(key) {
+            TS_EXPANDED[key] = !TS_EXPANDED[key];
+            var card = document.querySelector('.teacher-card[data-key="' + CSS.escape(key) + '"]');
+            if (card) card.classList.toggle('is-open', !!TS_EXPANDED[key]);
+        }
+
+        function expandAllTeachers(open) {
+            document.querySelectorAll('#teacherRosterList .teacher-card').forEach(function(card) {
+                var key = card.getAttribute('data-key');
+                TS_EXPANDED[key] = !!open;
+                card.classList.toggle('is-open', !!open);
+            });
+        }
+
+        function getFilteredTeachers() {
+            var query = (document.getElementById('teacherSearchInput').value || '').toLowerCase().trim();
+            var dayVal = document.getElementById('teacherDayFilter').value || '';
+            var classVal = document.getElementById('teacherClassFilter').value || '';
+
+            var out = [];
+            TS_TEACHERS.forEach(function(t) {
+                if (query) {
+                    var hay = (t.name + ' ' + t.designation + ' ' + (t.employee_id || '')).toLowerCase();
+                    if (hay.indexOf(query) === -1) return;
+                }
+                var slots = t.slots.filter(function(s) {
+                    if (dayVal && s.day !== dayVal) return false;
+                    if (classVal && String(s.class_id) !== String(classVal)) return false;
+                    return true;
+                });
+                if (!slots.length) return;
+                out.push({
+                    key: t.key,
+                    name: t.name,
+                    designation: t.designation,
+                    employee_id: t.employee_id,
+                    totalWeekly: t.slots.length,
+                    slots: slots
+                });
+            });
+            return out;
+        }
+
+        function renderTeacherRoster() {
+            TS_SLOT_MAP = {};
+            TS_TEACHERS.forEach(function(t) {
+                t.slots.forEach(function(s) { TS_SLOT_MAP[s.id] = s; });
+            });
+
+            var listEl = document.getElementById('teacherRosterList');
+            var countPill = document.getElementById('rosterCountPill');
+            var dayVal = document.getElementById('teacherDayFilter').value || '';
+            var collapseSame = !!(document.getElementById('groupSameDaysToggle') && document.getElementById('groupSameDaysToggle').checked) && !dayVal;
+
+            var filtered = getFilteredTeachers();
+            if (countPill) {
+                countPill.textContent = filtered.length + ' teacher' + (filtered.length === 1 ? '' : 's') + ' shown';
+            }
+
+            if (!TS_TEACHERS.length) {
+                listEl.innerHTML = '<div class="empty-state">' +
+                    '<div class="empty-icon"><i class="fa-solid fa-user-clock"></i></div>' +
+                    '<h4 style="font-size:16px; font-weight:800; color:#1e293b; margin:0 0 6px 0;">No Teacher Schedules Configured Yet</h4>' +
+                    '<p style="font-size:13px; color:#64748b; margin:0 0 16px 0;">Start assigning teaching routines to instructors above.</p>' +
+                    '<button type="button" class="btn-add-schedule" onclick="openScheduleModal()"><i class="fa-solid fa-plus"></i> Assign Teacher Duty</button>' +
+                    '</div>';
+                return;
+            }
+
+            if (!filtered.length) {
+                listEl.innerHTML = '<div class="empty-state">' +
+                    '<div class="empty-icon"><i class="fa-solid fa-magnifying-glass"></i></div>' +
+                    '<h4 style="font-size:15px; font-weight:800; color:#1e293b; margin:0 0 6px 0;">No Matching Teachers Found</h4>' +
+                    '<p style="font-size:13px; color:#64748b; margin:0;">Try changing the search name, day, or class filter.</p>' +
+                    '</div>';
+                return;
+            }
+
+            var html = '';
+            filtered.forEach(function(t) {
+                var dayGroups = tsBuildDayGroups(t.slots, collapseSame);
+                var activeDays = {};
+                t.slots.forEach(function(s) { activeDays[s.day] = true; });
+                var dayNum = Object.keys(activeDays).length;
+                var isOpen = !!TS_EXPANDED[t.key];
+                var safeKey = tsEsc(t.key);
+                var showingFiltered = (t.slots.length !== t.totalWeekly);
+
+                html += '<div class="teacher-card' + (isOpen ? ' is-open' : '') + '" data-key="' + safeKey + '">';
+                html += '<div class="teacher-card-head" onclick="toggleTeacherCard(\'' + safeKey + '\')">';
+
+                html += '<div class="teacher-identity">';
+                html += '<div class="teacher-avatar">' + tsEsc(tsInitials(t.name)) + '</div>';
+                html += '<div class="teacher-meta">';
+                html += '<div class="teacher-name-row">';
+                html += '<span class="teacher-name-text">' + tsEsc(t.name) + '</span>';
+                html += '<span class="teacher-desig-badge"><i class="fa-solid fa-id-badge" style="color:#f59e0b;"></i> ' + tsEsc(t.designation) + '</span>';
+                html += '</div>';
+                html += '<div class="teacher-sub-info">';
+                html += '<span><i class="fa-regular fa-calendar-days"></i> ' + dayNum + ' active day' + (dayNum === 1 ? '' : 's') + '</span>';
+                if (t.employee_id) {
+                    html += '<span><i class="fa-solid fa-hashtag"></i> ID: ' + tsEsc(t.employee_id) + '</span>';
+                }
+                if (collapseSame && dayGroups.some(function(g) { return g.isSame; })) {
+                    html += '<span style="color:#15803d; font-weight:700;"><i class="fa-solid fa-layer-group"></i> Same days grouped</span>';
+                }
+                html += '</div>';
+                html += '</div></div>';
+
+                html += '<div class="teacher-head-right">';
+                html += '<span class="weekly-load-pill"><i class="fa-solid fa-clock"></i> ' + (showingFiltered ? (t.slots.length + ' / ' + t.totalWeekly) : t.totalWeekly) + ' class' + (t.totalWeekly === 1 ? '' : 'es') + ' / week</span>';
+                html += '<button type="button" class="btn-card-action" onclick="event.stopPropagation(); printSingleTeacher(\'' + safeKey + '\');" title="Print this teacher\'s schedule"><i class="fa-solid fa-print"></i> Print</button>';
+                html += '<button type="button" class="btn-card-action" onclick="event.stopPropagation(); exportTeacherCsv(\'' + safeKey + '\');" title="Export CSV"><i class="fa-solid fa-file-csv"></i> Export</button>';
+                html += '<button type="button" class="btn-expand-chevron" onclick="event.stopPropagation(); toggleTeacherCard(\'' + safeKey + '\');" title="Expand / Collapse"><i class="fa-solid fa-chevron-down"></i></button>';
+                html += '</div></div>';
+
+                html += '<div class="teacher-card-body">' + tsRenderDayGroupsHtml(dayGroups, false) + '</div>';
+                html += '</div>';
+            });
+
+            listEl.innerHTML = html;
+        }
+
+        function findTeacherByKey(key) {
+            for (var i = 0; i < TS_TEACHERS.length; i++) {
+                if (TS_TEACHERS[i].key === key) return TS_TEACHERS[i];
+            }
+            return null;
+        }
+
+        function printSingleTeacher(key) {
+            var t = findTeacherByKey(key);
+            if (!t) return;
+            var collapseSame = !!(document.getElementById('groupSameDaysToggle') && document.getElementById('groupSameDaysToggle').checked);
+            var dayGroups = tsBuildDayGroups(t.slots, collapseSame);
+
+            var root = document.getElementById('singleTeacherPrintRoot');
+            root.innerHTML = '<div class="st-print-header">' +
+                '<h2>' + tsEsc(TS_INST_NAME) + '</h2>' +
+                '<div class="st-meta">' + tsEsc(t.name) + ' &mdash; ' + tsEsc(t.designation) + ' &bull; ' + t.slots.length + ' classes / week</div>' +
+                '<div class="st-sub">Individual Teacher Weekly Schedule &bull; Printed on ' + tsEsc(new Date().toLocaleString()) + '</div>' +
+                '</div>' +
+                tsRenderDayGroupsHtml(dayGroups, true);
+
+            document.body.classList.add('printing-single-teacher');
+            window.print();
+            setTimeout(function() {
+                document.body.classList.remove('printing-single-teacher');
+                root.innerHTML = '';
+            }, 300);
+        }
+
+        function printAllSchedules() {
+            document.body.classList.remove('printing-single-teacher');
+            window.print();
+        }
+
+        function csvCell(v) {
+            var s = String(v == null ? '' : v);
+            if (/[",\n\r]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+            return s;
+        }
+
+        function exportTeacherCsv(key) {
+            var t = findTeacherByKey(key);
+            if (!t) return;
+            var sorted = t.slots.slice().sort(function(a, b) {
+                var da = TS_DAY_ORDER.indexOf(a.day);
+                var db = TS_DAY_ORDER.indexOf(b.day);
+                if (da !== db) return da - db;
+                return tsTimeToMin(a.start_time) - tsTimeToMin(b.start_time);
+            });
+            var lines = [['Teacher', 'Designation', 'Day', 'Start Time', 'End Time', 'Class', 'Section', 'Subject', 'Room'].map(csvCell).join(',')];
+            sorted.forEach(function(s) {
+                lines.push([
+                    t.name, t.designation, s.day,
+                    tsFormatTime(s.start_time), tsFormatTime(s.end_time),
+                    s.class_name, s.section_name, s.subject_name || 'Break / Tiffin', s.room_no || 'TBA'
+                ].map(csvCell).join(','));
+            });
+            var blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+            var url = URL.createObjectURL(blob);
+            var a = document.createElement('a');
+            a.href = url;
+            a.download = t.name.toLowerCase().replace(/[^a-z0-9]+/g, '_') + '_schedule.csv';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(function() { URL.revokeObjectURL(url); }, 1000);
+        }
+
+        function tsEditSlot(id) {
+            var s = TS_SLOT_MAP[id];
+            if (!s) return;
+            openEditTeacherScheduleModal(s);
+        }
+
+        function tsDeleteSlot(id) {
+            if (!confirm('Are you sure you want to delete this teacher duty slot?')) return;
+            document.getElementById('deleteSlotId').value = id;
+            document.getElementById('deleteSlotForm').submit();
+        }
+
+        window.addEventListener('afterprint', function() {
+            document.body.classList.remove('printing-single-teacher');
+        });
+
         function openScheduleModal() {
             document.getElementById('tsModalAction').value = 'add';
             document.getElementById('tsModalId').value = '';
             document.querySelector('#modalSchedule .modal-title-custom').innerHTML = '<i class="fa-solid fa-chalkboard-user" style="color: #f59e0b;"></i> Assign Teacher Schedule';
             document.getElementById('tsModalSubmit').innerHTML = '<i class="fa-solid fa-check"></i> Save Assignment';
             document.getElementById('tsModalTeacher').value = '';
-            document.getElementById('tsModalDay').value = 'Sunday';
+            document.getElementById('tsModalDay').value = 'Saturday';
             document.getElementById('modalTeacherClassSelect').value = '';
             document.getElementById('modalTeacherSectionSelect').value = '';
             document.getElementById('modalTeacherSubjectSelect').value = '';
@@ -966,8 +1709,16 @@
             document.getElementById('tsModalId').value = ts.id || '';
             document.querySelector('#modalSchedule .modal-title-custom').innerHTML = '<i class="fa-solid fa-pencil" style="color: #f59e0b;"></i> Edit Teacher Schedule';
             document.getElementById('tsModalSubmit').innerHTML = '<i class="fa-solid fa-check"></i> Update Assignment';
-            document.getElementById('tsModalTeacher').value = ts.teacher_name || '';
-            document.getElementById('tsModalDay').value = ts.day || 'Sunday';
+            var teacherSel = document.getElementById('tsModalTeacher');
+            teacherSel.value = ts.teacher_name || '';
+            if (teacherSel.tagName === 'SELECT' && !teacherSel.value && ts.teacher_name) {
+                var opt = document.createElement('option');
+                opt.value = ts.teacher_name;
+                opt.textContent = ts.teacher_name;
+                teacherSel.appendChild(opt);
+                teacherSel.value = ts.teacher_name;
+            }
+            document.getElementById('tsModalDay').value = ts.day || 'Saturday';
             document.getElementById('modalTeacherClassSelect').value = ts.class_id || '';
             filterSectionOptions('modalTeacherClassSelect', 'modalTeacherSectionSelect', 'modalTeacherSubjectSelect');
             document.getElementById('modalTeacherSectionSelect').value = ts.section_id || '';
@@ -982,76 +1733,39 @@
             document.getElementById('modalSchedule').classList.remove('active');
         }
 
-        // Close on escape key
         document.addEventListener('keydown', function(e) {
-            if (e.key === 'Escape') {
-                closeScheduleModal();
-            }
+            if (e.key === 'Escape') closeScheduleModal();
         });
 
-        // Close modal on clicking backdrop
         window.addEventListener('click', function(e) {
-            const ms = document.getElementById('modalSchedule');
+            var ms = document.getElementById('modalSchedule');
             if (e.target === ms) closeScheduleModal();
         });
 
-        // Filter sections and subjects according to selected class
         function filterSectionOptions(classSelectId, sectionSelectId, subjectSelectId) {
-            const classSelect = document.getElementById(classSelectId);
-            const sectionSelect = document.getElementById(sectionSelectId);
-            const subjectSelect = document.getElementById(subjectSelectId);
+            var classSelect = document.getElementById(classSelectId);
+            var sectionSelect = document.getElementById(sectionSelectId);
+            var subjectSelect = document.getElementById(subjectSelectId);
             if (!classSelect) return;
 
-            const selectedClassId = classSelect.value;
+            var selectedClassId = classSelect.value;
 
             if (sectionSelect) {
-                const secOptions = sectionSelect.querySelectorAll('option');
-                secOptions.forEach(opt => {
-                    const cId = opt.getAttribute('data-class');
-                    if (!cId || !selectedClassId || cId === selectedClassId) {
-                        opt.style.display = '';
-                    } else {
-                        opt.style.display = 'none';
-                    }
+                sectionSelect.querySelectorAll('option').forEach(function(opt) {
+                    var cId = opt.getAttribute('data-class');
+                    opt.style.display = (!cId || !selectedClassId || cId === selectedClassId) ? '' : 'none';
                 });
             }
 
             if (subjectSelect) {
-                const subOptions = subjectSelect.querySelectorAll('option');
-                subOptions.forEach(opt => {
-                    const cId = opt.getAttribute('data-class');
-                    if (!cId || !selectedClassId || cId === selectedClassId) {
-                        opt.style.display = '';
-                    } else {
-                        opt.style.display = 'none';
-                    }
+                subjectSelect.querySelectorAll('option').forEach(function(opt) {
+                    var cId = opt.getAttribute('data-class');
+                    opt.style.display = (!cId || !selectedClassId || cId === selectedClassId) ? '' : 'none';
                 });
             }
         }
 
-        // Client-side search and filters
-        function filterTeacherSchedules() {
-            const query = document.getElementById('teacherSearchInput').value.toLowerCase().trim();
-            const dayVal = document.getElementById('teacherDayFilter').value.toLowerCase();
-            const classVal = document.getElementById('teacherClassFilter').value.toLowerCase();
-            const rows = document.querySelectorAll('#teacherScheduleTable tbody tr.teacher-row-item');
-
-            rows.forEach(row => {
-                const rowDay = (row.getAttribute('data-day') || '').toLowerCase();
-                const rowClass = (row.getAttribute('data-class') || '').toLowerCase();
-                const rowText = row.innerText.toLowerCase();
-
-                const matchesSearch = !query || rowText.includes(query);
-                const matchesDay = !dayVal || rowDay === dayVal;
-                const matchesClass = !classVal || rowClass === classVal;
-
-                if (matchesSearch && matchesDay && matchesClass) {
-                    row.style.display = '';
-                } else {
-                    row.style.display = 'none';
-                }
-            });
-        }
+        document.addEventListener('DOMContentLoaded', renderTeacherRoster);
     </script>
 </body>
 </html>

@@ -862,6 +862,9 @@
                     <p class="page-subtitle">Configure weekly period routines, time durations, assigned teachers, and classroom allocations per grade division.</p>
                 </div>
                 <div class="header-actions">
+                    <a href="<?php echo site_url('institution/bulk_class_schedule'); ?>" class="btn-print-routine" style="text-decoration:none;">
+                        <i class="fa-solid fa-table-list"></i> Bulk Editor (All Classes)
+                    </a>
                     <button type="button" class="btn-print-routine" onclick="window.print()">
                         <i class="fa-solid fa-print"></i> Print Routine
                     </button>
@@ -1062,7 +1065,7 @@
                                             </div>
                                         </td>
                                         <td class="col-action" style="text-align: right; white-space: nowrap;">
-                                            <button type="button" class="btn-schedule-delete" style="background:#eff6ff; color:#1d4ed8; border-color:#bfdbfe; margin-right:4px;" onclick='openEditScheduleModal(<?php echo json_encode($sc, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP); ?>)'>
+                                            <button type="button" class="btn-schedule-delete" style="background:#eff6ff; color:#1d4ed8; border-color:#bfdbfe; margin-right:4px;" onclick='openBulkEditRoutine(<?php echo json_encode($sc, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP); ?>)'>
                                                 <i class="fa-solid fa-pencil"></i> Edit
                                             </button>
                                             <form action="<?php echo site_url('institution/class_schedule'); ?>" method="POST" style="display:inline;" onsubmit="return confirm('Are you sure you want to delete this routine slot?');">
@@ -1216,7 +1219,7 @@
     <div class="modal-overlay" id="modalBulkRoutine">
         <div class="modal-box modal-box-wide">
             <div class="modal-header-custom">
-                <h3 class="modal-title-custom">
+                <h3 class="modal-title-custom" id="bulkModalTitle">
                     <i class="fa-solid fa-calendar-plus" style="color: #f59e0b;"></i>
                     Build Full Day Routine
                 </h3>
@@ -1225,7 +1228,9 @@
                 </button>
             </div>
             <form action="<?php echo site_url('institution/class_schedule'); ?>" method="POST" id="bulkRoutineForm" onsubmit="return submitBulkRoutine();">
-                <input type="hidden" name="action" value="bulk_save">
+                <input type="hidden" name="action" id="bulkFormAction" value="bulk_save">
+                <input type="hidden" name="class_id" id="bulkClassHidden" value="" disabled>
+                <input type="hidden" name="source_section_id" id="bulkSourceSection" value="" disabled>
                 <div class="bulk-modal-body">
 
                     <div class="bulk-top-grid">
@@ -1286,7 +1291,7 @@
                         <button type="button" class="btn-mini" onclick="bulkCopyRoutine()">
                             <i class="fa-solid fa-copy"></i> Copy
                         </button>
-                        <label style="display:inline-flex; align-items:center; gap:7px; font-size:12.5px; font-weight:700; color:#475569; margin-left:auto;">
+                        <label id="bulkReplaceWrap" style="display:inline-flex; align-items:center; gap:7px; font-size:12.5px; font-weight:700; color:#475569; margin-left:auto;">
                             <input type="checkbox" id="bulkReplaceExisting" name="replace_existing" value="1" style="width:15px; height:15px; cursor:pointer;">
                             Replace existing routine of selected day/section
                         </label>
@@ -1310,11 +1315,11 @@
                     <div class="bulk-summary" id="bulkSummary" style="margin-top:14px;"></div>
                 </div>
                 <div class="modal-footer-custom">
-                    <span style="margin-right:auto; font-size:12px; color:#94a3b8; font-weight:600;">
+                    <span id="bulkFooterNote" style="margin-right:auto; font-size:12px; color:#94a3b8; font-weight:600;">
                         <i class="fa-solid fa-circle-info"></i> All rows save together for every selected day &amp; section.
                     </span>
                     <button type="button" class="btn-cancel-modal" onclick="closeBulkRoutineModal()">Cancel</button>
-                    <button type="submit" class="btn-add-schedule">
+                    <button type="submit" class="btn-add-schedule" id="bulkSubmitBtn">
                         <i class="fa-solid fa-check"></i> Save Full Routine
                     </button>
                 </div>
@@ -1358,10 +1363,12 @@
             if (!empty($schedules)) {
                 foreach ($schedules as $sc) {
                     $ex_js[] = array(
+                        'id'         => intval($sc->id),
                         'class_id'   => intval($sc->class_id),
                         'section_id' => intval($sc->section_id),
                         'day'        => (string)$sc->day,
                         'subject_id' => intval($sc->subject_id),
+                        'is_break'   => (intval($sc->subject_id) === 0),
                         'subject'    => (string)($sc->subject_name ?? ''),
                         'start_time' => substr((string)$sc->start_time, 0, 5),
                         'end_time'   => substr((string)$sc->end_time, 0, 5),
@@ -1372,6 +1379,13 @@
             }
             echo json_encode($ex_js);
         ?>;
+
+        var BULK_MODE = 'add';
+        var BULK_SECTION_PRESELECT = null;
+
+        function bulkEsc(s) {
+            return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
 
         function bulkTimeToMin(t) {
             if (!t) return 0;
@@ -1410,13 +1424,14 @@
                 if (String(s.class_id) !== String(cls)) return;
                 found++;
                 var lbl = document.createElement('label');
-                lbl.className = 'chip-toggle on';
+                var isOn = (BULK_SECTION_PRESELECT === null) ? true : (BULK_SECTION_PRESELECT.indexOf(String(s.id)) !== -1);
+                lbl.className = 'chip-toggle' + (isOn ? ' on' : '');
                 lbl.setAttribute('onclick', 'setTimeout(bulkSyncChips, 0)');
                 var cb = document.createElement('input');
                 cb.type = 'checkbox';
                 cb.name = 'section_ids[]';
                 cb.value = s.id;
-                cb.checked = true;
+                cb.checked = isOn;
                 lbl.appendChild(cb);
                 lbl.appendChild(document.createTextNode(s.name));
                 wrap.appendChild(lbl);
@@ -1429,19 +1444,29 @@
         function bulkSubjectOptions(selectedId) {
             var cls = document.getElementById('bulkClassSelect').value;
             var html = '<option value="">-- Subject --</option>';
+            var found = false;
             BULK_SUBJECTS.forEach(function(s) {
                 if (cls && String(s.class_id) !== String(cls)) return;
-                html += '<option value="' + s.id + '"' + (String(s.id) === String(selectedId) ? ' selected' : '') + '>' + s.name.replace(/</g, '&lt;') + '</option>';
+                if (String(s.id) === String(selectedId)) found = true;
+                html += '<option value="' + s.id + '"' + (String(s.id) === String(selectedId) ? ' selected' : '') + '>' + bulkEsc(s.name) + '</option>';
             });
+            if (selectedId && !found) {
+                html += '<option value="' + selectedId + '" selected>Subject #' + selectedId + '</option>';
+            }
             return html;
         }
 
         function bulkTeacherOptions(selectedName) {
             var html = '<option value="">-- Teacher --</option>';
+            var found = false;
             BULK_TEACHERS.forEach(function(t) {
                 if (!t.name) return;
-                html += '<option value="' + t.name.replace(/"/g, '&quot;') + '"' + (t.name === selectedName ? ' selected' : '') + '>' + t.name.replace(/</g, '&lt;') + '</option>';
+                if (t.name === selectedName) found = true;
+                html += '<option value="' + bulkEsc(t.name) + '"' + (t.name === selectedName ? ' selected' : '') + '>' + bulkEsc(t.name) + '</option>';
             });
+            if (selectedName && !found) {
+                html += '<option value="' + bulkEsc(selectedName) + '" selected>' + bulkEsc(selectedName) + '</option>';
+            }
             return html;
         }
 
@@ -1585,7 +1610,8 @@
             if (!list.length) { alert('No periods found for that routine.'); return; }
             document.getElementById('bulkRowsBody').innerHTML = '';
             list.forEach(function(e) {
-                bulkAddRow(e.subject_id, e.start_time, e.end_time, e.teacher, e.room_no, false);
+                var isBrk = !!(e.is_break || parseInt(e.subject_id, 10) === 0);
+                bulkAddRow(e.subject_id, e.start_time, e.end_time, e.teacher, e.room_no, isBrk);
             });
             bulkRenumber();
         }
@@ -1596,7 +1622,11 @@
             var rows = document.querySelectorAll('#bulkRowsBody .bulk-row').length;
             var el = document.getElementById('bulkSummary');
             if (!el) return;
-            el.innerHTML = '<b>' + rows + '</b> period row(s) × <b>' + days + '</b> day(s) × <b>' + secs + '</b> section(s) = <b>' + (rows * days * secs) + '</b> routine slot(s) will be created.';
+            if (BULK_MODE === 'edit') {
+                el.innerHTML = 'Saving will <b>replace</b> the selected routine with <b>' + rows + '</b> period row(s) across <b>' + days + '</b> day(s) × <b>' + secs + '</b> section(s). Removed rows will be deleted.';
+            } else {
+                el.innerHTML = '<b>' + rows + '</b> period row(s) × <b>' + days + '</b> day(s) × <b>' + secs + '</b> section(s) = <b>' + (rows * days * secs) + '</b> routine slot(s) will be created.';
+            }
             bulkCheckConflicts();
         }
 
@@ -1634,6 +1664,23 @@
         }
 
         function openBulkRoutineModal() {
+            BULK_MODE = 'add';
+            BULK_SECTION_PRESELECT = null;
+            var clsSel = document.getElementById('bulkClassSelect');
+            clsSel.disabled = false;
+            var clsHidden = document.getElementById('bulkClassHidden');
+            clsHidden.disabled = true;
+            clsHidden.value = '';
+            var srcSec = document.getElementById('bulkSourceSection');
+            srcSec.disabled = true;
+            srcSec.value = '';
+            document.getElementById('bulkFormAction').value = 'bulk_save';
+            document.getElementById('bulkReplaceWrap').style.display = 'inline-flex';
+            document.getElementById('bulkModalTitle').innerHTML = '<i class="fa-solid fa-calendar-plus" style="color: #f59e0b;"></i> Build Full Day Routine';
+            document.getElementById('bulkSubmitBtn').innerHTML = '<i class="fa-solid fa-check"></i> Save Full Routine';
+            document.getElementById('bulkFooterNote').innerHTML = '<i class="fa-solid fa-circle-info"></i> All rows save together for every selected day &amp; section.';
+            document.getElementById('bulkConflictBox').classList.remove('show');
+            document.getElementById('bulkConflictBox').innerHTML = '';
             document.getElementById('bulkClassSelect').value = '';
             document.getElementById('bulkRowsBody').innerHTML = '';
             document.getElementById('bulkReplaceExisting').checked = false;
@@ -1648,6 +1695,56 @@
             document.getElementById('modalBulkRoutine').classList.add('active');
         }
 
+        function openBulkEditRoutine(sc) {
+            if (!sc) return;
+            BULK_MODE = 'edit';
+            var cls = String(sc.class_id || '');
+            var sec = String(sc.section_id || '');
+            var day = sc.day || 'Sunday';
+            if (!cls || !sec || !day) { alert('Cannot edit: routine slot is missing class/section/day.'); return; }
+
+            var clsSel = document.getElementById('bulkClassSelect');
+            clsSel.disabled = false;
+            clsSel.value = cls;
+            clsSel.disabled = true;
+            var clsHidden = document.getElementById('bulkClassHidden');
+            clsHidden.value = cls;
+            clsHidden.disabled = false;
+            var srcSec = document.getElementById('bulkSourceSection');
+            srcSec.value = sec;
+            srcSec.disabled = false;
+
+            document.getElementById('bulkFormAction').value = 'bulk_update';
+            document.getElementById('bulkReplaceWrap').style.display = 'none';
+            document.getElementById('bulkModalTitle').innerHTML = '<i class="fa-solid fa-pen-to-square" style="color: #f59e0b;"></i> Edit Full Day Routine — ' + bulkEsc(sc.class_name || 'Class') + ' (' + bulkEsc(sc.section_name || 'Section') + ') • ' + bulkEsc(day);
+            document.getElementById('bulkSubmitBtn').innerHTML = '<i class="fa-solid fa-check"></i> Update Routine';
+            document.getElementById('bulkFooterNote').innerHTML = '<i class="fa-solid fa-circle-info"></i> Saving replaces the full routine for selected day(s) &amp; section(s); removed rows are deleted.';
+            document.getElementById('bulkConflictBox').classList.remove('show');
+            document.getElementById('bulkConflictBox').innerHTML = '';
+
+            document.querySelectorAll('#bulkDayChips input').forEach(function(cb) { cb.checked = (cb.value === day); });
+            BULK_SECTION_PRESELECT = [sec];
+            bulkRenderSections();
+
+            var list = BULK_EXISTING.filter(function(e) {
+                return String(e.class_id) === cls && String(e.section_id) === sec && e.day === day;
+            }).sort(function(a, b) { return bulkTimeToMin(a.start_time) - bulkTimeToMin(b.start_time); });
+
+            document.getElementById('bulkRowsBody').innerHTML = '';
+            if (list.length) {
+                list.forEach(function(e) {
+                    var isBrk = !!(e.is_break || parseInt(e.subject_id, 10) === 0);
+                    bulkAddRow(e.subject_id, e.start_time, e.end_time, e.teacher, e.room_no, isBrk);
+                });
+                document.getElementById('bulkFirstStart').value = list[0].start_time || '09:00';
+            } else {
+                bulkAddRow();
+            }
+            bulkSyncChips();
+            bulkRenumber();
+            document.getElementById('modalBulkRoutine').classList.add('active');
+        }
+
         function closeBulkRoutineModal() {
             document.getElementById('modalBulkRoutine').classList.remove('active');
         }
@@ -1658,7 +1755,13 @@
             if (!document.querySelectorAll('#bulkDayChips input:checked').length) { alert('Please select at least one day.'); return false; }
             if (!document.querySelectorAll('#bulkSectionChips input:checked').length) { alert('Please select at least one section.'); return false; }
             var rows = document.querySelectorAll('#bulkRowsBody .bulk-row');
-            if (!rows.length) { alert('Please add at least one period row.'); return false; }
+            if (!rows.length) {
+                if (BULK_MODE === 'edit') {
+                    return confirm('No rows left. Saving will clear the routine for the selected day(s) and section(s). Continue?');
+                }
+                alert('Please add at least one period row.');
+                return false;
+            }
             var bad = false;
             rows.forEach(function(row) {
                 var st = row.querySelector('.bulk-start').value;
