@@ -1381,5 +1381,27 @@
             if (e.target === rModal) closeRoleModal();
         });
     </script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const tbl = document.querySelector('table');
+    if (!tbl) return;
+    const bar = document.createElement('div');
+    bar.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:10px 14px;margin-bottom:12px;font-size:12px;';
+    bar.innerHTML = `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <button type="button" id="empMissingBtn" style="background:#fef3c7;color:#92400e;border:1px solid #fcd34d;padding:5px 10px;border-radius:6px;font-weight:700;cursor:pointer;">Filter Missing/Placeholder Phone</button>
+        <button type="button" id="empAllBtn" style="background:#fff;color:#334155;border:1px solid #cbd5e1;padding:5px 10px;border-radius:6px;font-weight:700;cursor:pointer;">Show All</button>
+    </div>
+    <button type="button" onclick="window.print()" style="background:#2563eb;color:#fff;border:none;padding:6px 12px;border-radius:6px;font-weight:700;cursor:pointer;"><i class="fa-solid fa-print"></i> Print Staff List</button>`;
+    tbl.parentNode.insertBefore(bar, tbl);
+    document.getElementById('empMissingBtn').onclick = () => {
+        tbl.querySelectorAll('tbody tr').forEach(tr => {
+            const t = tr.innerText;
+            const miss = !/01[3-9]\d{8}/.test(t) || /01711002233|01700000000|N\/A/.test(t);
+            tr.style.display = miss ? '' : 'none';
+        });
+    };
+    document.getElementById('empAllBtn').onclick = () => tbl.querySelectorAll('tbody tr').forEach(tr => tr.style.display = '');
+});
+</script>
 </body>
 </html>

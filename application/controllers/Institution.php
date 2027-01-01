@@ -11762,6 +11762,22 @@ class Institution extends CI_Controller {
         // Handle Credential / Status / Role Update & Delete
         if ($this->input->post('action')) {
             $action = $this->input->post('action');
+            if ($action === 'bulk_edit') {
+                $ids = $this->input->post('employee_ids');
+                $upd = array();
+                if ($this->input->post('bulk_designation_id') !== '' && $this->input->post('bulk_designation_id') !== null) $upd['designation_id'] = intval($this->input->post('bulk_designation_id')) ?: null;
+                if ($this->input->post('bulk_department_id') !== '' && $this->input->post('bulk_department_id') !== null) $upd['department_id'] = intval($this->input->post('bulk_department_id')) ?: null;
+                if ($this->input->post('bulk_login_status') !== '' && $this->input->post('bulk_login_status') !== null) $upd['login_status'] = trim((string)$this->input->post('bulk_login_status'));
+                if (is_array($ids) && !empty($ids) && !empty($upd)) {
+                    $cids = array_values(array_filter(array_map('intval', $ids)));
+                    $this->db->where('institution_id', $institution->id)->where_in('id', $cids)->update('employees', $upd);
+                    $this->session->set_flashdata('success', 'Bulk updated ' . count($cids) . ' employee(s)!');
+                } else {
+                    $this->session->set_flashdata('error', 'Select employees and at least one field to update.');
+                }
+                redirect('institution/employee_list');
+                return;
+            }
             if ($action === 'update_role') {
                 $id = intval($this->input->post('id'));
                 $role_id = intval($this->input->post('role_id'));
@@ -13322,6 +13338,66 @@ class Institution extends CI_Controller {
 
         if ($this->input->post('action')) {
             $action = $this->input->post('action');
+            if ($action === 'bulk_generate') {
+                $p_month = trim((string)$this->input->post('month')) ?: date('F');
+                $p_year  = trim((string)$this->input->post('year')) ?: date('Y');
+                $des_id  = intval($this->input->post('designation_id'));
+                $def_basic = max(0, floatval($this->input->post('default_basic')));
+                $def_allow = max(0, floatval($this->input->post('default_allowance')));
+                $auto_deduct_att = ($this->input->post('auto_deduct_att') === '1');
+                $auto_deduct_adv = ($this->input->post('auto_deduct_adv') === '1');
+                $pay_method = $this->input->post('payment_method') ?: 'Bank Transfer';
+
+                $eq = $this->db->where('institution_id', $institution->id);
+                if ($des_id > 0) $eq->where('designation_id', $des_id);
+                $emps = $eq->get('employees')->result();
+
+                $created = 0; $skipped = 0;
+                $m_num = date('m', strtotime("1 {$p_month} {$p_year}"));
+                $ym = "{$p_year}-{$m_num}";
+                foreach ($emps as $em) {
+                    $eid = intval($em->id);
+                    $dup = $this->db->where('institution_id', $institution->id)->where('employee_id', $eid)->where('month', $p_month)->where('year', $p_year)->count_all_results('hr_payrolls');
+                    if ($dup > 0) { $skipped++; continue; }
+
+                    $basic = ($def_basic > 0) ? $def_basic : floatval($em->basic_salary ?? $em->salary ?? 0);
+                    $ded = 0.0; $notes = array();
+                    if ($auto_deduct_adv && $this->db->table_exists('hr_advance_salaries')) {
+                        $advs = $this->db->where('institution_id', $institution->id)->where('employee_id', $eid)->where('status', 'approved')->get('hr_advance_salaries')->result();
+                        foreach ($advs as $adv) {
+                            $insts = max(1, intval($adv->installments ?? 1));
+                            $rem = max(0, floatval($adv->amount) - floatval($adv->paid_amount ?? 0));
+                            $cut = min($rem, round(floatval($adv->amount) / $insts, 2));
+                            if ($cut > 0) { $ded += $cut; $notes[] = "Adv: -{$cut}"; }
+                        }
+                    }
+                    if ($auto_deduct_att && $basic > 0 && $this->db->table_exists('attendance_employees')) {
+                        $abs = $this->db->where('institution_id', $institution->id)->where('employee_id', $eid)->where('status', 'absent')->like('attendance_date', $ym, 'after')->count_all_results('attendance_employees');
+                        if ($abs > 0) {
+                            $acut = round(($basic / 30) * $abs, 2);
+                            $ded += $acut; $notes[] = "Absent({$abs}d): -{$acut}";
+                        }
+                    }
+                    $net = max(0, $basic + $def_allow - $ded);
+                    $this->db->insert('hr_payrolls', array(
+                        'institution_id' => $institution->id,
+                        'employee_id'    => $eid,
+                        'month'          => $p_month,
+                        'year'           => $p_year,
+                        'basic_salary'   => $basic,
+                        'allowance'      => $def_allow,
+                        'deduction'      => $ded,
+                        'net_salary'     => $net,
+                        'payment_method' => $pay_method,
+                        'payment_status' => 'unpaid',
+                        'note'           => implode(', ', $notes)
+                    ));
+                    $created++;
+                }
+                $this->session->set_flashdata('success', "Bulk generated {$created} payslip(s) for {$p_month} {$p_year}" . ($skipped > 0 ? " ({$skipped} duplicate skipped)" : "") . "!");
+                redirect('institution/hr_payroll');
+                return;
+            }
             if ($action === 'add') {
                 $emp_id_p = intval($this->input->post('employee_id'));
                 $p_month = trim((string)$this->input->post('month'));
@@ -13441,17 +13517,19 @@ class Institution extends CI_Controller {
 
         $employees = $this->db->where('institution_id', $institution->id)->order_by('first_name', 'ASC')->get('employees')->result();
         $departments = $this->db->where('institution_id', $institution->id)->order_by('name', 'ASC')->get('employee_departments')->result();
+        $designations = $this->db->where('institution_id', $institution->id)->order_by('name', 'ASC')->get('employee_designations')->result();
 
         $data = array(
-            'institution' => $institution,
-            'payrolls'    => $payrolls,
-            'employees'   => $employees,
-            'departments' => $departments,
-            'month'       => $month,
-            'year'        => $year,
-            'dept_id'     => $dept_id,
-            'success'     => $this->session->flashdata('success') ?? '',
-            'error'       => $this->session->flashdata('error') ?? ''
+            'institution'  => $institution,
+            'payrolls'     => $payrolls,
+            'employees'    => $employees,
+            'departments'  => $departments,
+            'designations' => $designations,
+            'month'        => $month,
+            'year'         => $year,
+            'dept_id'      => $dept_id,
+            'success'      => $this->session->flashdata('success') ?? '',
+            'error'        => $this->session->flashdata('error') ?? ''
         );
         $this->load->view('institution/hr_payroll', $data);
     }
@@ -13463,6 +13541,14 @@ class Institution extends CI_Controller {
         $institution = $this->_check_auth();
         if (!$institution) redirect('institution/login');
         $main_inst = $this->_get_main_institution($institution);
+        if ($this->db->table_exists('hr_advance_salaries')) {
+            if (!$this->db->field_exists('installments', 'hr_advance_salaries')) {
+                $this->db->query("ALTER TABLE `hr_advance_salaries` ADD COLUMN `installments` INT NOT NULL DEFAULT 1");
+            }
+            if (!$this->db->field_exists('paid_amount', 'hr_advance_salaries')) {
+                $this->db->query("ALTER TABLE `hr_advance_salaries` ADD COLUMN `paid_amount` DECIMAL(12,2) NOT NULL DEFAULT 0.00");
+            }
+        }
 
         if ($this->input->post('action')) {
             $action = $this->input->post('action');
@@ -13483,6 +13569,8 @@ class Institution extends CI_Controller {
                     'institution_id' => $institution->id,
                     'employee_id'    => $adv_emp,
                     'amount'         => $adv_amount,
+                    'installments'   => max(1, intval($this->input->post('installments') ?: 1)),
+                    'paid_amount'    => 0,
                     'request_date'   => $this->input->post('request_date') ?: date('Y-m-d'),
                     'deduct_month'   => trim((string)$this->input->post('deduct_month')),
                     'deduct_year'    => trim((string)$this->input->post('deduct_year')),
@@ -13551,6 +13639,18 @@ class Institution extends CI_Controller {
 
         if ($this->input->post('action')) {
             $action = $this->input->post('action');
+            if ($action === 'bulk_approve') {
+                $lids = $this->input->post('leave_ids');
+                if (is_array($lids) && !empty($lids)) {
+                    $clean = array_values(array_filter(array_map('intval', $lids)));
+                    $this->db->where('institution_id', $institution->id)->where_in('id', $clean)->update('hr_leaves', array('status' => 'approved'));
+                    $this->session->set_flashdata('success', 'Bulk approved ' . count($clean) . ' leave request(s)!');
+                } else {
+                    $this->session->set_flashdata('error', 'Select at least one leave request.');
+                }
+                redirect('institution/hr_leave');
+                return;
+            }
             if ($action === 'add') {
                 $from_date = $this->input->post('from_date');
                 $to_date   = $this->input->post('to_date');
@@ -13620,12 +13720,38 @@ class Institution extends CI_Controller {
 
         $employees = $this->db->where('institution_id', $institution->id)->order_by('first_name', 'ASC')->get('employees')->result();
 
+        $quotas = array('Casual Leave' => 12, 'Sick Leave' => 14, 'Annual Leave' => 15);
+        $leave_used = array();
+        $yr = date('Y');
+        foreach ($leaves as $lv) {
+            if ($lv->status === 'approved' && strpos((string)$lv->from_date, $yr) === 0) {
+                $k = intval($lv->employee_id) . '|' . $lv->leave_type;
+                $leave_used[$k] = ($leave_used[$k] ?? 0) + intval($lv->days ?? 1);
+            }
+        }
+        $sub_suggestions = array();
+        if ($this->db->table_exists('academic_class_schedules')) {
+            $busy = array();
+            foreach ($this->db->select('teacher_id, day')->where('institution_id', $institution->id)->get('academic_class_schedules')->result() as $sc) {
+                $busy[strtolower((string)$sc->day)][intval($sc->teacher_id)] = true;
+            }
+            $today_l = strtolower(date('l'));
+            foreach ($employees as $em) {
+                if (empty($busy[$today_l][intval($em->id)])) {
+                    $sub_suggestions[] = trim(($em->first_name ?? '') . ' ' . ($em->last_name ?? ''));
+                }
+            }
+        }
+
         $data = array(
-            'institution' => $institution,
-            'leaves'      => $leaves,
-            'employees'   => $employees,
-            'success'     => $this->session->flashdata('success') ?? '',
-            'error'       => $this->session->flashdata('error') ?? ''
+            'institution'     => $institution,
+            'leaves'          => $leaves,
+            'employees'       => $employees,
+            'quotas'          => $quotas,
+            'leave_used'      => $leave_used,
+            'sub_suggestions' => array_slice($sub_suggestions, 0, 8),
+            'success'         => $this->session->flashdata('success') ?? '',
+            'error'           => $this->session->flashdata('error') ?? ''
         );
         $this->load->view('institution/hr_leave', $data);
     }

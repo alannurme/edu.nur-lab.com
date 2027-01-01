@@ -955,5 +955,35 @@
             });
         }
     </script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const tbl = document.querySelector('table');
+    if (!tbl) return;
+    const subs = <?php echo json_encode($sub_suggestions ?? [], JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP); ?>;
+    const bar = document.createElement('div');
+    bar.style.cssText = 'background:#ecfdf5;border:1px solid #86efac;border-radius:10px;padding:10px 14px;margin-bottom:12px;font-size:12px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;';
+    bar.innerHTML = `<div><strong>Quotas:</strong> Casual 12d | Sick 14d | Annual 15d`
+        + (subs.length ? ` &bull; <strong>Free Substitute Teachers Today:</strong> ${subs.join(', ')}` : '') + `</div>`
+        + `<button type="button" id="lvBulkBtn" style="background:#059669;color:#fff;border:none;padding:5px 12px;border-radius:6px;font-weight:700;cursor:pointer;"><i class="fa-solid fa-check-double"></i> Bulk Approve Selected</button>`;
+    tbl.parentNode.insertBefore(bar, tbl);
+    const th = tbl.querySelector('thead tr');
+    if (th) { const c = document.createElement('th'); c.innerHTML = '<input type="checkbox" id="lvAllChk">'; th.prepend(c); }
+    tbl.querySelectorAll('tbody tr').forEach(tr => {
+        const idInp = tr.querySelector('input[name="id"]');
+        const td = document.createElement('td');
+        td.innerHTML = idInp ? `<input type="checkbox" class="lv-chk" value="${idInp.value}">` : '';
+        tr.prepend(td);
+    });
+    const all = document.getElementById('lvAllChk');
+    if (all) all.onchange = () => document.querySelectorAll('.lv-chk').forEach(c => c.checked = all.checked);
+    document.getElementById('lvBulkBtn').onclick = () => {
+        const ids = Array.from(document.querySelectorAll('.lv-chk:checked')).map(c => c.value);
+        if (!ids.length) { alert('Select at least one leave request.'); return; }
+        const f = document.createElement('form'); f.method='POST'; f.action='<?php echo site_url("institution/hr_leave"); ?>';
+        f.innerHTML = '<input type="hidden" name="action" value="bulk_approve">' + ids.map(i=>`<input type="hidden" name="leave_ids[]" value="${i}">`).join('');
+        document.body.appendChild(f); f.submit();
+    };
+});
+</script>
 </body>
 </html>

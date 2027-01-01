@@ -877,5 +877,29 @@
             if (e.target === modal) closePayrollModal();
         });
     </script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const hdr = document.querySelector('.content-container, main, .page-header-wrap');
+    if (!hdr) return;
+    const des = <?php echo json_encode(array_map(function($d){ return array('id'=>intval($d->id),'name'=>$d->name); }, $designations ?? []), JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP); ?>;
+    const panel = document.createElement('form');
+    panel.method = 'POST';
+    panel.action = '<?php echo site_url("institution/hr_payroll"); ?>';
+    panel.style.cssText = 'background:#fffbeb;border:1.5px solid #fde68a;border-radius:12px;padding:12px 16px;margin-bottom:18px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12px;';
+    panel.innerHTML = `<input type="hidden" name="action" value="bulk_generate">
+        <strong style="color:#92400e;"><i class="fa-solid fa-bolt"></i> Bulk Generate Payroll:</strong>
+        <select name="month" style="padding:5px 8px;border:1px solid #cbd5e1;border-radius:6px;"><?php foreach(array('January','February','March','April','May','June','July','August','September','October','November','December') as $mn){ echo '<option '.($mn===date('F')?'selected':'').'>'.$mn.'</option>'; } ?></select>
+        <input type="number" name="year" value="<?php echo date('Y'); ?>" style="width:76px;padding:5px 8px;border:1px solid #cbd5e1;border-radius:6px;">
+        <select name="designation_id" style="padding:5px 8px;border:1px solid #cbd5e1;border-radius:6px;"><option value="">All Designations</option>${des.map(d=>`<option value="${d.id}">${d.name}</option>`).join('')}</select>
+        <input type="number" step="0.01" name="default_basic" placeholder="Basic Salary (optional)" style="width:140px;padding:5px 8px;border:1px solid #cbd5e1;border-radius:6px;">
+        <input type="number" step="0.01" name="default_allowance" placeholder="Allowance" value="0" style="width:90px;padding:5px 8px;border:1px solid #cbd5e1;border-radius:6px;">
+        <label style="display:inline-flex;align-items:center;gap:4px;"><input type="checkbox" name="auto_deduct_adv" value="1" checked> Auto Advance</label>
+        <label style="display:inline-flex;align-items:center;gap:4px;"><input type="checkbox" name="auto_deduct_att" value="1" checked> Auto Absent</label>
+        <button type="submit" style="background:#d97706;color:#fff;border:none;padding:6px 12px;border-radius:6px;font-weight:700;cursor:pointer;">Generate All</button>
+        <button type="button" onclick="window.print()" style="background:#2563eb;color:#fff;border:none;padding:6px 12px;border-radius:6px;font-weight:700;cursor:pointer;margin-left:auto;"><i class="fa-solid fa-print"></i> Print Bank/Cash Sheet</button>`;
+    const firstCard = document.querySelector('.stats-grid, .content-card, table');
+    if (firstCard) firstCard.parentNode.insertBefore(panel, firstCard);
+});
+</script>
 </body>
 </html>

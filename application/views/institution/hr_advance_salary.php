@@ -742,5 +742,19 @@
             if (e.target === modal) closeAdvanceModal();
         });
     </script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const amt = document.querySelector('input[name="amount"]');
+    if (amt) {
+        const div = document.createElement('div');
+        div.style.cssText = 'margin-top:8px;';
+        div.innerHTML = '<label style="display:block;font-size:12px;font-weight:700;margin-bottom:4px;">Installment Plan (Months — Auto deduct in Payroll)</label>'
+            + '<select name="installments" style="width:100%;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;">'
+            + '<option value="1">1 Month (Full deduct)</option><option value="2">2 Monthly Installments</option><option value="3">3 Monthly Installments</option><option value="6">6 Monthly Installments</option><option value="12">12 Monthly Installments</option>'
+            + '</select>';
+        amt.parentNode.insertAdjacentElement('afterend', div);
+    }
+});
+</script>
 </body>
 </html>
