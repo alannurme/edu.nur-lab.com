@@ -687,22 +687,19 @@
             <?php endif; ?>
 
             <?php
-                $total_invoices = count($invoices ?? []);
-                $paid_invoices = 0;
-                $due_invoices_count = 0;
-                $total_collected = 0;
-                $total_outstanding = 0;
-
-                foreach (($invoices ?? []) as $inv) {
-                    $total_collected += floatval($inv->paid_amount ?? 0);
-                    $total_outstanding += floatval($inv->due_amount ?? 0);
-
-                    if (($inv->status ?? '') === 'paid') {
-                        $paid_invoices++;
-                    } else {
-                        $due_invoices_count++;
-                    }
-                }
+                $cur_page = isset($page) ? intval($page) : 1;
+                $pp = isset($per_page) ? intval($per_page) : 50;
+                $tot_pages = isset($total_pages) ? intval($total_pages) : 1;
+                $total_invoices = isset($stats['total_invoices']) ? intval($stats['total_invoices']) : count($invoices ?? []);
+                $paid_invoices = isset($stats['paid_invoices']) ? intval($stats['paid_invoices']) : 0;
+                $due_invoices_count = isset($stats['due_invoices_count']) ? intval($stats['due_invoices_count']) : 0;
+                $total_collected = isset($stats['total_collected']) ? floatval($stats['total_collected']) : 0;
+                $total_outstanding = isset($stats['total_outstanding']) ? floatval($stats['total_outstanding']) : 0;
+                $range_start = $total_invoices > 0 ? (($cur_page - 1) * $pp + 1) : 0;
+                $range_end = $total_invoices > 0 ? min($total_invoices, ($cur_page - 1) * $pp + count($invoices ?? [])) : 0;
+                $qs_base = array();
+                if (!empty($status_filter)) $qs_base['status'] = $status_filter;
+                if (!empty($search)) $qs_base['q'] = $search;
             ?>
 
             <!-- KPI Metric Cards -->
@@ -753,7 +750,7 @@
                 <div class="card-header-bar">
                     <h2 class="card-header-title">
                         <i class="fa-solid fa-list-check" style="color: #f59e0b;"></i>
-                        Invoices Directory & Cash Counter (<?php echo count($invoices ?? []); ?>)
+                        Invoices Directory & Cash Counter (<?php echo number_format($total_invoices); ?>)
                     </h2>
                     <form class="filter-form-wrap" method="GET" action="<?php echo site_url('institution/accounting_fees_invoice'); ?>">
                         <select name="status" class="filter-select-input">
@@ -781,7 +778,7 @@
                         <input type="text" id="invSearchBox" class="search-input-box" placeholder="Instant table search (invoice no, student name, fee title)..." onkeyup="filterInvoiceTable()">
                     </div>
                     <div style="font-size: 12px; color: var(--text-muted); font-weight: 600;">
-                        Showing: <span id="visibleInvCount" style="color: var(--brand-dark); font-weight: 800;"><?php echo count($invoices ?? []); ?></span> invoices
+                        Showing: <span id="visibleInvCount" style="color: var(--brand-dark); font-weight: 800;"><?php echo $range_start; ?>–<?php echo $range_end; ?></span> of <?php echo number_format($total_invoices); ?> invoices
                     </div>
                 </div>
 
@@ -898,6 +895,30 @@
                         </tbody>
                     </table>
                 </div>
+                <?php if ($tot_pages > 1): ?>
+                    <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; padding:14px 20px; border-top:1px solid var(--border-soft); background:#f8fafc;">
+                        <span style="font-size:12.5px; color:var(--text-muted); font-weight:600;">
+                            Page <strong style="color:var(--brand-dark);"><?php echo $cur_page; ?></strong> of <strong style="color:var(--brand-dark);"><?php echo $tot_pages; ?></strong> (<?php echo number_format($total_invoices); ?> total)
+                        </span>
+                        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                            <?php if ($cur_page > 1): $qs_prev = http_build_query(array_merge($qs_base, array('page' => $cur_page - 1))); ?>
+                                <a href="<?php echo site_url('institution/accounting_fees_invoice') . '?' . $qs_prev; ?>" class="btn-action-outline" style="padding:6px 12px; font-size:12px;">&laquo; Prev</a>
+                            <?php endif; ?>
+                            <?php
+                                $p_start = max(1, $cur_page - 2);
+                                $p_end = min($tot_pages, $cur_page + 2);
+                                for ($pi = $p_start; $pi <= $p_end; $pi++):
+                                    $qs_p = http_build_query(array_merge($qs_base, array('page' => $pi)));
+                                    $is_cur = ($pi === $cur_page);
+                            ?>
+                                <a href="<?php echo site_url('institution/accounting_fees_invoice') . '?' . $qs_p; ?>" class="btn-action-outline" style="padding:6px 12px; font-size:12px;<?php echo $is_cur ? ' background:#f59e0b; color:#fff; border-color:#f59e0b;' : ''; ?>"><?php echo $pi; ?></a>
+                            <?php endfor; ?>
+                            <?php if ($cur_page < $tot_pages): $qs_next = http_build_query(array_merge($qs_base, array('page' => $cur_page + 1))); ?>
+                                <a href="<?php echo site_url('institution/accounting_fees_invoice') . '?' . $qs_next; ?>" class="btn-action-outline" style="padding:6px 12px; font-size:12px;">Next &raquo;</a>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+                <?php endif; ?>
             </div>
 
         </div>

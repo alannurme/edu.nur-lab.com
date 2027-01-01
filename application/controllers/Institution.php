@@ -14964,7 +14964,11 @@ class Institution extends CI_Controller {
         $channel = $this->input->get('channel');
         $status = $this->input->get('status');
         $search = trim($this->input->get('q') ?? '');
+        $per_page = 50;
+        $page = max(1, intval($this->input->get('page') ?: 1));
 
+        // 1. Calculate FULL dataset totals in SQL (no LIMIT)
+        $this->db->select("COUNT(*) AS total_logs, SUM(CASE WHEN channel = 'sms' THEN 1 ELSE 0 END) AS sms_cnt, SUM(CASE WHEN channel = 'email' THEN 1 ELSE 0 END) AS email_cnt, SUM(CASE WHEN status IN ('sent', 'delivered') THEN 1 ELSE 0 END) AS delivered_cnt", FALSE);
         $this->db->where('institution_id', $institution->id);
         if (!empty($channel)) {
             $this->db->where('channel', $channel);
@@ -14980,12 +14984,46 @@ class Institution extends CI_Controller {
                      ->or_like('subject', $search)
                      ->group_end();
         }
+        $stats_row = $this->db->get('comm_logs')->row();
+        $total_logs = intval($stats_row->total_logs ?? 0);
+        $stats = array(
+            'total_logs'    => $total_logs,
+            'sms_cnt'       => intval($stats_row->sms_cnt ?? 0),
+            'email_cnt'     => intval($stats_row->email_cnt ?? 0),
+            'delivered_cnt' => intval($stats_row->delivered_cnt ?? 0)
+        );
+        $total_pages = max(1, (int)ceil($total_logs / $per_page));
+        if ($page > $total_pages) {
+            $page = $total_pages;
+        }
+        $offset = ($page - 1) * $per_page;
 
-        $logs = $this->db->order_by('id', 'DESC')->limit(150)->get('comm_logs')->result();
+        // 2. Fetch paginated rows
+        $this->db->where('institution_id', $institution->id);
+        if (!empty($channel)) {
+            $this->db->where('channel', $channel);
+        }
+        if (!empty($status)) {
+            $this->db->where('status', $status);
+        }
+        if (!empty($search)) {
+            $this->db->group_start()
+                     ->like('recipient_name', $search)
+                     ->or_like('recipient_contact', $search)
+                     ->or_like('message', $search)
+                     ->or_like('subject', $search)
+                     ->group_end();
+        }
+        $logs = $this->db->order_by('id', 'DESC')->limit($per_page, $offset)->get('comm_logs')->result();
 
         $data = array(
             'institution' => $institution,
             'logs'        => $logs,
+            'stats'       => $stats,
+            'page'        => $page,
+            'per_page'    => $per_page,
+            'total_pages' => $total_pages,
+            'total_logs'  => $total_logs,
             'channel'     => $channel,
             'status'      => $status,
             'search'      => $search,
@@ -16678,7 +16716,42 @@ class Institution extends CI_Controller {
 
         $status_filter = $this->input->get('status');
         $search = trim($this->input->get('q') ?? '');
+        $per_page = 50;
+        $page = max(1, intval($this->input->get('page') ?: 1));
 
+        // 1. Calculate FULL dataset totals in SQL (no LIMIT)
+        $this->db->select("COUNT(*) AS total_invoices, COALESCE(SUM(i.paid_amount), 0) AS total_collected, COALESCE(SUM(i.due_amount), 0) AS total_outstanding, SUM(CASE WHEN i.status = 'paid' THEN 1 ELSE 0 END) AS paid_invoices, SUM(CASE WHEN i.status <> 'paid' THEN 1 ELSE 0 END) AS due_invoices_count", FALSE);
+        $this->db->from('fees_invoices i');
+        $this->db->join('admissions s', 's.id = i.student_id', 'left');
+        $this->db->where('i.institution_id', $institution->id);
+        if (!empty($status_filter)) {
+            $this->db->where('i.status', $status_filter);
+        }
+        if (!empty($search)) {
+            $this->db->group_start()
+                     ->like('i.invoice_no', $search)
+                     ->or_like('s.first_name', $search)
+                     ->or_like('s.last_name', $search)
+                     ->or_like('s.roll_no', $search)
+                     ->or_like('i.title', $search)
+                     ->group_end();
+        }
+        $stats_row = $this->db->get()->row();
+        $total_invoices = intval($stats_row->total_invoices ?? 0);
+        $stats = array(
+            'total_invoices'     => $total_invoices,
+            'total_collected'    => floatval($stats_row->total_collected ?? 0),
+            'total_outstanding'  => floatval($stats_row->total_outstanding ?? 0),
+            'paid_invoices'      => intval($stats_row->paid_invoices ?? 0),
+            'due_invoices_count' => intval($stats_row->due_invoices_count ?? 0)
+        );
+        $total_pages = max(1, (int)ceil($total_invoices / $per_page));
+        if ($page > $total_pages) {
+            $page = $total_pages;
+        }
+        $offset = ($page - 1) * $per_page;
+
+        // 2. Fetch paginated rows
         $this->db->select('i.*, s.first_name, s.last_name, s.roll_no, c.name as class_name, t.name as fee_type_name');
         $this->db->from('fees_invoices i');
         $this->db->join('admissions s', 's.id = i.student_id', 'left');
@@ -16693,12 +16766,13 @@ class Institution extends CI_Controller {
             $this->db->group_start()
                      ->like('i.invoice_no', $search)
                      ->or_like('s.first_name', $search)
+                     ->or_like('s.last_name', $search)
                      ->or_like('s.roll_no', $search)
                      ->or_like('i.title', $search)
                      ->group_end();
         }
 
-        $invoices = $this->db->order_by('i.id', 'DESC')->limit(150)->get()->result();
+        $invoices = $this->db->order_by('i.id', 'DESC')->limit($per_page, $offset)->get()->result();
 
         // Fetch students and fee types for the modal
         $fees_types = $this->db->where('institution_id', $institution->id)->order_by('name', 'ASC')->get('fees_types')->result();
@@ -16711,14 +16785,19 @@ class Institution extends CI_Controller {
         $students = $this->db->get()->result();
 
         $data = array(
-            'institution'   => $institution,
-            'invoices'      => $invoices,
-            'fees_types'    => $fees_types,
-            'students'      => $students,
-            'status_filter' => $status_filter,
-            'search'        => $search,
-            'success'       => $this->session->flashdata('success') ?? '',
-            'error'         => $this->session->flashdata('error') ?? ''
+            'institution'    => $institution,
+            'invoices'       => $invoices,
+            'stats'          => $stats,
+            'page'           => $page,
+            'per_page'       => $per_page,
+            'total_pages'    => $total_pages,
+            'total_invoices' => $total_invoices,
+            'fees_types'     => $fees_types,
+            'students'       => $students,
+            'status_filter'  => $status_filter,
+            'search'         => $search,
+            'success'        => $this->session->flashdata('success') ?? '',
+            'error'          => $this->session->flashdata('error') ?? ''
         );
         $this->load->view('institution/accounting_fees_invoice', $data);
     }

@@ -502,15 +502,19 @@
             </div>
 
             <?php
-            $total_logs = count($logs);
-            $sms_cnt = 0;
-            $email_cnt = 0;
-            $delivered_cnt = 0;
-            foreach ($logs as $l) {
-                if ($l->channel === 'sms') $sms_cnt++;
-                elseif ($l->channel === 'email') $email_cnt++;
-                if ($l->status === 'sent' || $l->status === 'delivered') $delivered_cnt++;
-            }
+            $cur_page = isset($page) ? intval($page) : 1;
+            $pp = isset($per_page) ? intval($per_page) : 50;
+            $tot_pages = isset($total_pages) ? intval($total_pages) : 1;
+            $total_logs = isset($stats['total_logs']) ? intval($stats['total_logs']) : count($logs);
+            $sms_cnt = isset($stats['sms_cnt']) ? intval($stats['sms_cnt']) : 0;
+            $email_cnt = isset($stats['email_cnt']) ? intval($stats['email_cnt']) : 0;
+            $delivered_cnt = isset($stats['delivered_cnt']) ? intval($stats['delivered_cnt']) : 0;
+            $range_start = $total_logs > 0 ? (($cur_page - 1) * $pp + 1) : 0;
+            $range_end = $total_logs > 0 ? min($total_logs, ($cur_page - 1) * $pp + count($logs)) : 0;
+            $qs_base = array();
+            if (!empty($channel)) $qs_base['channel'] = $channel;
+            if (!empty($status)) $qs_base['status'] = $status;
+            if (!empty($search)) $qs_base['q'] = $search;
             ?>
 
             <!-- KPI Metric Cards Grid -->
@@ -603,7 +607,7 @@
                         <i class="fa-solid fa-list-check text-amber-500"></i>
                         Dispatch Audit Register
                         <span style="font-size: 12px; font-weight: 700; color: #64748b; background: #f1f5f9; padding: 2px 8px; border-radius: 12px;">
-                            Showing Last <?php echo count($logs); ?> Logs
+                            Showing <?php echo $range_start; ?>–<?php echo $range_end; ?> of <?php echo number_format($total_logs); ?> Logs
                         </span>
                     </h2>
 
@@ -697,6 +701,30 @@
                         </tbody>
                     </table>
                 </div>
+                <?php if ($tot_pages > 1): ?>
+                    <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; padding:14px 20px; border-top:1px solid #e2e8f0; background:#f8fafc;">
+                        <span style="font-size:12.5px; color:#64748b; font-weight:600;">
+                            Page <strong style="color:#0f172a;"><?php echo $cur_page; ?></strong> of <strong style="color:#0f172a;"><?php echo $tot_pages; ?></strong> (<?php echo number_format($total_logs); ?> total)
+                        </span>
+                        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                            <?php if ($cur_page > 1): $qs_prev = http_build_query(array_merge($qs_base, array('page' => $cur_page - 1))); ?>
+                                <a href="<?php echo site_url('institution/comm_reports') . '?' . $qs_prev; ?>" class="btn-action-outline" style="padding:6px 12px; font-size:12px;">&laquo; Prev</a>
+                            <?php endif; ?>
+                            <?php
+                                $p_start = max(1, $cur_page - 2);
+                                $p_end = min($tot_pages, $cur_page + 2);
+                                for ($pi = $p_start; $pi <= $p_end; $pi++):
+                                    $qs_p = http_build_query(array_merge($qs_base, array('page' => $pi)));
+                                    $is_cur = ($pi === $cur_page);
+                            ?>
+                                <a href="<?php echo site_url('institution/comm_reports') . '?' . $qs_p; ?>" class="btn-action-outline" style="padding:6px 12px; font-size:12px;<?php echo $is_cur ? ' background:#f59e0b; color:#fff; border-color:#f59e0b;' : ''; ?>"><?php echo $pi; ?></a>
+                            <?php endfor; ?>
+                            <?php if ($cur_page < $tot_pages): $qs_next = http_build_query(array_merge($qs_base, array('page' => $cur_page + 1))); ?>
+                                <a href="<?php echo site_url('institution/comm_reports') . '?' . $qs_next; ?>" class="btn-action-outline" style="padding:6px 12px; font-size:12px;">Next &raquo;</a>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+                <?php endif; ?>
             </div>
 
         </main>
