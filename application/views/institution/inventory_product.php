@@ -1195,5 +1195,21 @@
 
     document.getElementById('liveSearchInput').addEventListener('input', applyFilters);
 </script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const tbl = document.querySelector('table');
+    if (!tbl) return;
+    const bar = document.createElement('div');
+    bar.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:10px 14px;margin-bottom:12px;font-size:12px;';
+    bar.innerHTML = `<form method="POST" action="<?php echo site_url('institution/inventory_product'); ?>" enctype="multipart/form-data" style="display:flex;gap:6px;align-items:center;margin:0;">
+        <input type="hidden" name="action" value="csv_import">
+        <strong>Bulk Import Products CSV:</strong>
+        <input type="file" name="csv_file" accept=".csv" required style="font-size:11.5px;">
+        <button type="submit" style="background:#059669;color:#fff;border:none;padding:5px 10px;border-radius:6px;font-weight:700;cursor:pointer;">Import</button>
+    </form>
+    <span style="color:#dc2626;font-weight:700;"><i class="fa-solid fa-triangle-exclamation"></i> Low-stock items (&le;5) highlighted</span>`;
+    tbl.parentNode.insertBefore(bar, tbl);
+});
+</script>
 </body>
 </html>

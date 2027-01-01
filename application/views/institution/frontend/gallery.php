@@ -459,5 +459,26 @@
     </script>
 
     <?php $this->load->view('institution/includes/footer'); ?>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const fi = document.querySelector('input[type="file"]');
+    if (fi) {
+        fi.setAttribute('multiple', 'multiple');
+        const pv = document.createElement('div');
+        pv.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;';
+        fi.parentNode.appendChild(pv);
+        fi.addEventListener('change', () => {
+            pv.innerHTML = '';
+            Array.from(fi.files || []).forEach(f => {
+                if (!f.type.startsWith('image/')) return;
+                const img = document.createElement('img');
+                img.src = URL.createObjectURL(f);
+                img.style.cssText = 'width:64px;height:48px;object-fit:cover;border-radius:6px;border:1px solid #cbd5e1;';
+                pv.appendChild(img);
+            });
+        });
+    }
+});
+</script>
 </body>
 </html>

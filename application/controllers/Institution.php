@@ -2470,6 +2470,15 @@ class Institution extends CI_Controller {
                     return;
                 }
 
+                $stu_cnt = $this->db->table_exists('admissions') ? $this->db->where('institution_id', $target_id)->count_all_results('admissions') : 0;
+                $emp_cnt = $this->db->table_exists('employees') ? $this->db->where('institution_id', $target_id)->count_all_results('employees') : 0;
+                $tx_cnt  = $this->db->table_exists('office_transactions') ? $this->db->where('institution_id', $target_id)->count_all_results('office_transactions') : 0;
+                if ($stu_cnt > 0 || $emp_cnt > 0 || $tx_cnt > 0) {
+                    $this->session->set_flashdata('error', "Cannot delete branch '{$target_inst->branch_name}' because it still has data ({$stu_cnt} students, {$emp_cnt} staff, {$tx_cnt} transactions). Clear or transfer data first.");
+                    redirect('institution/branch_manager');
+                    return;
+                }
+
                 $this->Institution_model->delete_institution_completely($target_id, false);
                 $this->session->set_flashdata('success', "Branch '{$target_inst->branch_name}' and all its associated branch data have been permanently deleted!");
                 redirect('institution/branch_manager');
@@ -16439,6 +16448,33 @@ class Institution extends CI_Controller {
 
         if ($this->input->server('REQUEST_METHOD') === 'POST') {
             $action = $this->input->post('action');
+            if ($action === 'csv_import' && !empty($_FILES['csv_file']['tmp_name'])) {
+                $h = fopen($_FILES['csv_file']['tmp_name'], 'r');
+                fgetcsv($h); $cnt = 0;
+                while (($r = fgetcsv($h)) !== FALSE) {
+                    $title = trim((string)($r[0] ?? ''));
+                    if ($title === '') continue;
+                    $qty = max(1, intval($r[6] ?? 1));
+                    $this->db->insert('library_books', array(
+                        'institution_id' => $institution->id,
+                        'book_title'     => $title,
+                        'book_number'    => trim((string)($r[1] ?? ('BK-' . random_int(1000,9999)))),
+                        'isbn_no'        => trim((string)($r[2] ?? '')),
+                        'author_name'    => trim((string)($r[3] ?? '')),
+                        'publisher_name' => trim((string)($r[4] ?? '')),
+                        'rack_number'    => trim((string)($r[5] ?? '')),
+                        'quantity'       => $qty,
+                        'available'      => $qty,
+                        'book_price'     => max(0, floatval($r[7] ?? 0)),
+                        'post_date'      => date('Y-m-d')
+                    ));
+                    $cnt++;
+                }
+                fclose($h);
+                $this->session->set_flashdata('success', "Bulk imported {$cnt} book(s) from CSV!");
+                redirect('institution/library_books');
+                return;
+            }
             if ($action === 'create' || $action === 'edit') {
                 $book_id = $this->input->post('book_id');
                 $category_id = $this->input->post('category_id');
@@ -16552,6 +16588,7 @@ class Institution extends CI_Controller {
 
         if ($this->input->server('REQUEST_METHOD') === 'POST') {
             $action = $this->input->post('action');
+
             if ($action === 'create' || $action === 'edit') {
                 $category_id = $this->input->post('category_id');
                 $category_name = trim((string)$this->input->post('category_name'));
@@ -16868,6 +16905,7 @@ class Institution extends CI_Controller {
 
         if ($this->input->server('REQUEST_METHOD') === 'POST') {
             $action = $this->input->post('action');
+
             if ($action === 'create' || $action === 'edit') {
                 $type_id = $this->input->post('type_id');
                 $name = trim((string)$this->input->post('name'));
@@ -16943,6 +16981,7 @@ class Institution extends CI_Controller {
 
         if ($this->input->server('REQUEST_METHOD') === 'POST') {
             $action = $this->input->post('action');
+
             if ($action === 'create' || $action === 'edit') {
                 $event_id = $this->input->post('event_id');
                 $event_type_id = $this->input->post('event_type_id');
@@ -17704,6 +17743,7 @@ class Institution extends CI_Controller {
 
         if ($this->input->server('REQUEST_METHOD') === 'POST') {
             $action = $this->input->post('action');
+
             if ($action === 'create' || $action === 'edit') {
                 $template_id = $this->input->post('template_id');
                 $title = trim((string)$this->input->post('title'));
@@ -18114,6 +18154,7 @@ class Institution extends CI_Controller {
 
         if ($this->input->server('REQUEST_METHOD') === 'POST') {
             $action = $this->input->post('action');
+
             if ($action === 'create' || $action === 'edit') {
                 $template_id = $this->input->post('template_id');
                 $title = trim((string)$this->input->post('title'));
@@ -18936,6 +18977,7 @@ class Institution extends CI_Controller {
 
         if ($this->input->server('REQUEST_METHOD') === 'POST') {
             $action = $this->input->post('action');
+
             if ($action === 'create' || $action === 'edit') {
                 $type_id = $this->input->post('type_id');
                 $name = trim((string)$this->input->post('name'));
@@ -19009,6 +19051,7 @@ class Institution extends CI_Controller {
 
         if ($this->input->server('REQUEST_METHOD') === 'POST') {
             $action = $this->input->post('action');
+
             if ($action === 'create' || $action === 'edit') {
                 $fine_id = $this->input->post('fine_id');
                 $fees_type_id = intval($this->input->post('fees_type_id'));
@@ -20950,6 +20993,18 @@ class Institution extends CI_Controller {
 
         $students = $this->db->order_by('a.id', 'DESC')->get()->result();
 
+        // Class x Section x Boy/Girl matrix summary
+        $cs_matrix = array();
+        foreach ($students as $st) {
+            $k = ($st->class_name ?: 'Unassigned') . '||' . ($st->section_name ?: 'No Section');
+            if (!isset($cs_matrix[$k])) $cs_matrix[$k] = array('class' => $st->class_name ?: 'Unassigned', 'section' => $st->section_name ?: 'No Section', 'male' => 0, 'female' => 0, 'other' => 0, 'total' => 0);
+            $g = strtolower(trim((string)($st->gender ?? '')));
+            if ($g === 'male' || $g === 'boy') $cs_matrix[$k]['male']++;
+            elseif ($g === 'female' || $g === 'girl') $cs_matrix[$k]['female']++;
+            else $cs_matrix[$k]['other']++;
+            $cs_matrix[$k]['total']++;
+        }
+
         $this->db->where('institution_id', $institution->id);
         if ($teacher_scope !== null) {
             if (!empty($teacher_scope['class_ids'])) {
@@ -20966,6 +21021,7 @@ class Institution extends CI_Controller {
         $data = array(
             'institution'   => $institution,
             'students'      => $students,
+            'cs_matrix'     => array_values($cs_matrix),
             'classes'       => $classes,
             'class_id'      => $class_id,
             'section_id'    => $section_id,
@@ -20988,27 +21044,64 @@ class Institution extends CI_Controller {
         $status     = $this->input->get('status');
         $start_date = $this->input->get('start_date');
         $end_date   = $this->input->get('end_date');
+        $class_id   = intval($this->input->get('class_id'));
+        $section_id = intval($this->input->get('section_id'));
 
-        $this->db->select('i.*, a.first_name, a.last_name, a.roll_no, t.name as fee_type_name');
+        $this->db->select('i.*, a.first_name, a.last_name, a.roll_no, a.class_id, a.section_id, c.name as class_name, t.name as fee_type_name');
         $this->db->from('fees_invoices i');
         $this->db->join('admissions a', 'a.id = i.student_id', 'left');
+        $this->db->join('academic_classes c', 'c.id = a.class_id', 'left');
         $this->db->join('fees_types t', 't.id = i.fees_type_id', 'left');
         $this->db->where('i.institution_id', $institution->id);
 
         if (!empty($status)) $this->db->where('i.status', $status);
         if (!empty($start_date)) $this->db->where('i.due_date >=', $start_date);
         if (!empty($end_date)) $this->db->where('i.due_date <=', $end_date);
+        if ($class_id > 0) $this->db->where('a.class_id', $class_id);
+        if ($section_id > 0) $this->db->where('a.section_id', $section_id);
 
         $invoices = $this->db->order_by('i.id', 'DESC')->get()->result();
 
+        // Class collection %, Monthly trend & Top Due students
+        $cls_coll = array(); $m_trend = array(); $stu_due = array();
+        foreach ($invoices as $iv) {
+            $cn = $iv->class_name ?: 'Unassigned';
+            if (!isset($cls_coll[$cn])) $cls_coll[$cn] = array('class'=>$cn,'bill'=>0.0,'paid'=>0.0,'due'=>0.0);
+            $net = max(0, floatval($iv->amount) + floatval($iv->fine) - floatval($iv->discount));
+            $cls_coll[$cn]['bill'] += $net;
+            $cls_coll[$cn]['paid'] += floatval($iv->paid_amount);
+            $cls_coll[$cn]['due']  += floatval($iv->due_amount);
+
+            $ym = !empty($iv->due_date) ? substr($iv->due_date, 0, 7) : date('Y-m');
+            if (!isset($m_trend[$ym])) $m_trend[$ym] = array('month'=>$ym,'paid'=>0.0,'due'=>0.0);
+            $m_trend[$ym]['paid'] += floatval($iv->paid_amount);
+            $m_trend[$ym]['due']  += floatval($iv->due_amount);
+
+            if (floatval($iv->due_amount) > 0) {
+                $sid = intval($iv->student_id);
+                if (!isset($stu_due[$sid])) $stu_due[$sid] = array('name'=>trim(($iv->first_name??'').' '.($iv->last_name??'')),'class'=>$cn,'roll'=>$iv->roll_no??'-','due'=>0.0);
+                $stu_due[$sid]['due'] += floatval($iv->due_amount);
+            }
+        }
+        ksort($m_trend);
+        usort($stu_due, function($a,$b){ return $b['due'] <=> $a['due']; });
+
+        $classes = $this->db->where('institution_id', $institution->id)->order_by('numeric_name', 'ASC')->get('academic_classes')->result();
+
         $data = array(
-            'institution' => $institution,
-            'invoices'    => $invoices,
-            'status'      => $status,
-            'start_date'  => $start_date,
-            'end_date'    => $end_date,
-            'success'     => $this->session->flashdata('success') ?? '',
-            'error'       => $this->session->flashdata('error') ?? ''
+            'institution'      => $institution,
+            'invoices'         => $invoices,
+            'classes'          => $classes,
+            'class_id'         => $class_id,
+            'section_id'       => $section_id,
+            'class_collection' => array_values($cls_coll),
+            'monthly_trend'    => array_values($m_trend),
+            'top_due_students' => array_slice($stu_due, 0, 10),
+            'status'           => $status,
+            'start_date'       => $start_date,
+            'end_date'         => $end_date,
+            'success'          => $this->session->flashdata('success') ?? '',
+            'error'            => $this->session->flashdata('error') ?? ''
         );
         $this->load->view('institution/report_fees', $data);
     }
@@ -21036,9 +21129,27 @@ class Institution extends CI_Controller {
         $transactions = $this->db->order_by('t.date', 'DESC')->get()->result();
         $accounts = $this->db->where('institution_id', $institution->id)->order_by('account_name', 'ASC')->get('office_accounts')->result();
 
+        // Month-over-Month unified statement (Office Accounting + Fees Collected)
+        $mom = array();
+        foreach ($transactions as $tx) {
+            $ym = !empty($tx->date) ? substr($tx->date, 0, 7) : date('Y-m');
+            if (!isset($mom[$ym])) $mom[$ym] = array('month'=>$ym,'deposit'=>0.0,'expense'=>0.0,'fees'=>0.0);
+            if ($tx->transaction_type === 'expense') $mom[$ym]['expense'] += floatval($tx->amount);
+            else $mom[$ym]['deposit'] += floatval($tx->amount);
+        }
+        if ($this->db->table_exists('fees_invoices')) {
+            foreach ($this->db->select('payment_date, paid_amount')->where('institution_id', $institution->id)->where('paid_amount >', 0)->get('fees_invoices')->result() as $fi) {
+                $ym = !empty($fi->payment_date) ? substr($fi->payment_date, 0, 7) : date('Y-m');
+                if (!isset($mom[$ym])) $mom[$ym] = array('month'=>$ym,'deposit'=>0.0,'expense'=>0.0,'fees'=>0.0);
+                $mom[$ym]['fees'] += floatval($fi->paid_amount);
+            }
+        }
+        krsort($mom);
+
         $data = array(
             'institution'  => $institution,
             'transactions' => $transactions,
+            'mom_summary'  => array_values($mom),
             'accounts'     => $accounts,
             'type'         => $type,
             'account_id'   => $account_id,
@@ -21205,11 +21316,23 @@ class Institution extends CI_Controller {
             $results = $this->db->get()->result();
         }
 
+        // Subject-wise average & pass %
+        $sub_stats = array();
+        foreach ($results as $rr) {
+            $sn = $rr->subject_name ?: 'Subject';
+            if (!isset($sub_stats[$sn])) $sub_stats[$sn] = array('subject'=>$sn,'sum'=>0.0,'count'=>0,'pass'=>0);
+            $m = floatval($rr->marks_obtained ?? $rr->obtained_marks ?? 0);
+            $sub_stats[$sn]['sum'] += $m;
+            $sub_stats[$sn]['count']++;
+            if (floatval($rr->gpa ?? 0) > 0 || $m >= 33) $sub_stats[$sn]['pass']++;
+        }
+
         $data = array(
-            'institution' => $institution,
-            'classes'     => $classes,
-            'exams'       => $exams,
-            'results'     => $results,
+            'institution'   => $institution,
+            'classes'       => $classes,
+            'exams'         => $exams,
+            'results'       => $results,
+            'subject_stats' => array_values($sub_stats),
             'class_id'    => $class_id,
             'exam_id'     => $exam_id,
             'success'     => $this->session->flashdata('success') ?? '',
@@ -21478,6 +21601,32 @@ class Institution extends CI_Controller {
 
         if ($this->input->server('REQUEST_METHOD') === 'POST') {
             $action = $this->input->post('action');
+            if ($action === 'csv_import' && !empty($_FILES['csv_file']['tmp_name'])) {
+                $this->_require_permission('inventory_product', 'add');
+                $h = fopen($_FILES['csv_file']['tmp_name'], 'r');
+                fgetcsv($h); $cnt = 0;
+                while (($r = fgetcsv($h)) !== FALSE) {
+                    $name = trim((string)($r[0] ?? ''));
+                    if ($name === '') continue;
+                    $stk = max(0, intval($r[4] ?? 0));
+                    $this->db->insert('inventory_products', array(
+                        'institution_id'  => $institution->id,
+                        'name'            => $name,
+                        'code'            => trim((string)($r[1] ?? ('PRD-' . random_int(1000,9999)))),
+                        'cost_price'      => max(0, floatval($r[2] ?? 0)),
+                        'sales_price'     => max(0, floatval($r[3] ?? 0)),
+                        'total_stock'     => $stk,
+                        'available_stock' => $stk,
+                        'description'     => trim((string)($r[5] ?? '')),
+                        'status'          => 'active'
+                    ));
+                    $cnt++;
+                }
+                fclose($h);
+                $this->session->set_flashdata('success', "Bulk imported {$cnt} product(s) from CSV!");
+                redirect('institution/inventory_product');
+                return;
+            }
             if ($action === 'create') {
                 $this->_require_permission('inventory_product', 'add');
                 $name            = trim((string)$this->input->post('name'));

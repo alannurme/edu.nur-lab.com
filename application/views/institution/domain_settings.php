@@ -363,5 +363,35 @@
             });
         }
     </script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const inp = document.querySelector('input[name="custom_domain"], input[name="domain"]');
+    if (!inp) return;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.innerHTML = '<i class="fa-solid fa-globe"></i> Check DNS Status';
+    btn.style.cssText = 'margin-top:8px;background:#2563eb;color:#fff;border:none;padding:7px 14px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;';
+    const res = document.createElement('div');
+    res.style.cssText = 'margin-top:6px;font-size:12px;font-weight:600;color:#475569;';
+    btn.onclick = () => {
+        const d = (inp.value || '').trim().replace(/^https?:\/\//,'').replace(/\/.*$/,'');
+        if (!d) { res.textContent = 'Enter a domain first.'; return; }
+        res.textContent = 'Checking DNS for ' + d + '…';
+        fetch('https://dns.google/resolve?name=' + encodeURIComponent(d) + '&type=A')
+            .then(r => r.json())
+            .then(j => {
+                if (j && j.Answer && j.Answer.length) {
+                    res.style.color = '#059669';
+                    res.textContent = 'DNS OK! Points to: ' + j.Answer.map(a => a.data).join(', ');
+                } else {
+                    res.style.color = '#dc2626';
+                    res.textContent = 'No A record found yet. Point your domain DNS and wait for propagation.';
+                }
+            }).catch(() => { res.style.color = '#b45309'; res.textContent = 'Could not verify DNS from browser.'; });
+    };
+    inp.parentNode.appendChild(btn);
+    inp.parentNode.appendChild(res);
+});
+</script>
 </body>
 </html>

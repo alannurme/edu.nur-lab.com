@@ -536,5 +536,20 @@
             }
         });
     </script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const hdr = document.querySelector('.page-header-wrap, .content-container, main');
+    if (!hdr) return;
+    const bar = document.createElement('div');
+    bar.style.cssText = 'background:#fffbeb;border:1.5px solid #fde68a;border-radius:12px;padding:12px 16px;margin-bottom:16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;font-size:12.5px;';
+    bar.innerHTML = `<div style="color:#92400e;font-weight:700;"><i class="fa-solid fa-wand-magic-sparkles"></i> Year-End Transition Wizard: Create new session → Promote students → Keep routine &amp; fee setup</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <a href="<?php echo site_url('institution/academic_promotion'); ?>" style="background:#d97706;color:#fff;padding:6px 12px;border-radius:8px;font-weight:700;text-decoration:none;"><i class="fa-solid fa-angles-up"></i> Open Promotion Wizard</a>
+            <a href="<?php echo site_url('institution/academic_class_schedule_bulk'); ?>" style="background:#2563eb;color:#fff;padding:6px 12px;border-radius:8px;font-weight:700;text-decoration:none;"><i class="fa-solid fa-calendar-days"></i> Copy / Edit Routines</a>
+        </div>`;
+    const firstTbl = document.querySelector('table');
+    if (firstTbl) firstTbl.parentNode.insertBefore(bar, firstTbl);
+});
+</script>
 </body>
 </html>

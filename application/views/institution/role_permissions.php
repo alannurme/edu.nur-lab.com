@@ -659,5 +659,28 @@
             });
         }
     </script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const tbl = document.querySelector('table');
+    if (!tbl) return;
+    const bar = document.createElement('div');
+    bar.style.cssText = 'display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:10px 14px;margin-bottom:12px;font-size:12px;';
+    bar.innerHTML = `<input type="text" id="permSearchInp" placeholder="Search permission / module…" style="padding:6px 10px;border:1px solid #cbd5e1;border-radius:6px;min-width:220px;">
+        <div style="display:flex;gap:8px;align-items:center;">
+            <button type="button" id="permSelAllBtn" style="background:#059669;color:#fff;border:none;padding:5px 10px;border-radius:6px;font-weight:700;cursor:pointer;">Select All Visible</button>
+            <button type="button" id="permClrAllBtn" style="background:#fee2e2;color:#991b1b;border:none;padding:5px 10px;border-radius:6px;font-weight:700;cursor:pointer;">Clear All</button>
+        </div>`;
+    tbl.parentNode.insertBefore(bar, tbl);
+    document.getElementById('permSearchInp').oninput = function() {
+        const q = this.value.toLowerCase();
+        tbl.querySelectorAll('tbody tr').forEach(tr => tr.style.display = tr.innerText.toLowerCase().includes(q) ? '' : 'none');
+    };
+    document.getElementById('permSelAllBtn').onclick = () => tbl.querySelectorAll('tbody tr').forEach(tr => { if (tr.style.display !== 'none') tr.querySelectorAll('input[type="checkbox"]').forEach(c => c.checked = true); });
+    document.getElementById('permClrAllBtn').onclick = () => {
+        if (!confirm('Warning: Clearing all permissions could lock out this role. Continue?')) return;
+        tbl.querySelectorAll('tbody input[type="checkbox"]').forEach(c => c.checked = false);
+    };
+});
+</script>
 </body>
 </html>

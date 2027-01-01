@@ -663,5 +663,22 @@
     });
 </script>
 
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const data = <?php echo json_encode($cs_matrix ?? [], JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP); ?>;
+    const anchor = document.querySelector('table');
+    if (!anchor || !data.length) return;
+    const box = document.createElement('div');
+    box.style.cssText = 'background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:14px 18px;margin-bottom:18px;overflow-x:auto;';
+    box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h4 style="margin:0;font-size:14px;font-weight:800;color:#0f172a;"><?php echo html_escape($institution->school_name ?: 'School'); ?> — Class × Section × Gender Summary</h4>
+        <button type="button" onclick="window.print()" style="background:#2563eb;color:#fff;border:none;padding:5px 12px;border-radius:6px;font-size:12px;font-weight:700;cursor:pointer;">Print / PDF</button>
+    </div>
+    <table style="width:100%;border-collapse:collapse;font-size:12.5px;"><thead><tr style="background:#f8fafc;text-align:left;"><th style="padding:7px 10px;border:1px solid #e2e8f0;">Class</th><th style="padding:7px 10px;border:1px solid #e2e8f0;">Section</th><th style="padding:7px 10px;border:1px solid #e2e8f0;">Boys</th><th style="padding:7px 10px;border:1px solid #e2e8f0;">Girls</th><th style="padding:7px 10px;border:1px solid #e2e8f0;">Total</th></tr></thead><tbody>`
+        + data.map(r => `<tr><td style="padding:6px 10px;border:1px solid #e2e8f0;font-weight:700;">${r.class}</td><td style="padding:6px 10px;border:1px solid #e2e8f0;">${r.section}</td><td style="padding:6px 10px;border:1px solid #e2e8f0;color:#1d4ed8;font-weight:700;">${r.male}</td><td style="padding:6px 10px;border:1px solid #e2e8f0;color:#be185d;font-weight:700;">${r.female}</td><td style="padding:6px 10px;border:1px solid #e2e8f0;font-weight:800;">${r.total}</td></tr>`).join('')
+        + `</tbody></table>`;
+    anchor.parentNode.insertBefore(box, anchor);
+});
+</script>
 </body>
 </html>

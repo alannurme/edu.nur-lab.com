@@ -451,3 +451,74 @@
     }
 })();
 </script>
+
+<!-- Global Mobile Touch-Friendly CSS & Inline Validation + Bangla/English Toggle -->
+<style>
+@media (max-width: 768px) {
+    .table-responsive, .uni-table-scroll, .table-responsive-box { overflow-x: auto !important; -webkit-overflow-scrolling: touch; }
+    button, .btn, .btn-pay-action, .btn-compose-primary, .btn-action-outline { min-height: 40px; }
+    input[type="checkbox"], input[type="radio"] { transform: scale(1.2); }
+}
+.edu-inline-err { color: #dc2626; font-size: 11px; font-weight: 700; margin-top: 3px; display: block; }
+</style>
+<script>
+(function() {
+    // 1. Instant inline field validation on blur for required inputs
+    document.addEventListener('blur', function(e) {
+        const el = e.target;
+        if (!el || !el.hasAttribute || !el.hasAttribute('required')) return;
+        if (el.type === 'hidden' || el.disabled) return;
+        let msg = el.parentNode ? el.parentNode.querySelector('.edu-inline-err') : null;
+        if (!String(el.value || '').trim()) {
+            el.style.borderColor = '#dc2626';
+            if (!msg && el.parentNode) {
+                msg = document.createElement('span');
+                msg.className = 'edu-inline-err';
+                msg.textContent = (localStorage.getItem('edu_lang') === 'bn') ? 'এই ঘরটি আবশ্যক' : 'This field is required';
+                el.parentNode.appendChild(msg);
+            }
+        } else {
+            el.style.borderColor = '';
+            if (msg) msg.remove();
+        }
+    }, true);
+
+    // 2. Global Bangla / English UI Label Toggle
+    const BN_MAP = {
+        'Dashboard': 'ড্যাশবোর্ড', 'Students': 'শিক্ষার্থী', 'Student List': 'শিক্ষার্থী তালিকা',
+        'Admission': 'ভর্তি', 'Attendance': 'হাজিরা', 'Examination': 'পরীক্ষা', 'Homework': 'হোমওয়ার্ক',
+        'Library': 'লাইব্রেরি', 'Inventory': 'ইনভেন্টরি', 'Reports': 'রিপোর্ট', 'Settings': 'সেটিংস',
+        'Save': 'সংরক্ষণ করুন', 'Cancel': 'বাতিল', 'Delete': 'মুছে ফেলুন', 'Edit': 'সম্পাদনা',
+        'Print': 'প্রিন্ট', 'Search': 'খুঁজুন', 'Export CSV': 'এক্সপোর্ট CSV', 'Logout': 'লগআউট',
+        'Supervision': 'তত্ত্বাবধান', 'Hostel': 'হোস্টেল', 'Transport': 'পরিবহন',
+        'Human Resource': 'মানবসম্পদ (HR)', 'Accounting': 'হিসাবরক্ষণ', 'Communication': 'যোগাযোগ'
+    };
+    function applyLang(lang) {
+        document.querySelectorAll('.menu-link span, .submenu-link, button, th, .page-title').forEach(el => {
+            if (!el.dataset.origText) {
+                if (el.children.length === 0 && el.textContent.trim()) el.dataset.origText = el.textContent.trim();
+            }
+            const orig = el.dataset.origText;
+            if (!orig) return;
+            if (lang === 'bn' && BN_MAP[orig]) el.textContent = BN_MAP[orig];
+            else if (lang === 'en') el.textContent = orig;
+        });
+    }
+    document.addEventListener('DOMContentLoaded', function() {
+        const cur = localStorage.getItem('edu_lang') || 'en';
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'no-print';
+        btn.style.cssText = 'position:fixed;left:18px;bottom:18px;z-index:9990;background:#0f172a;color:#fff;border:1px solid #334155;padding:7px 13px;border-radius:20px;font-size:12px;font-weight:800;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,0.2);';
+        btn.textContent = cur === 'bn' ? 'বাংলা / EN' : 'EN / বাংলা';
+        btn.onclick = () => {
+            const nxt = (localStorage.getItem('edu_lang') || 'en') === 'bn' ? 'en' : 'bn';
+            localStorage.setItem('edu_lang', nxt);
+            btn.textContent = nxt === 'bn' ? 'বাংলা / EN' : 'EN / বাংলা';
+            applyLang(nxt);
+        };
+        document.body.appendChild(btn);
+        if (cur === 'bn') applyLang('bn');
+    });
+})();
+</script>

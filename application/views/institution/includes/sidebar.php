@@ -1299,7 +1299,29 @@ $can_view_module = function($module_keys) use ($is_super_or_inst_admin, $user_em
 
 
 
-        <div class="menu-category-title">Logistics &amp; Supervision</div>
+        <div class="menu-category-title" style="display:flex;justify-content:space-between;align-items:center;">
+            <span>Logistics &amp; Supervision</span>
+            <button type="button" id="toggleUnusedMenusBtn" title="Hide/Show Hostel &amp; Transport" style="background:none;border:none;color:#94a3b8;font-size:10px;cursor:pointer;padding:0 4px;">
+                <i class="fa-solid fa-eye-slash"></i>
+            </button>
+        </div>
+        <script>
+        (function(){
+            const k = 'edu_hide_logistics';
+            const apply = () => {
+                const hide = localStorage.getItem(k) === '1';
+                document.querySelectorAll('#supervisionToggle').forEach(el => {
+                    const li = el.closest('li.menu-item');
+                    if (li) li.style.display = hide ? 'none' : '';
+                });
+            };
+            document.addEventListener('DOMContentLoaded', () => {
+                apply();
+                const b = document.getElementById('toggleUnusedMenusBtn');
+                if (b) b.onclick = () => { localStorage.setItem(k, localStorage.getItem(k) === '1' ? '0' : '1'); apply(); };
+            });
+        })();
+        </script>
 
         <!-- Supervision Dropdown Menu (Matches User Screenshot) -->
         <?php if ($can_view_module(array('hostel_list', 'hostel_category', 'hostel_room', 'hostel_allocation', 'transport_route', 'transport_vehicle', 'transport_stoppage', 'transport_assign', 'transport_allocation', 'transport_fees_setup'))): ?>

@@ -572,5 +572,43 @@
         }
     </script>
     <?php $this->load->view('institution/includes/footer'); ?>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const fi = document.querySelector('input[type="file"]');
+    if (fi) {
+        fi.setAttribute('multiple', 'multiple');
+        const pv = document.createElement('div');
+        pv.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;';
+        fi.parentNode.appendChild(pv);
+        fi.addEventListener('change', () => {
+            pv.innerHTML = '';
+            Array.from(fi.files || []).forEach(f => {
+                if (f.type.startsWith('image/')) {
+                    const img = document.createElement('img');
+                    img.src = URL.createObjectURL(f);
+                    img.style.cssText = 'width:56px;height:44px;object-fit:cover;border-radius:6px;border:1px solid #cbd5e1;';
+                    pv.appendChild(img);
+                } else {
+                    const s = document.createElement('span');
+                    s.style.cssText = 'background:#eff6ff;color:#1d4ed8;padding:3px 8px;border-radius:6px;font-size:11px;';
+                    s.textContent = f.name;
+                    pv.appendChild(s);
+                }
+            });
+        });
+    }
+    const grid = document.querySelector('.files-grid, table');
+    if (grid) {
+        const s = document.createElement('input');
+        s.type = 'text'; s.placeholder = 'Search files by name…';
+        s.style.cssText = 'width:100%;max-width:300px;padding:7px 12px;border:1px solid #cbd5e1;border-radius:8px;margin-bottom:12px;font-size:12.5px;';
+        s.oninput = () => {
+            const q = s.value.toLowerCase();
+            grid.querySelectorAll('.file-card, tbody tr').forEach(el => el.style.display = el.innerText.toLowerCase().includes(q) ? '' : 'none');
+        };
+        grid.parentNode.insertBefore(s, grid);
+    }
+});
+</script>
 </body>
 </html>

@@ -628,5 +628,22 @@
     });
 </script>
 
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const mom = <?php echo json_encode($mom_summary ?? [], JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP); ?>;
+    const anchor = document.querySelector('table');
+    if (!anchor || !mom.length) return;
+    const box = document.createElement('div');
+    box.style.cssText = 'background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:14px 18px;margin-bottom:18px;overflow-x:auto;';
+    box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <h4 style="margin:0;font-size:13.5px;font-weight:800;"><?php echo html_escape($institution->school_name ?: 'School'); ?> — Unified Monthly Statement (Fees + Office Accounting)</h4>
+        <button type="button" onclick="window.print()" style="background:#2563eb;color:#fff;border:none;padding:5px 12px;border-radius:6px;font-size:12px;font-weight:700;cursor:pointer;">Print / PDF</button>
+    </div>
+    <table style="width:100%;border-collapse:collapse;font-size:12.5px;"><thead><tr style="background:#f8fafc;"><th style="padding:6px 10px;text-align:left;border:1px solid #e2e8f0;">Month</th><th style="padding:6px 10px;border:1px solid #e2e8f0;">Fees Collected</th><th style="padding:6px 10px;border:1px solid #e2e8f0;">Deposits</th><th style="padding:6px 10px;border:1px solid #e2e8f0;">Expenses</th><th style="padding:6px 10px;border:1px solid #e2e8f0;">Net</th></tr></thead><tbody>`
+        + mom.map(r => { const net = (r.deposit - r.expense).toFixed(2); return `<tr><td style="padding:6px 10px;border:1px solid #e2e8f0;font-weight:700;">${r.month}</td><td style="padding:6px 10px;border:1px solid #e2e8f0;color:#2563eb;">৳${Number(r.fees).toFixed(2)}</td><td style="padding:6px 10px;border:1px solid #e2e8f0;color:#059669;">৳${Number(r.deposit).toFixed(2)}</td><td style="padding:6px 10px;border:1px solid #e2e8f0;color:#dc2626;">৳${Number(r.expense).toFixed(2)}</td><td style="padding:6px 10px;border:1px solid #e2e8f0;font-weight:800;">৳${net}</td></tr>`; }).join('')
+        + `</tbody></table>`;
+    anchor.parentNode.insertBefore(box, anchor);
+});
+</script>
 </body>
 </html>

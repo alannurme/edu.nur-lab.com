@@ -154,5 +154,36 @@
             </main>
     </div>
     <?php $this->load->view('institution/includes/footer'); ?>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const urlInp = document.querySelector('input[name="url"], input[name="link"]');
+    if (urlInp) {
+        const sel = document.createElement('select');
+        sel.style.cssText = 'width:100%;padding:7px 10px;border:1px solid #cbd5e1;border-radius:8px;margin-bottom:6px;font-size:12px;';
+        sel.innerHTML = '<option value="">-- Pick Page (Auto URL) --</option>'
+            + '<option value="/">Home</option><option value="/about">About Us</option>'
+            + '<option value="/teachers">Teachers</option><option value="/events">Events</option>'
+            + '<option value="/news">News & Notice</option><option value="/gallery">Gallery</option>'
+            + '<option value="/admission">Online Admission</option><option value="/contact">Contact</option>';
+        sel.onchange = () => { if (sel.value) urlInp.value = sel.value; };
+        urlInp.parentNode.insertBefore(sel, urlInp);
+    }
+    const tbody = document.querySelector('table tbody');
+    if (tbody) {
+        Array.from(tbody.querySelectorAll('tr')).forEach(tr => {
+            tr.draggable = true;
+            tr.style.cursor = 'grab';
+            tr.addEventListener('dragstart', e => e.dataTransfer.setData('text/plain', Array.from(tbody.children).indexOf(tr)));
+            tr.addEventListener('dragover', e => e.preventDefault());
+            tr.addEventListener('drop', e => {
+                e.preventDefault();
+                const from = parseInt(e.dataTransfer.getData('text/plain'), 10);
+                const rows = Array.from(tbody.children);
+                if (rows[from] && rows[from] !== tr) tbody.insertBefore(rows[from], tr);
+            });
+        });
+    }
+});
+</script>
 </body>
 </html>

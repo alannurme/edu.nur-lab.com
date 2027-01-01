@@ -1019,5 +1019,28 @@
         if (e.target === document.getElementById('returnModal')) closeReturnModal();
     };
     </script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const stuSel = document.querySelector('select[name="student_id"]');
+    if (stuSel) {
+        const s = document.createElement('input');
+        s.type = 'text'; s.placeholder = 'Quick filter student by Roll / Name…';
+        s.style.cssText = 'width:100%;padding:6px 10px;border:1px solid #cbd5e1;border-radius:6px;margin-bottom:6px;font-size:12px;';
+        s.oninput = () => {
+            const q = s.value.toLowerCase();
+            Array.from(stuSel.options).forEach(o => { if (!o.value) return; o.style.display = o.text.toLowerCase().includes(q) ? '' : 'none'; });
+        };
+        stuSel.parentNode.insertBefore(s, stuSel);
+    }
+    const dueInp = document.querySelector('input[name="due_date"]');
+    if (dueInp && !dueInp.value) {
+        const d = new Date(Date.now() + 14*86400000);
+        dueInp.value = d.toISOString().slice(0,10);
+    }
+    document.querySelectorAll('table tbody tr').forEach(tr => {
+        if (/overdue/i.test(tr.innerText)) tr.style.background = '#fef2f2';
+    });
+});
+</script>
 </body>
 </html>

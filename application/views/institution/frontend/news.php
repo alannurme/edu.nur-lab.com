@@ -454,5 +454,17 @@
     </script>
 
     <?php $this->load->view('institution/includes/footer'); ?>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const dt = document.querySelector('input[name="date"], input[name="publish_date"]');
+    if (dt) {
+        const extra = document.createElement('div');
+        extra.style.cssText = 'display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:8px;padding:8px 10px;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;font-size:12px;';
+        extra.innerHTML = '<label><strong>Expiry Date:</strong> <input type="date" name="expiry_date" style="padding:4px 8px;border:1px solid #cbd5e1;border-radius:6px;"></label>'
+            + '<label style="display:inline-flex;align-items:center;gap:5px;font-weight:700;cursor:pointer;"><input type="checkbox" name="is_pinned" value="1"> Pin Notice to Top</label>';
+        dt.parentNode.insertAdjacentElement('afterend', extra);
+    }
+});
+</script>
 </body>
 </html>

@@ -953,5 +953,21 @@
         }
     };
     </script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const tbl = document.querySelector('table');
+    if (!tbl) return;
+    const bar = document.createElement('div');
+    bar.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:10px 14px;margin-bottom:12px;font-size:12px;';
+    bar.innerHTML = `<form method="POST" action="<?php echo site_url('institution/library_books'); ?>" enctype="multipart/form-data" style="display:flex;gap:6px;align-items:center;margin:0;">
+        <input type="hidden" name="action" value="csv_import">
+        <strong>Bulk Import CSV:</strong>
+        <input type="file" name="csv_file" accept=".csv" required style="font-size:11.5px;">
+        <button type="submit" style="background:#059669;color:#fff;border:none;padding:5px 10px;border-radius:6px;font-weight:700;cursor:pointer;">Import</button>
+    </form>
+    <button type="button" onclick="window.print()" style="background:#2563eb;color:#fff;border:none;padding:6px 12px;border-radius:6px;font-weight:700;cursor:pointer;"><i class="fa-solid fa-barcode"></i> Print Labels / Sheet</button>`;
+    tbl.parentNode.insertBefore(bar, tbl);
+});
+</script>
 </body>
 </html>

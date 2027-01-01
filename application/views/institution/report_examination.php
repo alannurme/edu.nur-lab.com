@@ -670,5 +670,22 @@
     });
 </script>
 
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const ss = <?php echo json_encode($subject_stats ?? [], JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP); ?>;
+    const anchor = document.querySelector('table');
+    if (!anchor || !ss.length) return;
+    const box = document.createElement('div');
+    box.style.cssText = 'background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:14px 18px;margin-bottom:18px;overflow-x:auto;';
+    box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <h4 style="margin:0;font-size:13.5px;font-weight:800;"><?php echo html_escape($institution->school_name ?: 'School'); ?> — Subject-wise Average &amp; Pass %</h4>
+        <button type="button" onclick="window.print()" style="background:#2563eb;color:#fff;border:none;padding:5px 12px;border-radius:6px;font-size:12px;font-weight:700;cursor:pointer;">Print / PDF</button>
+    </div>
+    <table style="width:100%;border-collapse:collapse;font-size:12.5px;"><thead><tr style="background:#f8fafc;"><th style="padding:6px 10px;text-align:left;border:1px solid #e2e8f0;">Subject</th><th style="padding:6px 10px;border:1px solid #e2e8f0;">Students</th><th style="padding:6px 10px;border:1px solid #e2e8f0;">Avg Marks</th><th style="padding:6px 10px;border:1px solid #e2e8f0;">Pass %</th></tr></thead><tbody>`
+        + ss.map(r => { const avg = r.count ? (r.sum / r.count).toFixed(1) : '0.0'; const pp = r.count ? ((r.pass / r.count) * 100).toFixed(1) : '0.0'; return `<tr><td style="padding:6px 10px;border:1px solid #e2e8f0;font-weight:700;">${r.subject}</td><td style="padding:6px 10px;border:1px solid #e2e8f0;text-align:center;">${r.count}</td><td style="padding:6px 10px;border:1px solid #e2e8f0;text-align:center;color:#2563eb;font-weight:700;">${avg}</td><td style="padding:6px 10px;border:1px solid #e2e8f0;text-align:center;color:#059669;font-weight:800;">${pp}%</td></tr>`; }).join('')
+        + `</tbody></table>`;
+    anchor.parentNode.insertBefore(box, anchor);
+});
+</script>
 </body>
 </html>

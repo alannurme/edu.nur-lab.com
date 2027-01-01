@@ -996,5 +996,23 @@
     </script>
 
     <?php $this->load->view('institution/includes/footer'); ?>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    let dirty = false;
+    document.querySelectorAll('form input, form textarea, form select').forEach(el => {
+        el.addEventListener('change', () => { dirty = true; });
+        el.addEventListener('input', () => { dirty = true; });
+    });
+    document.querySelectorAll('form').forEach(f => f.addEventListener('submit', () => { dirty = false; }));
+    window.addEventListener('beforeunload', (e) => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+
+    const btn = document.createElement('a');
+    btn.href = '<?php echo site_url("institution/website_preview"); ?>';
+    btn.target = '_blank';
+    btn.innerHTML = '<i class="fa-solid fa-eye"></i> Live Preview';
+    btn.style.cssText = 'position:fixed;right:22px;bottom:22px;z-index:999;background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#fff;padding:10px 18px;border-radius:30px;font-weight:800;font-size:13px;text-decoration:none;box-shadow:0 8px 20px rgba(37,99,235,0.35);';
+    document.body.appendChild(btn);
+});
+</script>
 </body>
 </html>

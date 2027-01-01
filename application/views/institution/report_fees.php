@@ -655,5 +655,26 @@
     });
 </script>
 
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const cc = <?php echo json_encode($class_collection ?? [], JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP); ?>;
+    const td = <?php echo json_encode($top_due_students ?? [], JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP); ?>;
+    const anchor = document.querySelector('table');
+    if (!anchor || (!cc.length && !td.length)) return;
+    const box = document.createElement('div');
+    box.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin-bottom:18px;';
+    box.innerHTML = `<div style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:14px;">
+        <h4 style="margin:0 0 8px;font-size:13.5px;font-weight:800;">Class-wise Collection %</h4>
+        <table style="width:100%;border-collapse:collapse;font-size:12px;"><thead><tr style="background:#f8fafc;"><th style="padding:5px;text-align:left;">Class</th><th>Paid</th><th>Due</th><th>%</th></tr></thead><tbody>`
+        + cc.map(r => { const p = r.bill > 0 ? ((r.paid / r.bill) * 100).toFixed(1) : '0.0'; return `<tr><td style="padding:5px;font-weight:700;">${r.class}</td><td style="text-align:center;color:#059669;">৳${Number(r.paid).toFixed(0)}</td><td style="text-align:center;color:#dc2626;">৳${Number(r.due).toFixed(0)}</td><td style="text-align:center;font-weight:800;">${p}%</td></tr>`; }).join('')
+        + `</tbody></table></div>
+        <div style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:14px;">
+        <h4 style="margin:0 0 8px;font-size:13.5px;font-weight:800;">Top Highest Due Students</h4>
+        <table style="width:100%;border-collapse:collapse;font-size:12px;"><thead><tr style="background:#f8fafc;"><th style="padding:5px;text-align:left;">Student</th><th>Class</th><th>Due</th></tr></thead><tbody>`
+        + td.map(s => `<tr><td style="padding:5px;font-weight:700;">${s.name}</td><td style="text-align:center;">${s.class}</td><td style="text-align:center;color:#dc2626;font-weight:800;">৳${Number(s.due).toFixed(0)}</td></tr>`).join('')
+        + `</tbody></table></div>`;
+    anchor.parentNode.insertBefore(box, anchor);
+});
+</script>
 </body>
 </html>

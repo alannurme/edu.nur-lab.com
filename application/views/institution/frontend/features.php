@@ -137,5 +137,23 @@
             </main>
     </div>
     <?php $this->load->view('institution/includes/footer'); ?>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const inp = document.querySelector('input[name="icon"]');
+    if (!inp) return;
+    const icons = ['fa-solid fa-graduation-cap','fa-solid fa-book-open','fa-solid fa-chalkboard-user','fa-solid fa-flask','fa-solid fa-laptop-code','fa-solid fa-bus','fa-solid fa-shield-halved','fa-solid fa-trophy','fa-solid fa-star','fa-solid fa-heart','fa-solid fa-clock','fa-solid fa-users','fa-solid fa-building-columns','fa-solid fa-award','fa-solid fa-lightbulb','fa-solid fa-globe'];
+    const grid = document.createElement('div');
+    grid.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;padding:8px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;';
+    icons.forEach(cls => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.title = cls;
+        b.style.cssText = 'width:32px;height:32px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;cursor:pointer;color:#1e293b;';
+        b.innerHTML = `<i class="${cls}"></i>`;
+        b.onclick = () => { inp.value = cls; inp.dispatchEvent(new Event('input')); };
+        grid.appendChild(b);
+    });
+    inp.parentNode.appendChild(grid);
+});
+</script>
 </body>
 </html>
