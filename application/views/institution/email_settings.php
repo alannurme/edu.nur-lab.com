@@ -311,8 +311,8 @@
                                     <input type="text" name="smtp_user" value="<?php echo htmlspecialchars($email_setting->smtp_user ?? ''); ?>" placeholder="e.g. info@yourschool.edu">
                                 </div>
                                 <div class="form-group">
-                                    <label>SMTP Password / App Password</label>
-                                    <input type="password" name="smtp_pass" placeholder="••••••••••••" value="<?php echo htmlspecialchars($email_setting->smtp_pass ?? ''); ?>">
+                                    <label>SMTP Password / App Password <?php if (!empty($email_setting->smtp_pass)): ?><span style="color:#059669; font-size:11px; font-weight:700;">(Saved)</span><?php endif; ?></label>
+                                    <input type="password" name="smtp_pass" autocomplete="new-password" placeholder="<?php echo !empty($email_setting->smtp_pass) ? 'Saved (write-only) — enter new value to change' : 'Enter SMTP Password'; ?>" value="">
                                 </div>
                             </div>
                         </div>

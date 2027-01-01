@@ -402,10 +402,19 @@
                                     </div>
                                     <div class="form-group" style="margin-bottom: 0;">
                                         <label>Gateway Status</label>
+                                        <?php
+                                            $wa_is_verified = !empty($wa_setting->is_verified);
+                                            $wa_is_active_real = ($wa_is_verified && isset($wa_setting->status) && $wa_setting->status === 'active');
+                                        ?>
                                         <select name="status">
-                                            <option value="active" <?php echo (!isset($wa_setting->status) || $wa_setting->status === 'active') ? 'selected' : ''; ?>>Active (Ready to send)</option>
-                                            <option value="inactive" <?php echo (isset($wa_setting->status) && $wa_setting->status === 'inactive') ? 'selected' : ''; ?>>Disabled / Paused</option>
+                                            <option value="active" <?php echo $wa_is_active_real ? 'selected' : ''; ?>>Active (Verified &amp; Ready)</option>
+                                            <option value="inactive" <?php echo !$wa_is_active_real ? 'selected' : ''; ?>>Disabled / Not Verified</option>
                                         </select>
+                                        <?php if (!$wa_is_verified): ?>
+                                            <div style="font-size:11.5px; color:#b45309; margin-top:5px; font-weight:700;">
+                                                <i class="fa-solid fa-triangle-exclamation"></i> Not verified yet — add credentials &amp; send a Test Message to activate.
+                                            </div>
+                                        <?php endif; ?>
                                     </div>
                                 </div>
                             </div>

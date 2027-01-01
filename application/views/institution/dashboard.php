@@ -837,6 +837,20 @@
 
         <!-- Main Content -->
         <main class="content-container dashboard-container">
+            <?php if (!empty($student_limit) && $student_limit > 0 && ($student_usage_pct ?? 0) >= 80): ?>
+                <?php $is_crit = ($student_usage_pct >= 90); ?>
+                <div style="margin-bottom:18px; padding:14px 18px; border-radius:12px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; background:<?php echo $is_crit ? '#fef2f2' : '#fffbeb'; ?>; border:1px solid <?php echo $is_crit ? '#fecaca' : '#fde68a'; ?>; color:<?php echo $is_crit ? '#991b1b' : '#92400e'; ?>;">
+                    <div style="display:flex; align-items:center; gap:10px; font-size:13.5px; font-weight:700;">
+                        <i class="fa-solid fa-triangle-exclamation" style="font-size:18px;"></i>
+                        <span>
+                            <?php echo $is_crit ? 'Critical Student Limit Warning:' : 'Student Limit Warning:'; ?>
+                            <?php echo intval($total_students ?? 0); ?> / <?php echo intval($student_limit); ?> students used (<?php echo $student_usage_pct; ?>%).
+                            <?php echo $is_crit ? 'Admission may be blocked very soon — please upgrade your plan!' : 'Approaching plan limit — consider upgrading soon.'; ?>
+                        </span>
+                    </div>
+                    <a href="<?php echo site_url('institution/subscription'); ?>" style="padding:7px 14px; border-radius:8px; background:<?php echo $is_crit ? '#dc2626' : '#f59e0b'; ?>; color:#fff; font-size:12.5px; font-weight:700; text-decoration:none;">Upgrade Plan</a>
+                </div>
+            <?php endif; ?>
             <?php 
                 $CI =& get_instance();
                 $has_perm = function($m_key) use ($CI) {

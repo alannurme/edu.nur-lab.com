@@ -808,6 +808,7 @@
                                             <span style="font-size: 10.5px; font-weight: 800; color: #059669; background: #ecfdf5; border: 1px solid #a7f3d0; padding: 1px 6px; border-radius: 10px;"><?php echo !empty($edit_student) ? 'ROLL' : 'AUTO'; ?></span>
                                         </div>
                                         <input type="text" name="roll_no" id="field_roll_no" class="form-control-custom" value="<?php echo html_escape(!empty($edit_student->roll_no) ? $edit_student->roll_no : $next_roll_no); ?>" placeholder="Roll Number" required>
+                <div id="rollDupWarn" style="display:none; margin-top:5px; font-size:11.5px; font-weight:700; color:#dc2626;"><i class="fa-solid fa-triangle-exclamation"></i> এই class ও section-এ এই Roll ইতোমধ্যে ব্যবহার করা হয়েছে!</div>
                                     </div>
 
                                     <div class="field-group">
@@ -1278,6 +1279,14 @@
                                                 <span class="input-group-addon"><i class="fa-solid fa-phone"></i></span>
                                                 <input type="text" name="guardian_phone" id="field_guardian_phone" class="form-control-custom input-with-addon" required placeholder="017xxxxxxxx">
                                             </div>
+                                            <div id="guardianPhoneWarn" style="display:none; margin-top:8px; padding:10px 12px; background:#fffbeb; border:1px solid #fde68a; border-radius:8px; font-size:12px; color:#92400e;">
+                                                <div style="font-weight:700; margin-bottom:4px;"><i class="fa-solid fa-triangle-exclamation"></i> এই phone-এ আগের guardian আছে — একই পরিবার কিনা নিশ্চিত করুন:</div>
+                                                <div id="guardianPhoneMatches" style="margin-bottom:6px; color:#78350f;"></div>
+                                                <label style="display:inline-flex; align-items:center; gap:6px; font-weight:700; cursor:pointer; color:#0f172a;">
+                                                    <input type="checkbox" name="create_new_guardian" value="1" checked style="width:15px; height:15px;">
+                                                    নতুন guardian তৈরি করুন (আগেরটির সাথে মিশাবেন না)
+                                                </label>
+                                            </div>
                                         </div>
 
                                         <div class="field-group">
@@ -1571,32 +1580,71 @@
             return array('id' => $s->id, 'name' => $s->name, 'class_id' => $s->class_id ?? 0);
         }, $sections), JSON_HEX_TAG | JSON_HEX_AMP); ?>;
 
+        function updateAutoRollForSection() {
+            const isEditMode = (document.getElementById('edit_admission_id') && document.getElementById('edit_admission_id').value !== '');
+            const rollInput = document.getElementById('field_roll_no');
+            const clsEl = document.getElementById('field_class_id');
+            const secEl = document.getElementById('field_section_id');
+            if (!rollInput || isEditMode || !clsEl || typeof allStudentGuardians === 'undefined') return;
+            const classId = clsEl.value;
+            const sectionId = secEl ? secEl.value : '';
+            if (!classId) {
+                rollInput.value = '';
+                checkDuplicateRoll();
+                return;
+            }
+            const matching = allStudentGuardians.filter(s =>
+                String(s.class_id) === String(classId) &&
+                String(s.section_id || '') === String(sectionId || '') &&
+                /^\d+$/.test(String(s.roll_no || '').trim()) &&
+                parseInt(s.roll_no, 10) > 0
+            );
+            if (matching.length > 0) {
+                const maxRoll = Math.max(...matching.map(s => parseInt(s.roll_no, 10)));
+                rollInput.value = maxRoll + 1;
+            } else {
+                rollInput.value = 1;
+            }
+            checkDuplicateRoll();
+        }
+
+        function checkDuplicateRoll() {
+            const warn = document.getElementById('rollDupWarn');
+            const rollInput = document.getElementById('field_roll_no');
+            const clsEl = document.getElementById('field_class_id');
+            const secEl = document.getElementById('field_section_id');
+            const editEl = document.getElementById('edit_admission_id');
+            if (!warn || !rollInput || !clsEl || typeof allStudentGuardians === 'undefined') return false;
+            const roll = String(rollInput.value || '').trim();
+            const classId = clsEl.value;
+            const sectionId = secEl ? secEl.value : '';
+            const editId = editEl ? editEl.value : '';
+            if (!roll || !classId) {
+                warn.style.display = 'none';
+                rollInput.style.borderColor = '';
+                return false;
+            }
+            const dup = allStudentGuardians.some(s =>
+                String(s.id) !== String(editId) &&
+                String(s.class_id) === String(classId) &&
+                String(s.section_id || '') === String(sectionId || '') &&
+                String(s.roll_no || '').trim() === roll
+            );
+            warn.style.display = dup ? 'block' : 'none';
+            rollInput.style.borderColor = dup ? '#dc2626' : '';
+            return dup;
+        }
+
         function filterSections(classId, isInitialEdit = false) {
             const sectionSelect = document.getElementById('field_section_id');
             sectionSelect.innerHTML = '';
-
-            // Auto-calculate next Roll No for the selected class (ONLY for NEW admission, NOT in Edit mode)
-            const isEditMode = (document.getElementById('edit_admission_id') && document.getElementById('edit_admission_id').value !== '');
-            const rollInput = document.getElementById('field_roll_no');
-            if (rollInput && !isEditMode && !isInitialEdit) {
-                if (classId && typeof allStudentGuardians !== 'undefined') {
-                    const classStudents = allStudentGuardians.filter(s => s.class_id == classId && parseInt(s.roll_no) > 0);
-                    if (classStudents.length > 0) {
-                        const maxRoll = Math.max(...classStudents.map(s => parseInt(s.roll_no) || 0));
-                        rollInput.value = maxRoll + 1;
-                    } else {
-                        rollInput.value = 1;
-                    }
-                } else if (typeof defaultNextRoll !== 'undefined') {
-                    rollInput.value = defaultNextRoll;
-                }
-            }
 
             if (!classId) {
                 const defaultOpt = document.createElement('option');
                 defaultOpt.value = '';
                 defaultOpt.text = 'Select Class First';
                 sectionSelect.appendChild(defaultOpt);
+                if (!isInitialEdit) updateAutoRollForSection();
                 return;
             }
 
@@ -1619,6 +1667,9 @@
                     opt.text = s.name;
                     sectionSelect.appendChild(opt);
                 });
+            }
+            if (!isInitialEdit) {
+                updateAutoRollForSection();
             }
         }
 
@@ -1737,6 +1788,7 @@
             return array(
                 'id' => $st->id,
                 'class_id' => $st->class_id ?? 0,
+                'section_id' => $st->section_id ?? 0,
                 'roll_no' => $st->roll_no ?? 0,
                 'guardian_name' => $st->guardian_name ?? '',
                 'guardian_relation' => $st->guardian_relation ?? '',
@@ -2231,5 +2283,62 @@
 
 
     </script>
+<script>
+(function() {
+    var inp = document.getElementById('field_guardian_phone');
+    var warn = document.getElementById('guardianPhoneWarn');
+    var list = document.getElementById('guardianPhoneMatches');
+    if (!inp || !warn || !list) return;
+    var timer = null;
+    function checkPhone() {
+        var val = (inp.value || '').replace(/[^0-9]/g, '');
+        if (val.length < 6) {
+            warn.style.display = 'none';
+            return;
+        }
+        fetch('<?php echo site_url('institution/check_guardian_phone'); ?>?phone=' + encodeURIComponent(inp.value))
+            .then(function(r) { return r.json(); })
+            .then(function(d) {
+                if (d && Array.isArray(d.matches) && d.matches.length > 0) {
+                    list.innerHTML = d.matches.map(function(m) {
+                        var nm = String(m.name || 'Guardian').replace(/</g, '&lt;');
+                        var cd = String(m.code || '').replace(/</g, '&lt;');
+                        var ph = String(m.phone || '').replace(/</g, '&lt;');
+                        return '<div>• <strong>' + nm + '</strong> (' + cd + ' • ' + ph + ')</div>';
+                    }).join('');
+                    warn.style.display = 'block';
+                } else {
+                    warn.style.display = 'none';
+                }
+            }).catch(function() {});
+    }
+    inp.addEventListener('blur', checkPhone);
+    inp.addEventListener('input', function() {
+        clearTimeout(timer);
+        timer = setTimeout(checkPhone, 450);
+    });
+})();
+</script>
+<script>
+(function() {
+    var secEl = document.getElementById('field_section_id');
+    var rollEl = document.getElementById('field_roll_no');
+    if (secEl) secEl.addEventListener('change', function() { updateAutoRollForSection(); });
+    if (rollEl) {
+        rollEl.addEventListener('input', checkDuplicateRoll);
+        rollEl.addEventListener('blur', checkDuplicateRoll);
+        var frm = rollEl.closest('form');
+        if (frm) {
+            frm.addEventListener('submit', function(e) {
+                if (checkDuplicateRoll()) {
+                    e.preventDefault();
+                    rollEl.focus();
+                    alert('এই class ও section-এ এই Roll ইতোমধ্যে অন্য একজন student-কে দেওয়া হয়েছে। অনুগ্রহ করে ভিন্ন Roll দিন।');
+                }
+            });
+        }
+    }
+})();
+</script>
 </body>
 </html>

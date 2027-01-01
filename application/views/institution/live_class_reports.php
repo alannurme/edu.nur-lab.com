@@ -485,6 +485,14 @@
                     <p class="page-subtitle">Detailed attendance logs, connection timestamps, participation durations, and student client device audit.</p>
                 </div>
                 <div class="header-actions">
+                    <?php if (!empty($reports)): ?>
+                        <form method="POST" action="<?php echo site_url('institution/live_class_reports'); ?>" style="display:inline; margin:0;" onsubmit="return confirm('Clear ALL live class attendance logs? This cannot be undone.');">
+                            <input type="hidden" name="action" value="clear_logs">
+                            <button type="submit" class="btn-print-report" style="background:#fef2f2; color:#dc2626; border-color:#fecaca;">
+                                <i class="fa-solid fa-trash-can"></i> Clear Logs
+                            </button>
+                        </form>
+                    <?php endif; ?>
                     <button type="button" class="btn-print-report" onclick="window.print()">
                         <i class="fa-solid fa-print"></i> Print Report
                     </button>

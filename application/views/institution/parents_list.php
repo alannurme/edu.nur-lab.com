@@ -625,6 +625,9 @@
                         </p>
                     </div>
                     <div style="display: flex; gap: 10px; align-items: center;">
+                        <button type="button" onclick="document.getElementById('mergeParentsModal').style.display='flex'" class="btn-top-add" style="background:#ffffff; color:#1e293b; border:1px solid #cbd5e1; box-shadow:none;">
+                            <i class="fa-solid fa-code-merge" style="color:#f59e0b;"></i> Merge Guardians
+                        </button>
                         <a href="<?php echo site_url('institution/parent_add'); ?>" class="btn-top-add">
                             <i class="fa-solid fa-plus"></i> Add New Parent
                         </a>
@@ -799,17 +802,30 @@
 
                                             <td>
                                                 <?php if (!empty($p->children)): ?>
+                                                    <?php $has_multi_children = count($p->children) > 1; ?>
                                                     <div style="display: flex; flex-direction: column; gap: 4px;">
                                                         <?php foreach ($p->children as $ch): ?>
-                                                            <a href="<?php echo site_url('institution/student_view/' . $ch->id); ?>" 
-                                                               style="display: inline-flex; align-items: center; gap: 6px; background: #eff6ff; border: 1px solid #bfdbfe; color: #1d4ed8; padding: 3px 8px; border-radius: 6px; font-size: 12px; font-weight: 700; text-decoration: none; width: fit-content;"
-                                                               title="Click to view student profile">
-                                                                <i class="fa-solid fa-graduation-cap" style="font-size: 11px;"></i>
-                                                                <span><?php echo htmlspecialchars(trim($ch->first_name . ' ' . $ch->last_name)); ?></span>
-                                                                <span style="color: #64748b; font-weight: 600; font-size: 11px;">
-                                                                    (<?php echo htmlspecialchars($ch->class_name ?: 'Class'); ?><?php echo !empty($ch->roll_no) ? ' • Roll: '.$ch->roll_no : ''; ?>)
-                                                                </span>
-                                                            </a>
+                                                            <div style="display:inline-flex; align-items:center; gap:5px; flex-wrap:wrap;">
+                                                                <a href="<?php echo site_url('institution/student_view/' . $ch->id); ?>" 
+                                                                   style="display: inline-flex; align-items: center; gap: 6px; background: #eff6ff; border: 1px solid #bfdbfe; color: #1d4ed8; padding: 3px 8px; border-radius: 6px; font-size: 12px; font-weight: 700; text-decoration: none; width: fit-content;"
+                                                                   title="Click to view student profile">
+                                                                    <i class="fa-solid fa-graduation-cap" style="font-size: 11px;"></i>
+                                                                    <span><?php echo htmlspecialchars(trim($ch->first_name . ' ' . $ch->last_name)); ?></span>
+                                                                    <span style="color: #64748b; font-weight: 600; font-size: 11px;">
+                                                                        (<?php echo htmlspecialchars($ch->class_name ?: 'Class'); ?><?php echo !empty($ch->roll_no) ? ' • Roll: '.$ch->roll_no : ''; ?>)
+                                                                    </span>
+                                                                </a>
+                                                                <?php if ($has_multi_children): ?>
+                                                                    <form method="POST" action="<?php echo site_url('institution/parents_list'); ?>" style="display:inline; margin:0;" onsubmit="return confirm('Split this student into a new separate guardian record?');">
+                                                                        <input type="hidden" name="action" value="split_child">
+                                                                        <input type="hidden" name="student_id" value="<?php echo intval($ch->id); ?>">
+                                                                        <input type="hidden" name="from_parent_id" value="<?php echo intval($p->id); ?>">
+                                                                        <button type="submit" title="Split into separate guardian" style="background:#fff7ed; color:#c2410c; border:1px solid #fed7aa; border-radius:5px; padding:2px 6px; font-size:10.5px; font-weight:700; cursor:pointer;">
+                                                                            <i class="fa-solid fa-code-branch"></i> Split
+                                                                        </button>
+                                                                    </form>
+                                                                <?php endif; ?>
+                                                            </div>
                                                         <?php endforeach; ?>
                                                     </div>
                                                 <?php else: ?>
@@ -1396,5 +1412,39 @@
             if (e.target === cModal) closeCredentialModal();
         });
     </script>
+<!-- Merge Guardians Modal -->
+<div id="mergeParentsModal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.6); z-index:99999; align-items:center; justify-content:center; padding:20px;">
+    <div style="background:#fff; width:100%; max-width:480px; border-radius:14px; overflow:hidden; box-shadow:0 25px 50px -12px rgba(15,23,42,0.25);">
+        <div style="padding:16px 20px; border-bottom:1px solid #e2e8f0; display:flex; align-items:center; justify-content:space-between; background:#f8fafc;">
+            <h3 style="margin:0; font-size:15px; font-weight:800; color:#0f172a;"><i class="fa-solid fa-code-merge" style="color:#f59e0b;"></i> Merge Duplicate Guardians</h3>
+            <button type="button" onclick="document.getElementById('mergeParentsModal').style.display='none'" style="background:none; border:none; font-size:20px; color:#64748b; cursor:pointer;">&times;</button>
+        </div>
+        <form method="POST" action="<?php echo site_url('institution/parents_list'); ?>" onsubmit="return confirm('Merge source guardian students into target guardian? The source guardian record will be removed.');" style="padding:20px;">
+            <input type="hidden" name="action" value="merge_parents">
+            <div style="margin-bottom:14px;">
+                <label style="display:block; font-size:12px; font-weight:700; color:#334155; margin-bottom:5px;">Source Guardian (will be removed)</label>
+                <select name="source_parent_id" required style="width:100%; padding:9px 12px; border:1px solid #cbd5e1; border-radius:8px;">
+                    <option value="">-- Choose Source Guardian --</option>
+                    <?php foreach ($parents as $mp): ?>
+                        <option value="<?php echo intval($mp->id); ?>"><?php echo htmlspecialchars(($mp->guardian_name ?: $mp->father_name ?: 'Unnamed') . ' (' . ($mp->guardian_phone ?: $mp->father_phone ?: 'No Phone') . ')'); ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div style="margin-bottom:18px;">
+                <label style="display:block; font-size:12px; font-weight:700; color:#334155; margin-bottom:5px;">Target Guardian (keeps all students)</label>
+                <select name="target_parent_id" required style="width:100%; padding:9px 12px; border:1px solid #cbd5e1; border-radius:8px;">
+                    <option value="">-- Choose Target Guardian --</option>
+                    <?php foreach ($parents as $mp): ?>
+                        <option value="<?php echo intval($mp->id); ?>"><?php echo htmlspecialchars(($mp->guardian_name ?: $mp->father_name ?: 'Unnamed') . ' (' . ($mp->guardian_phone ?: $mp->father_phone ?: 'No Phone') . ')'); ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div style="display:flex; justify-content:flex-end; gap:8px;">
+                <button type="button" onclick="document.getElementById('mergeParentsModal').style.display='none'" style="padding:8px 16px; border:1px solid #cbd5e1; background:#fff; border-radius:8px; font-weight:600; cursor:pointer;">Cancel</button>
+                <button type="submit" style="padding:8px 18px; border:none; background:#f59e0b; color:#fff; border-radius:8px; font-weight:700; cursor:pointer;">Merge Now</button>
+            </div>
+        </form>
+    </div>
+</div>
 </body>
 </html>

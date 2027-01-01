@@ -481,6 +481,14 @@
                     <p class="page-subtitle">Calculate student merit rankings, assign merit positions and print standing list for <strong><?php echo htmlspecialchars(!empty($institution->school_name) ? $institution->school_name : ($institution->branch_name ?: 'Branch')); ?></strong></p>
                 </div>
                 <div class="header-actions">
+                    <?php if (!empty($positions)): ?>
+                        <form method="POST" action="<?php echo site_url('institution/online_position_generate'); ?>" style="display:inline; margin:0;" onsubmit="return confirm('Clear ALL online exam position/result records? This cannot be undone.');">
+                            <input type="hidden" name="action" value="clear_results">
+                            <button type="submit" class="btn-action-outline" style="background:#fef2f2; color:#dc2626; border-color:#fecaca;">
+                                <i class="fa-solid fa-trash-can"></i> Clear Results
+                            </button>
+                        </form>
+                    <?php endif; ?>
                     <button type="button" onclick="window.print()" class="btn-action-outline">
                         <i class="fa-solid fa-print"></i> Print Standings
                     </button>

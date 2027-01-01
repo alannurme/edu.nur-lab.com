@@ -940,7 +940,7 @@
                             <option value="">All Sections</option>
                             <?php if (!empty($sections)): ?>
                                 <?php foreach ($sections as $s): ?>
-                                    <option value="<?php echo $s->id; ?>" <?php echo ($section_id == $s->id) ? 'selected' : ''; ?>>
+                                    <option value="<?php echo $s->id; ?>" data-class="<?php echo intval($s->class_id); ?>" <?php echo ($section_id == $s->id) ? 'selected' : ''; ?>>
                                         <?php echo html_escape((string)($s->name ?? '')); ?>
                                     </option>
                                 <?php endforeach; ?>
@@ -954,7 +954,7 @@
                             <option value="">All Subjects</option>
                             <?php if (!empty($subjects)): ?>
                                 <?php foreach ($subjects as $sub): ?>
-                                    <option value="<?php echo $sub->id; ?>" <?php echo ($subject_id == $sub->id) ? 'selected' : ''; ?>>
+                                    <option value="<?php echo $sub->id; ?>" data-class="<?php echo intval($sub->class_id); ?>" <?php echo ($subject_id == $sub->id) ? 'selected' : ''; ?>>
                                         <?php echo html_escape((string)($sub->name ?? '')); ?>
                                     </option>
                                 <?php endforeach; ?>
@@ -1249,7 +1249,7 @@
                             <select name="section_id" id="modalSection" required class="form-control-custom">
                                 <?php if (!empty($sections)): ?>
                                     <?php foreach ($sections as $s): ?>
-                                        <option value="<?php echo $s->id; ?>"><?php echo html_escape((string)($s->name ?? '')); ?></option>
+                                        <option value="<?php echo $s->id; ?>" data-class="<?php echo intval($s->class_id); ?>"><?php echo html_escape((string)($s->name ?? '')); ?></option>
                                     <?php endforeach; ?>
                                 <?php endif; ?>
                             </select>
@@ -1262,7 +1262,7 @@
                             <select name="subject_id" id="modalSubject" class="form-control-custom">
                                 <?php if (!empty($subjects)): ?>
                                     <?php foreach ($subjects as $sub): ?>
-                                        <option value="<?php echo $sub->id; ?>"><?php echo html_escape((string)($sub->name ?? '')); ?></option>
+                                        <option value="<?php echo $sub->id; ?>" data-class="<?php echo intval($sub->class_id); ?>"><?php echo html_escape((string)($sub->name ?? '')); ?></option>
                                     <?php endforeach; ?>
                                 <?php endif; ?>
                             </select>

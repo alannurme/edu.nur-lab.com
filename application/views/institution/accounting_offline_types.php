@@ -674,7 +674,27 @@
                                                         <?php echo htmlspecialchars($pt->account_name ?: 'Institutional Account'); ?>
                                                     </div>
                                                     <span class="acc-number-pill">
-                                                        <?php echo htmlspecialchars($pt->account_number ?: 'N/A'); ?>
+                                                        <?php
+                                                        $acc_raw = trim((string)($pt->account_number ?? ''));
+                                                        if ($acc_raw !== '') {
+                                                            $acc_len = strlen($acc_raw);
+                                                            $acc_masked = ($acc_len > 4) ? (str_repeat('•', min(8, $acc_len - 4)) . substr($acc_raw, -4)) : str_repeat('•', $acc_len);
+                                                            echo htmlspecialchars($acc_masked);
+                                                        } else {
+                                                            echo 'N/A';
+                                                        }
+                                                    ?>
+                                                    <?php if (!empty($pt->is_verified)): ?>
+                                                        <span style="display:inline-block; margin-left:6px; font-size:10px; font-weight:700; color:#065f46; background:#ecfdf5; border:1px solid #a7f3d0; padding:1px 6px; border-radius:999px;">Verified</span>
+                                                    <?php else: ?>
+                                                        <span style="display:inline-block; margin-left:6px; font-size:10px; font-weight:700; color:#92400e; background:#fffbeb; border:1px solid #fde68a; padding:1px 6px; border-radius:999px;">Unverified (Hidden)</span>
+                                                    <?php endif; ?>
+                                                    <form method="POST" action="<?php echo site_url('institution/accounting_offline_types'); ?>" style="display:inline; margin-left:6px;" onsubmit="return confirm('<?php echo !empty($pt->is_verified) ? 'Hide this bank account from parents?' : 'Confirm this bank account truly belongs to your school and should be shown to parents?'; ?>');">
+                                                        <input type="hidden" name="action" value="toggle_verify">
+                                                        <input type="hidden" name="type_id" value="<?php echo intval($pt->id); ?>">
+                                                        <input type="hidden" name="is_verified" value="<?php echo !empty($pt->is_verified) ? '0' : '1'; ?>">
+                                                        <button type="submit" style="font-size:10px; font-weight:700; padding:2px 7px; border-radius:6px; border:1px solid #cbd5e1; background:#fff; color:#334155; cursor:pointer;"><?php echo !empty($pt->is_verified) ? 'Unverify' : 'Verify'; ?></button>
+                                                    </form>
                                                     </span>
                                                 </div>
                                             </td>
@@ -717,7 +737,8 @@ function editOfflineType(pt) {
     document.getElementById('optName').value = pt.name || '';
     document.getElementById('optBank').value = pt.bank_name || '';
     document.getElementById('optAccName').value = pt.account_name || '';
-    document.getElementById('optAccNo').value = pt.account_number || '';
+    document.getElementById('optAccNo').value = '';
+    document.getElementById('optAccNo').placeholder = 'Leave blank to keep current account number';
     document.getElementById('optBranch').value = pt.branch_name || '';
     document.getElementById('optInstructions').value = pt.instructions || '';
     document.getElementById('optStatus').value = pt.status || 'active';

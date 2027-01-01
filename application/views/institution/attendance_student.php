@@ -609,6 +609,20 @@
                         </div>
 
                         <div>
+                            <label class="form-label"><i class="fa-solid fa-layer-group text-amber-500 mr-1"></i> Section</label>
+                            <select name="section_id" class="form-control" onchange="this.form.submit()">
+                                <option value="">All Sections</option>
+                                <?php if (!empty($sections)): ?>
+                                    <?php foreach ($sections as $sec): ?>
+                                        <option value="<?php echo intval($sec->id); ?>" data-class="<?php echo intval($sec->class_id); ?>" <?php echo (intval($section_id ?? 0) === intval($sec->id)) ? 'selected' : ''; ?>>
+                                            <?php echo htmlspecialchars((string)($sec->name ?? '')); ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                <?php endif; ?>
+                            </select>
+                        </div>
+
+                        <div>
                             <label class="form-label"><i class="fa-regular fa-calendar-days text-amber-500 mr-1"></i> Attendance Date *</label>
                             <input type="date" name="attendance_date" class="form-control" value="<?php echo htmlspecialchars($attendance_date); ?>" required onchange="this.form.submit()">
                         </div>
@@ -779,5 +793,6 @@
             }
         }
     </script>
+<?php $this->load->view('institution/includes/footer'); ?>
 </body>
 </html>

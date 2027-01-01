@@ -763,11 +763,25 @@
                         </div>
 
                         <div>
+                            <label class="form-label"><i class="fa-solid fa-layer-group text-amber-500 mr-1"></i> Select Section</label>
+                            <select name="section_id" class="form-control">
+                                <option value="">All Sections</option>
+                                <?php if (!empty($sections)): ?>
+                                    <?php foreach ($sections as $sec): ?>
+                                        <option value="<?php echo intval($sec->id); ?>" data-class="<?php echo intval($sec->class_id); ?>" <?php echo (intval($section_id ?? 0) === intval($sec->id)) ? 'selected' : ''; ?>>
+                                            <?php echo htmlspecialchars((string)($sec->name ?? '')); ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                <?php endif; ?>
+                            </select>
+                        </div>
+
+                        <div>
                             <label class="form-label"><i class="fa-solid fa-book text-amber-500 mr-1"></i> Select Subject</label>
                             <select name="subject_id" class="form-control">
                                 <option value="">All Subjects (Show All)</option>
                                 <?php foreach ($subjects as $s): ?>
-                                    <option value="<?php echo $s->id; ?>" <?php echo ($subject_id == $s->id) ? 'selected' : ''; ?>>
+                                    <option value="<?php echo $s->id; ?>" data-class="<?php echo intval($s->class_id); ?>" <?php echo ($subject_id == $s->id) ? 'selected' : ''; ?>>
                                         <?php echo htmlspecialchars((string)($s->name ?? '')); ?>
                                     </option>
                                 <?php endforeach; ?>
@@ -949,7 +963,7 @@
                                 <label class="form-label">Subject *</label>
                                 <select name="subject_id" id="mkSubjectId" class="form-control" required>
                                     <?php foreach ($subjects as $sub): ?>
-                                        <option value="<?php echo $sub->id; ?>"><?php echo htmlspecialchars((string)($sub->name ?? '')); ?></option>
+                                        <option value="<?php echo $sub->id; ?>" data-class="<?php echo intval($sub->class_id); ?>"><?php echo htmlspecialchars((string)($sub->name ?? '')); ?></option>
                                     <?php endforeach; ?>
                                 </select>
                             </div>
@@ -1069,5 +1083,6 @@
             }
         }
     </script>
+<?php $this->load->view('institution/includes/footer'); ?>
 </body>
 </html>

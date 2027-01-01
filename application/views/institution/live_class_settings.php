@@ -333,14 +333,14 @@
                                         <input type="text" name="zoom_account_id" value="<?php echo htmlspecialchars($live_setting->zoom_account_id ?? ''); ?>" placeholder="e.g. abcdEFGH1234...">
                                     </div>
                                     <div class="form-group" style="margin-bottom: 0;">
-                                        <label>Zoom Client ID / API Key</label>
-                                        <input type="password" name="zoom_api_key" autocomplete="new-password" value="<?php echo htmlspecialchars($live_setting->zoom_api_key ?? ''); ?>" placeholder="Client ID from Zoom Marketplace">
+                                        <label>Zoom Client ID / API Key <?php if (!empty($live_setting->zoom_api_key)): ?><span style="color:#059669; font-size:11px; font-weight:700;">(Saved)</span><?php endif; ?></label>
+                                        <input type="password" name="zoom_api_key" autocomplete="new-password" value="" placeholder="<?php echo !empty($live_setting->zoom_api_key) ? 'Saved (write-only) — enter new value to change' : 'Client ID from Zoom Marketplace'; ?>">
                                     </div>
                                 </div>
                                 <div class="form-row" style="margin-top: 14px;">
                                     <div class="form-group" style="margin-bottom: 0;">
-                                        <label>Zoom Client Secret</label>
-                                        <input type="password" name="zoom_api_secret" value="<?php echo htmlspecialchars($live_setting->zoom_api_secret ?? ''); ?>" placeholder="Client Secret">
+                                        <label>Zoom Client Secret <?php if (!empty($live_setting->zoom_api_secret)): ?><span style="color:#059669; font-size:11px; font-weight:700;">(Saved)</span><?php endif; ?></label>
+                                        <input type="password" name="zoom_api_secret" autocomplete="new-password" value="" placeholder="<?php echo !empty($live_setting->zoom_api_secret) ? 'Saved (write-only) — enter new value to change' : 'Client Secret'; ?>">
                                     </div>
                                     <div class="form-group" style="margin-bottom: 0;">
                                         <label>Host Email Account</label>
@@ -360,8 +360,8 @@
                                         <input type="text" name="google_meet_client_id" value="<?php echo htmlspecialchars($live_setting->google_meet_client_id ?? ''); ?>" placeholder="e.g. 12345-xxx.apps.googleusercontent.com">
                                     </div>
                                     <div class="form-group" style="margin-bottom: 0;">
-                                        <label>Google Client Secret</label>
-                                        <input type="password" name="google_meet_client_secret" value="<?php echo htmlspecialchars($live_setting->google_meet_client_secret ?? ''); ?>" placeholder="GOCSPX-...">
+                                        <label>Google Client Secret <?php if (!empty($live_setting->google_meet_client_secret)): ?><span style="color:#059669; font-size:11px; font-weight:700;">(Saved)</span><?php endif; ?></label>
+                                        <input type="password" name="google_meet_client_secret" autocomplete="new-password" value="" placeholder="<?php echo !empty($live_setting->google_meet_client_secret) ? 'Saved (write-only) — enter new value to change' : 'GOCSPX-...'; ?>">
                                     </div>
                                 </div>
                                 <div class="form-group" style="margin-top: 14px; margin-bottom: 0;">

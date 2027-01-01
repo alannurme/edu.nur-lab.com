@@ -487,6 +487,7 @@
                                     <tr>
                                         <th style="width: 60px;">#</th>
                                         <th>Designation Title</th>
+                                        <th>Department</th>
                                         <th>Description</th>
                                         <th>Status</th>
                                         <th style="text-align: right;">Action</th>
@@ -512,6 +513,11 @@
                                                         </div>
                                                     </div>
                                                 </div>
+                                            </td>
+                                            <td>
+                                                <span style="font-size: 12.5px; font-weight: 700; color: #334155;">
+                                                    <?php echo htmlspecialchars(!empty($des->department_name) ? $des->department_name : '—'); ?>
+                                                </span>
                                             </td>
                                             <td>
                                                 <span style="font-size: 12.5px; color: #475569;">
@@ -578,6 +584,18 @@
 
                 <div class="modal-body" style="display: flex; flex-direction: column; gap: 14px;">
                     <div>
+                        <label class="form-label">Department *</label>
+                        <select name="department_id" required class="form-control" style="font-weight: 600;">
+                            <option value="">-- Choose Department --</option>
+                            <?php if (!empty($departments)): ?>
+                                <?php foreach ($departments as $dept): ?>
+                                    <option value="<?php echo intval($dept->id); ?>"><?php echo htmlspecialchars((string)($dept->name ?? '')); ?></option>
+                                <?php endforeach; ?>
+                            <?php endif; ?>
+                        </select>
+                    </div>
+
+                    <div>
                         <label class="form-label">Designation Title *</label>
                         <input type="text" name="name" required placeholder="e.g. Senior Teacher, Headmaster, Accountant, Lab Assistant" class="form-control">
                     </div>
@@ -630,6 +648,18 @@
 
                 <div class="modal-body" style="display: flex; flex-direction: column; gap: 14px;">
                     <div>
+                        <label class="form-label">Department *</label>
+                        <select name="department_id" id="edit_department_id" required class="form-control" style="font-weight: 600;">
+                            <option value="">-- Choose Department --</option>
+                            <?php if (!empty($departments)): ?>
+                                <?php foreach ($departments as $dept): ?>
+                                    <option value="<?php echo intval($dept->id); ?>"><?php echo htmlspecialchars((string)($dept->name ?? '')); ?></option>
+                                <?php endforeach; ?>
+                            <?php endif; ?>
+                        </select>
+                    </div>
+
+                    <div>
                         <label class="form-label">Designation Title *</label>
                         <input type="text" name="name" id="edit_name" required class="form-control">
                     </div>
@@ -669,6 +699,7 @@
 
         function openEditModal(des) {
             document.getElementById('edit_id').value = des.id;
+            document.getElementById('edit_department_id').value = des.department_id || '';
             document.getElementById('edit_name').value = des.name || '';
             document.getElementById('edit_description').value = des.description || '';
             document.getElementById('edit_status').value = des.status || 'active';

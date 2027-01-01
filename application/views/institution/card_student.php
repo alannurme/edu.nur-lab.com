@@ -1371,7 +1371,7 @@
                             <select name="section_id" id="filter_section_id" class="filter-control">
                                 <option value="">All Sections</option>
                                 <?php foreach ($sections as $s): ?>
-                                    <option value="<?php echo $s->id; ?>" <?php echo ($section_id == $s->id) ? 'selected' : ''; ?>>
+                                    <option value="<?php echo $s->id; ?>" data-class="<?php echo intval($s->class_id); ?>" <?php echo ($section_id == $s->id) ? 'selected' : ''; ?>>
                                         <?php echo htmlspecialchars((string)($s->name ?? '')); ?>
                                     </option>
                                 <?php endforeach; ?>

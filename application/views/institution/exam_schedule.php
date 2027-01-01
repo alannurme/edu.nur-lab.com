@@ -767,7 +767,7 @@
                             <select name="subject_id" class="form-control">
                                 <option value="">All Subjects (Show All)</option>
                                 <?php foreach ($subjects as $s): ?>
-                                    <option value="<?php echo $s->id; ?>" <?php echo ($subject_id == $s->id) ? 'selected' : ''; ?>>
+                                    <option value="<?php echo $s->id; ?>" data-class="<?php echo intval($s->class_id); ?>" <?php echo ($subject_id == $s->id) ? 'selected' : ''; ?>>
                                         <?php echo htmlspecialchars((string)($s->name ?? '')); ?>
                                     </option>
                                 <?php endforeach; ?>
@@ -938,7 +938,7 @@
                             <select name="section_id" id="schedSectionId" class="form-control">
                                 <option value="">All Sections</option>
                                 <?php foreach ($sections as $sec): ?>
-                                    <option value="<?php echo $sec->id; ?>"><?php echo htmlspecialchars((string)($sec->name ?? '')); ?></option>
+                                    <option value="<?php echo $sec->id; ?>" data-class="<?php echo intval($sec->class_id); ?>"><?php echo htmlspecialchars((string)($sec->name ?? '')); ?></option>
                                 <?php endforeach; ?>
                             </select>
                         </div>
@@ -949,7 +949,7 @@
                             <label class="form-label">Subject *</label>
                             <select name="subject_id" id="schedSubjectId" class="form-control" required>
                                 <?php foreach ($subjects as $sub): ?>
-                                    <option value="<?php echo $sub->id; ?>"><?php echo htmlspecialchars((string)($sub->name ?? '')); ?></option>
+                                    <option value="<?php echo $sub->id; ?>" data-class="<?php echo intval($sub->class_id); ?>"><?php echo htmlspecialchars((string)($sub->name ?? '')); ?></option>
                                 <?php endforeach; ?>
                             </select>
                         </div>
@@ -1055,5 +1055,6 @@
             }
         }
     </script>
+<?php $this->load->view('institution/includes/footer'); ?>
 </body>
 </html>

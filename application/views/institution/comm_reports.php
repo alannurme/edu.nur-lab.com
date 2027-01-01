@@ -600,6 +600,111 @@
                 </form>
             </div>
 
+            <!-- Pending Credential Confirmations -->
+            <?php if (!empty($pending_approvals)): ?>
+                <div class="card-main" style="margin-bottom:20px; border:1px solid #fde68a;">
+                    <div class="card-header-bar" style="background:#fffbeb;">
+                        <h2 class="card-header-title" style="color:#92400e;">
+                            <i class="fa-solid fa-shield-halved" style="color:#d97706;"></i>
+                            Pending Credential Confirmations (<?php echo count($pending_approvals); ?>)
+                        </h2>
+                        <span style="font-size:12px; color:#92400e; font-weight:600;">Admin confirmation required before sending login credentials</span>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="custom-table">
+                            <thead>
+                                <tr>
+                                    <th>Channel</th>
+                                    <th>Recipient</th>
+                                    <th>Message (Masked)</th>
+                                    <th style="text-align:right;">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php foreach ($pending_approvals as $pq): ?>
+                                    <tr>
+                                        <td><span class="badge-status badge-pending"><?php echo strtoupper(htmlspecialchars($pq->channel)); ?></span></td>
+                                        <td>
+                                            <strong><?php echo htmlspecialchars($pq->recipient_name); ?></strong>
+                                            <div style="font-size:11.5px; color:#64748b;"><?php echo htmlspecialchars($pq->recipient_contact); ?></div>
+                                        </td>
+                                        <td style="font-size:12px; color:#475569;"><?php echo htmlspecialchars(substr((string)$pq->message_masked, 0, 110)); ?></td>
+                                        <td style="text-align:right; white-space:nowrap;">
+                                            <form method="POST" action="<?php echo site_url('institution/comm_reports'); ?>" style="display:inline;" onsubmit="return confirm('Confirm sending login credentials to <?php echo htmlspecialchars(addslashes($pq->recipient_contact)); ?>?');">
+                                                <input type="hidden" name="action" value="confirm_queue">
+                                                <input type="hidden" name="queue_id" value="<?php echo intval($pq->id); ?>">
+                                                <button type="submit" class="btn-filter" style="padding:6px 12px; font-size:12px;"><i class="fa-solid fa-check"></i> Confirm &amp; Send</button>
+                                            </form>
+                                            <form method="POST" action="<?php echo site_url('institution/comm_reports'); ?>" style="display:inline; margin-left:4px;" onsubmit="return confirm('Cancel this pending credential message?');">
+                                                <input type="hidden" name="action" value="cancel_queue">
+                                                <input type="hidden" name="queue_id" value="<?php echo intval($pq->id); ?>">
+                                                <button type="submit" class="btn-action-delete" style="padding:6px 10px; font-size:12px;">Cancel</button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            <?php endif; ?>
+
+            <!-- Failed SMS Retry Queue -->
+            <?php if (!empty($retry_queue)): ?>
+                <div class="card-main" style="margin-bottom:20px; border:1px solid #fecaca;">
+                    <div class="card-header-bar" style="background:#fef2f2;">
+                        <h2 class="card-header-title" style="color:#991b1b;">
+                            <i class="fa-solid fa-rotate" style="color:#dc2626;"></i>
+                            Failed SMS / Email Retry Queue (<?php echo count($retry_queue); ?>)
+                        </h2>
+                        <form method="POST" action="<?php echo site_url('institution/comm_reports'); ?>" style="margin:0;" onsubmit="return confirm('Process all queued retry items (deduplicated, max 3 retries each)?');">
+                            <input type="hidden" name="action" value="process_retry_queue">
+                            <button type="submit" class="btn-filter" style="background:#dc2626; padding:6px 14px; font-size:12px;"><i class="fa-solid fa-play"></i> Process Retry Queue</button>
+                        </form>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="custom-table">
+                            <thead>
+                                <tr>
+                                    <th>Channel</th>
+                                    <th>Recipient</th>
+                                    <th>Retries</th>
+                                    <th>Last Error</th>
+                                    <th style="text-align:right;">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php foreach ($retry_queue as $rq): ?>
+                                    <tr>
+                                        <td><span class="badge-status badge-failed"><?php echo strtoupper(htmlspecialchars($rq->channel)); ?></span></td>
+                                        <td>
+                                            <strong><?php echo htmlspecialchars($rq->recipient_name); ?></strong>
+                                            <div style="font-size:11.5px; color:#64748b;"><?php echo htmlspecialchars($rq->recipient_contact); ?></div>
+                                        </td>
+                                        <td><strong><?php echo intval($rq->retry_count); ?> / <?php echo intval($rq->max_retries); ?></strong></td>
+                                        <td style="font-size:12px; color:#991b1b;"><?php echo htmlspecialchars((string)($rq->last_error ?: 'Queued')); ?></td>
+                                        <td style="text-align:right; white-space:nowrap;">
+                                            <?php if (intval($rq->retry_count) < intval($rq->max_retries)): ?>
+                                                <form method="POST" action="<?php echo site_url('institution/comm_reports'); ?>" style="display:inline;">
+                                                    <input type="hidden" name="action" value="retry_one">
+                                                    <input type="hidden" name="queue_id" value="<?php echo intval($rq->id); ?>">
+                                                    <button type="submit" class="btn-action-outline" style="padding:5px 10px; font-size:12px;"><i class="fa-solid fa-rotate"></i> Retry</button>
+                                                </form>
+                                            <?php endif; ?>
+                                            <form method="POST" action="<?php echo site_url('institution/comm_reports'); ?>" style="display:inline; margin-left:4px;">
+                                                <input type="hidden" name="action" value="cancel_queue">
+                                                <input type="hidden" name="queue_id" value="<?php echo intval($rq->id); ?>">
+                                                <button type="submit" class="btn-action-delete" style="padding:5px 10px; font-size:12px;">Cancel</button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            <?php endif; ?>
+
             <!-- Communication Log Table Card -->
             <div class="card-main">
                 <div class="card-header-bar">
@@ -666,7 +771,12 @@
                                                 <div style="font-weight: 800; font-size: 12.5px; color: #0f172a; margin-bottom: 2px;"><?php echo htmlspecialchars((string)($l->subject ?? '')); ?></div>
                                             <?php endif; ?>
                                             <div style="font-size: 12px; color: #475569; line-height: 1.4;">
-                                                <?php echo htmlspecialchars(substr((string)($l->message ?? ''), 0, 95) . (strlen($l->message) > 95 ? '...' : '')); ?>
+                                                <?php
+                                                    $safe_msg = (string)($l->message ?? '');
+                                                    $safe_msg = preg_replace('/\b(password|pass|pwd|pin)\s*([:=]\s*)([^\s,;|]+)/i', '$1$2********', $safe_msg);
+                                                    $safe_msg = preg_replace('/\b(username|user\s*id|login\s*id|user)\s*([:=]\s*)([^\s,;|]+)/i', '$1$2***', $safe_msg);
+                                                    echo htmlspecialchars(substr($safe_msg, 0, 95) . (strlen($safe_msg) > 95 ? '...' : ''));
+                                                ?>
                                             </div>
                                         </td>
                                         <td>

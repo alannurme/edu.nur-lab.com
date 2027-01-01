@@ -593,7 +593,7 @@
                                     <select name="designation_id" class="form-control" required style="font-weight: 600;">
                                         <option value="">-- Choose Designation --</option>
                                         <?php foreach ($designations as $des): ?>
-                                            <option value="<?php echo $des->id; ?>" <?php echo ($employee->designation_id == $des->id) ? 'selected' : ''; ?>>
+                                            <option value="<?php echo $des->id; ?>" data-department="<?php echo intval($des->department_id ?? 0); ?>" <?php echo ($employee->designation_id == $des->id) ? 'selected' : ''; ?>>
                                                 <?php echo htmlspecialchars((string)($des->name ?? '')); ?>
                                             </option>
                                         <?php endforeach; ?>
@@ -827,5 +827,28 @@
             }
         };
     </script>
+<script>
+(function() {
+    var dept = document.querySelector('select[name="department_id"]');
+    var desig = document.querySelector('select[name="designation_id"]');
+    if (!dept || !desig) return;
+    function filterDesigs() {
+        var did = String(dept.value || '');
+        var curValid = false;
+        Array.prototype.slice.call(desig.options).forEach(function(opt) {
+            if (!opt.value) { opt.hidden = false; opt.disabled = false; opt.style.display = ''; return; }
+            var od = opt.getAttribute('data-department') || '0';
+            var show = (!did) ? false : (od === did || od === '0');
+            opt.hidden = !show;
+            opt.disabled = !show;
+            opt.style.display = show ? '' : 'none';
+            if (show && opt.selected) curValid = true;
+        });
+        if (!curValid) desig.value = '';
+    }
+    dept.addEventListener('change', filterDesigs);
+    filterDesigs();
+})();
+</script>
 </body>
 </html>

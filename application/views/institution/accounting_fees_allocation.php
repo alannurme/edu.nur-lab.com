@@ -635,8 +635,9 @@
                     </div>
 
                     <div class="card-body-pad">
-                        <form method="POST" action="<?php echo site_url('institution/accounting_fees_allocation'); ?>" id="allocForm">
+                        <form method="POST" action="<?php echo site_url('institution/accounting_fees_allocation'); ?>" id="allocForm" onsubmit="return openAllocPreview(event);">
                             <input type="hidden" name="action" value="create">
+                            <input type="hidden" name="confirmed" id="allocConfirmedFlag" value="0">
 
                             <div class="form-group">
                                 <label for="feesTypeId">Fees Category / Type <span style="color: #ef4444;">*</span></label>
@@ -649,13 +650,22 @@
                             </div>
 
                             <div class="form-group">
-                                <label for="classId">Target Academic Class <span style="color: #ef4444;">*</span></label>
-                                <select name="class_id" id="classId" class="form-control-custom" required>
-                                    <option value="">Select Class</option>
-                                    <?php foreach (($classes ?? []) as $cl): ?>
-                                        <option value="<?php echo $cl->id; ?>"><?php echo htmlspecialchars((string)($cl->name ?? '')); ?></option>
+                                <label style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px;">
+                                    <span>Target Classes &amp; Amount per Student (৳) <span style="color: #ef4444;">*</span></span>
+                                    <button type="button" onclick="applySameAmountToAll()" style="font-size:11px; font-weight:700; padding:3px 9px; border-radius:6px; border:1px solid #fde68a; background:#fffbeb; color:#b45309; cursor:pointer;">Copy first amount to all</button>
+                                </label>
+                                <div style="border:1px solid #e2e8f0; border-radius:10px; max-height:240px; overflow-y:auto; background:#f8fafc;">
+                                    <?php foreach (($classes ?? []) as $cl): $cnt_st = intval($class_student_counts[$cl->id] ?? 0); ?>
+                                        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 12px; border-bottom:1px solid #e2e8f0;">
+                                            <div style="min-width:0;">
+                                                <div style="font-size:12.5px; font-weight:700; color:#0f172a;"><?php echo htmlspecialchars((string)($cl->name ?? '')); ?></div>
+                                                <div style="font-size:11px; color:#64748b;"><?php echo $cnt_st; ?> student(s)</div>
+                                            </div>
+                                            <input type="number" step="0.01" min="0" name="class_amounts[<?php echo intval($cl->id); ?>]" class="form-control-custom class-amt-input" data-class-name="<?php echo htmlspecialchars((string)($cl->name ?? '')); ?>" data-students="<?php echo $cnt_st; ?>" placeholder="0.00" style="width:120px; padding:6px 10px; font-size:12.5px;">
+                                        </div>
                                     <?php endforeach; ?>
-                                </select>
+                                </div>
+                                <div style="font-size:11px; color:#64748b; margin-top:5px;">Leave a class empty (or 0) to skip it. Save once to allocate all filled classes together.</div>
                             </div>
 
                             <!-- Billing Frequency Selection -->
@@ -749,13 +759,10 @@
                                 </div>
                             </div>
 
-                            <div class="form-group" style="margin-top: 16px;">
-                                <label for="allocAmount">Fee Amount per Student (৳) <span style="color: #ef4444;">*</span></label>
-                                <input type="number" step="0.01" name="amount" id="allocAmount" class="form-control-custom" required placeholder="e.g. 1500.00">
-                            </div>
+                            <div id="allocLivePreview" style="margin:12px 0; padding:10px 12px; border-radius:9px; background:#eff6ff; border:1px solid #bfdbfe; color:#1e40af; font-size:12px; font-weight:700; display:none;"></div>
 
                             <button type="submit" class="btn-submit-action">
-                                <i class="fa-solid fa-bolt"></i> Save Allocation &amp; Configure Billing
+                                <i class="fa-solid fa-eye"></i> Preview &amp; Save Allocation
                             </button>
                         </form>
                     </div>
@@ -828,6 +835,15 @@
                                                             <i class="fa-solid fa-check"></i> 1-Time
                                                         </span>
                                                     <?php endif; ?>
+                                                    <?php if (($a->status ?? 'active') === 'paused'): ?>
+                                                        <span class="badge-freq" style="background:#fee2e2; color:#991b1b;">
+                                                            <i class="fa-solid fa-pause"></i> Paused
+                                                        </span>
+                                                    <?php else: ?>
+                                                        <span class="badge-freq" style="background:#dcfce7; color:#166534;">
+                                                            <i class="fa-solid fa-play"></i> Active
+                                                        </span>
+                                                    <?php endif; ?>
                                                 </div>
                                             </td>
                                             <td>
@@ -856,6 +872,17 @@
                                                 </div>
                                             </td>
                                             <td style="text-align: right; white-space: nowrap;">
+                                                <button type="button" class="action-btn-circle" style="background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe;" title="Edit Amount (applies next cycle)" onclick="openEditAmountModal(<?php echo intval($a->id); ?>, '<?php echo htmlspecialchars(addslashes($a->type_name ?: 'Fee')); ?>', '<?php echo htmlspecialchars(addslashes($a->class_name ?: 'Class')); ?>', '<?php echo floatval($a->amount ?? 0); ?>')">
+                                                    <i class="fa-solid fa-pencil"></i>
+                                                </button>
+                                                <form method="POST" action="<?php echo site_url('institution/accounting_fees_allocation'); ?>" style="display: inline;">
+                                                    <input type="hidden" name="action" value="toggle_status">
+                                                    <input type="hidden" name="alloc_id" value="<?php echo $a->id; ?>">
+                                                    <input type="hidden" name="status" value="<?php echo (($a->status ?? 'active') === 'paused') ? 'active' : 'paused'; ?>">
+                                                    <button type="submit" class="action-btn-circle" style="background:<?php echo (($a->status ?? 'active') === 'paused') ? '#dcfce7; color:#15803d;' : '#fef3c7; color:#b45309;'; ?> border:none;" title="<?php echo (($a->status ?? 'active') === 'paused') ? 'Resume Allocation' : 'Pause Allocation'; ?>">
+                                                        <i class="fa-solid <?php echo (($a->status ?? 'active') === 'paused') ? 'fa-play' : 'fa-pause'; ?>"></i>
+                                                    </button>
+                                                </form>
                                                 <a href="<?php echo site_url('institution/accounting_fees_invoice'); ?>" class="action-btn-circle btn-view-inv" title="View Invoices">
                                                     <i class="fa-solid fa-receipt"></i>
                                                 </a>
@@ -930,5 +957,118 @@ function filterAllocTable() {
 }
 </script>
 
+<!-- Preview & Confirm Modal -->
+<div id="allocPreviewModal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.65); z-index:99999; align-items:center; justify-content:center; padding:20px;">
+    <div style="background:#fff; width:100%; max-width:520px; border-radius:14px; overflow:hidden; box-shadow:0 25px 50px -12px rgba(15,23,42,0.25);">
+        <div style="padding:16px 20px; border-bottom:1px solid #e2e8f0; display:flex; align-items:center; justify-content:space-between; background:#fffbeb;">
+            <h3 style="margin:0; font-size:15.5px; font-weight:800; color:#92400e;"><i class="fa-solid fa-eye"></i> Confirm Fee Allocation &amp; Invoices</h3>
+            <button type="button" onclick="document.getElementById('allocPreviewModal').style.display='none'" style="background:none; border:none; font-size:20px; color:#64748b; cursor:pointer;">&times;</button>
+        </div>
+        <div style="padding:20px;">
+            <div id="allocPreviewBody" style="font-size:13px; color:#334155; line-height:1.6;"></div>
+            <div style="margin-top:18px; display:flex; justify-content:flex-end; gap:10px;">
+                <button type="button" onclick="document.getElementById('allocPreviewModal').style.display='none'" style="padding:9px 16px; border:1px solid #cbd5e1; background:#fff; border-radius:8px; font-weight:700; cursor:pointer;">Cancel</button>
+                <button type="button" onclick="confirmAllocSubmit()" style="padding:9px 20px; border:none; background:#f59e0b; color:#fff; border-radius:8px; font-weight:700; cursor:pointer;"><i class="fa-solid fa-check"></i> Confirm &amp; Create Invoices</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Amount Modal (Next cycle only) -->
+<div id="editAmountModal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.65); z-index:99999; align-items:center; justify-content:center; padding:20px;">
+    <div style="background:#fff; width:100%; max-width:440px; border-radius:14px; overflow:hidden; box-shadow:0 25px 50px -12px rgba(15,23,42,0.25);">
+        <div style="padding:16px 20px; border-bottom:1px solid #e2e8f0; display:flex; align-items:center; justify-content:space-between; background:#f8fafc;">
+            <h3 style="margin:0; font-size:15px; font-weight:800; color:#0f172a;"><i class="fa-solid fa-pencil" style="color:#f59e0b;"></i> Edit Allocation Amount</h3>
+            <button type="button" onclick="document.getElementById('editAmountModal').style.display='none'" style="background:none; border:none; font-size:20px; color:#64748b; cursor:pointer;">&times;</button>
+        </div>
+        <form method="POST" action="<?php echo site_url('institution/accounting_fees_allocation'); ?>" style="padding:20px;">
+            <input type="hidden" name="action" value="update_amount">
+            <input type="hidden" name="alloc_id" id="editAllocId" value="">
+            <div id="editAllocLabel" style="font-size:13px; font-weight:700; color:#334155; margin-bottom:12px;"></div>
+            <label style="display:block; font-size:12px; font-weight:700; color:#475569; margin-bottom:6px;">New Amount (৳)</label>
+            <input type="number" step="0.01" min="0.01" name="amount" id="editAllocAmount" required class="form-control-custom" style="margin-bottom:10px;">
+            <div style="font-size:11.5px; color:#92400e; background:#fffbeb; border:1px solid #fde68a; padding:8px 10px; border-radius:8px; margin-bottom:16px;">
+                <i class="fa-solid fa-circle-info"></i> পরিবর্তিত amount পরের মাস থেকে কার্যকর হবে। আগের তৈরি invoice বদলাবে না।
+            </div>
+            <div style="display:flex; justify-content:flex-end; gap:8px;">
+                <button type="button" onclick="document.getElementById('editAmountModal').style.display='none'" style="padding:8px 16px; border:1px solid #cbd5e1; background:#fff; border-radius:8px; font-weight:600; cursor:pointer;">Cancel</button>
+                <button type="submit" style="padding:8px 18px; border:none; background:#f59e0b; color:#fff; border-radius:8px; font-weight:700; cursor:pointer;">Save New Amount</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function applySameAmountToAll() {
+    var inputs = document.querySelectorAll('.class-amt-input');
+    var firstVal = '';
+    inputs.forEach(function(inp) { if (!firstVal && parseFloat(inp.value) > 0) firstVal = inp.value; });
+    if (!firstVal) { alert('Enter an amount in at least one class first.'); return; }
+    inputs.forEach(function(inp) { inp.value = firstVal; });
+    updateAllocLivePreview();
+}
+
+function computeAllocPreview() {
+    var rows = [];
+    var totalStudents = 0;
+    var totalAmount = 0;
+    document.querySelectorAll('.class-amt-input').forEach(function(inp) {
+        var amt = parseFloat(inp.value || 0);
+        var stu = parseInt(inp.getAttribute('data-students') || '0', 10);
+        var cname = inp.getAttribute('data-class-name') || 'Class';
+        if (amt > 0) {
+            var sub = amt * stu;
+            totalStudents += stu;
+            totalAmount += sub;
+            rows.push({ cname: cname, amt: amt, stu: stu, sub: sub });
+        }
+    });
+    return { rows: rows, totalStudents: totalStudents, totalAmount: totalAmount };
+}
+
+function updateAllocLivePreview() {
+    var box = document.getElementById('allocLivePreview');
+    if (!box) return;
+    var p = computeAllocPreview();
+    if (!p.rows.length) {
+        box.style.display = 'none';
+        return;
+    }
+    box.style.display = 'block';
+    box.innerHTML = 'Preview: <strong>' + p.rows.length + '</strong> class(es), <strong>' + p.totalStudents + '</strong> student(s)-এর invoice তৈরি হবে — মোট <strong>৳' + p.totalAmount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</strong>';
+}
+
+function openAllocPreview(e) {
+    if (document.getElementById('allocConfirmedFlag').value === '1') return true;
+    e.preventDefault();
+    var p = computeAllocPreview();
+    if (!p.rows.length) { alert('Please enter a valid amount for at least one class.'); return false; }
+    var html = '<div style="margin-bottom:10px;">মোট <strong>' + p.totalStudents + ' জন student</strong>-এর invoice তৈরি হবে, আনুমানিক মোট <strong>৳' + p.totalAmount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</strong> (category discount থাকলে invoice-এ বাদ যাবে):</div>';
+    html += '<div style="border:1px solid #e2e8f0; border-radius:8px; overflow:hidden;">';
+    p.rows.forEach(function(r) {
+        html += '<div style="display:flex; justify-content:space-between; padding:7px 12px; border-bottom:1px solid #f1f5f9;"><span><strong>' + r.cname + '</strong> (' + r.stu + ' students × ৳' + r.amt.toFixed(2) + ')</span><strong>৳' + r.sub.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</strong></div>';
+    });
+    html += '</div>';
+    document.getElementById('allocPreviewBody').innerHTML = html;
+    document.getElementById('allocPreviewModal').style.display = 'flex';
+    return false;
+}
+
+function confirmAllocSubmit() {
+    document.getElementById('allocConfirmedFlag').value = '1';
+    document.getElementById('allocForm').submit();
+}
+
+function openEditAmountModal(id, typeName, className, curAmt) {
+    document.getElementById('editAllocId').value = id;
+    document.getElementById('editAllocLabel').textContent = typeName + ' — ' + className;
+    document.getElementById('editAllocAmount').value = curAmt;
+    document.getElementById('editAmountModal').style.display = 'flex';
+}
+
+document.querySelectorAll('.class-amt-input').forEach(function(inp) {
+    inp.addEventListener('input', updateAllocLivePreview);
+});
+</script>
 </body>
 </html>
