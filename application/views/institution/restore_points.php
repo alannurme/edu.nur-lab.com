@@ -1,15 +1,8 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Restore Points - <?php echo htmlspecialchars($institution->school_name ?? 'Institution'); ?></title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <?php $this->load->view('institution/includes/head', array('page_title' => 'Restore Points & Auto Backups', 'institution' => $institution)); ?>
     <style>
-        body { font-family: 'Inter', sans-serif; background: #f8fafc; color: #0f172a; margin: 0; }
-        .main-wrapper { display: flex; min-height: 100vh; }
-        .content-area { flex: 1; padding: 24px 28px; min-width: 0; }
         .page-hdr { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
         .page-hdr h2 { margin: 0; font-size: 22px; font-weight: 800; color: #0f172a; display: flex; align-items: center; gap: 10px; }
         .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 2px 8px rgba(15,23,42,0.04); overflow: hidden; }
@@ -28,10 +21,10 @@
     </style>
 </head>
 <body>
-<div class="main-wrapper">
-    <?php $this->load->view('institution/includes/sidebar'); ?>
-    <div class="content-area">
-        <?php $this->load->view('institution/includes/header'); ?>
+    <?php $this->load->view('institution/includes/sidebar', array('institution' => $institution)); ?>
+    <div class="main-wrapper">
+        <?php $this->load->view('institution/includes/header', array('institution' => $institution)); ?>
+        <main class="content-container" style="padding:24px 28px;">
         <div class="page-hdr">
             <div>
                 <h2><i class="fa-solid fa-shield-halved" style="color:#059669;"></i> Restore Points &amp; Auto Backups</h2>
@@ -103,8 +96,8 @@
                 </table>
             </div>
         </div>
+        </main>
     </div>
-</div>
 <?php $this->load->view('institution/includes/footer'); ?>
 </body>
 </html>
