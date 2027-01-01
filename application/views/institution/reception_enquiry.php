@@ -349,6 +349,16 @@
                                             <td><span class="status-badge <?php echo $e->status; ?>"><?php echo html_escape((string)($e->status ?? '')); ?></span></td>
                                             <td>
                                                 <div class="action-btns">
+                                                    <a href="<?php echo site_url('institution/admission_create?prefill_name=' . urlencode((string)$e->name) . '&prefill_phone=' . urlencode((string)$e->phone) . '&prefill_email=' . urlencode((string)($e->email ?? '')) . '&prefill_class=' . intval($e->class_id)); ?>" style="background:#059669; color:#fff; padding:5px 9px; border-radius:6px; font-size:11.5px; font-weight:700; text-decoration:none; display:inline-flex; align-items:center; gap:4px;" title="Convert to Admission">
+                                                        <i class="fa-solid fa-user-plus"></i> Admit
+                                                    </a>
+                                                    <?php if (!empty($e->phone)): ?>
+                                                        <form action="<?php echo site_url('institution/reception_enquiry'); ?>" method="POST" style="display:inline;" onsubmit="return confirm('Send follow-up SMS to <?php echo html_escape($e->phone); ?>?');">
+                                                            <input type="hidden" name="action" value="send_followup_sms">
+                                                            <input type="hidden" name="id" value="<?php echo $e->id; ?>">
+                                                            <button type="submit" style="background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; padding:5px 8px; border-radius:6px; font-size:11.5px; font-weight:700; cursor:pointer;" title="Send Follow-up SMS"><i class="fa-solid fa-comment-sms"></i></button>
+                                                        </form>
+                                                    <?php endif; ?>
                                                     <button type="button" class="btn-action-edit" onclick="openEditEnquiryModal(<?php echo htmlspecialchars(json_encode($e), ENT_QUOTES, 'UTF-8'); ?>)" title="Edit">
                                                         <i class="fa-solid fa-pen-to-square"></i> Edit
                                                     </button>

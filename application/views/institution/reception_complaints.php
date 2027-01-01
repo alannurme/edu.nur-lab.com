@@ -438,9 +438,28 @@
                         <textarea name="description" id="field_cmp_desc" class="form-control" rows="3" required placeholder="Describe the grievance / issue reported..."></textarea>
                     </div>
 
+                    <div class="form-grid-2">
+                        <div class="form-group">
+                            <label>Priority</label>
+                            <select name="priority" id="field_cmp_priority" class="form-control">
+                                <option value="low">Low</option>
+                                <option value="medium" selected>Medium</option>
+                                <option value="high">High</option>
+                                <option value="urgent">Urgent</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Resolved Date</label>
+                            <input type="date" name="resolved_date" id="field_cmp_resolved_date" class="form-control">
+                        </div>
+                    </div>
+
                     <div class="form-group" style="margin-bottom: 0;">
                         <label>Action Taken / Resolution</label>
                         <textarea name="action_taken" id="field_cmp_action" class="form-control" rows="2" placeholder="Initial action or steps taken..."></textarea>
+                        <label style="display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:700; color:#059669; margin-top:8px; cursor:pointer;">
+                            <input type="checkbox" name="notify_guardian" value="1"> Notify Guardian by SMS when marked Resolved
+                        </label>
                     </div>
                 </div>
                 <div class="modal-footer">
@@ -477,6 +496,8 @@
             document.getElementById('field_cmp_date').value = data.date || '';
             document.getElementById('field_cmp_assigned').value = data.assigned || '';
             document.getElementById('field_cmp_status').value = data.status || 'pending';
+            if (document.getElementById('field_cmp_priority')) document.getElementById('field_cmp_priority').value = data.priority || 'medium';
+            if (document.getElementById('field_cmp_resolved_date')) document.getElementById('field_cmp_resolved_date').value = data.resolved_date || '';
             document.getElementById('field_cmp_desc').value = data.description || '';
             document.getElementById('field_cmp_action').value = data.action_taken || '';
 

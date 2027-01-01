@@ -839,7 +839,7 @@
         <main class="content-container dashboard-container">
             <?php if (!empty($student_limit) && $student_limit > 0 && ($student_usage_pct ?? 0) >= 80): ?>
                 <?php $is_crit = ($student_usage_pct >= 90); ?>
-                <div style="margin-bottom:18px; padding:14px 18px; border-radius:12px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; background:<?php echo $is_crit ? '#fef2f2' : '#fffbeb'; ?>; border:1px solid <?php echo $is_crit ? '#fecaca' : '#fde68a'; ?>; color:<?php echo $is_crit ? '#991b1b' : '#92400e'; ?>;">
+                <div style="margin-bottom:14px; padding:14px 18px; border-radius:12px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; background:<?php echo $is_crit ? '#fef2f2' : '#fffbeb'; ?>; border:1px solid <?php echo $is_crit ? '#fecaca' : '#fde68a'; ?>; color:<?php echo $is_crit ? '#991b1b' : '#92400e'; ?>;">
                     <div style="display:flex; align-items:center; gap:10px; font-size:13.5px; font-weight:700;">
                         <i class="fa-solid fa-triangle-exclamation" style="font-size:18px;"></i>
                         <span>
@@ -849,6 +849,15 @@
                         </span>
                     </div>
                     <a href="<?php echo site_url('institution/subscription'); ?>" style="padding:7px 14px; border-radius:8px; background:<?php echo $is_crit ? '#dc2626' : '#f59e0b'; ?>; color:#fff; font-size:12.5px; font-weight:700; text-decoration:none;">Upgrade Plan</a>
+                </div>
+            <?php endif; ?>
+            <?php if (intval($sms_balance ?? 0) < 100): ?>
+                <div style="margin-bottom:14px; padding:12px 18px; border-radius:12px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; background:#fff7ed; border:1px solid #fdba74; color:#9a3412;">
+                    <div style="display:flex; align-items:center; gap:10px; font-size:13px; font-weight:700;">
+                        <i class="fa-solid fa-comment-sms" style="font-size:17px;"></i>
+                        <span>Low SMS Balance Warning: Only <strong><?php echo intval($sms_balance ?? 0); ?></strong> SMS remaining. Automated alerts &amp; fee reminders may stop soon.</span>
+                    </div>
+                    <a href="<?php echo site_url('institution/comm_sms_credit'); ?>" style="padding:6px 14px; border-radius:8px; background:#ea580c; color:#fff; font-size:12px; font-weight:700; text-decoration:none;">Recharge SMS</a>
                 </div>
             <?php endif; ?>
             <?php 
@@ -983,8 +992,8 @@
                 </a>
                 <?php endif; ?>
 
-                <!-- Total Book Resources & Inventory -->
-                <?php if ($has_perm('library_book') || $has_perm('inventory_product')): ?>
+                <!-- Total Book Resources & Inventory (Hidden when empty) -->
+                <?php if (($has_perm('library_book') || $has_perm('inventory_product')) && ($total_books + $total_inventory) > 0): ?>
                 <a href="<?php echo site_url('institution/library_books'); ?>" class="metric-card">
                     <div class="metric-card-top">
                         <span class="metric-card-title">Library & Inventory</span>
@@ -1000,6 +1009,57 @@
                     </div>
                 </a>
                 <?php endif; ?>
+            </div>
+
+            <!-- Actionable Pulse Strip: Today Attendance %, Month Fee Collection vs Due, Pending Tasks -->
+            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:14px; margin-bottom:22px;">
+                <a href="<?php echo site_url('institution/attendance_student'); ?>" class="fin-card">
+                    <div class="fin-icon-sm" style="background:#dcfce7; color:#15803d;"><i class="fa-solid fa-clipboard-user"></i></div>
+                    <div class="fin-info">
+                        <small>Today's Attendance</small>
+                        <strong><?php echo ($today_att_pct !== null) ? ($today_att_pct . '%') : 'Not marked'; ?></strong>
+                    </div>
+                </a>
+                <a href="<?php echo site_url('institution/accounting_fees_invoice'); ?>" class="fin-card">
+                    <div class="fin-icon-sm" style="background:#eff6ff; color:#1d4ed8;"><i class="fa-solid fa-coins"></i></div>
+                    <div class="fin-info">
+                        <small>This Month Fee (Paid / Due)</small>
+                        <strong style="font-size:15px;">৳<?php echo number_format($month_fees_collected ?? 0, 0); ?> <span style="color:#dc2626; font-size:13px;">/ ৳<?php echo number_format($month_fees_due ?? 0, 0); ?></span></strong>
+                    </div>
+                </a>
+                <?php $next_ex = !empty($upcoming_exams[0]) ? $upcoming_exams[0] : null; $next_ev = !empty($upcoming_events[0]) ? $upcoming_events[0] : null; ?>
+                <a href="<?php echo site_url($next_ex ? 'institution/exam_schedule' : 'institution/event_list'); ?>" class="fin-card">
+                    <div class="fin-icon-sm" style="background:#fef3c7; color:#b45309;"><i class="fa-solid fa-calendar-star"></i></div>
+                    <div class="fin-info">
+                        <small><?php echo $next_ex ? 'Next Exam' : 'Upcoming Event'; ?></small>
+                        <strong style="font-size:14px;"><?php echo htmlspecialchars($next_ex ? (($next_ex->subject_name ?: $next_ex->exam_title) . ' (' . date('d M', strtotime($next_ex->exam_date)) . ')') : ($next_ev ? ($next_ev->title . ' (' . date('d M', strtotime($next_ev->start_date)) . ')') : 'None scheduled')); ?></strong>
+                    </div>
+                </a>
+            </div>
+
+            <!-- Pending Action Center (All Pending Work in One Place) -->
+            <div style="background:#fff; border:1px solid #e2e8f0; border-radius:14px; padding:14px 18px; margin-bottom:22px; box-shadow: var(--card-shadow);">
+                <div style="font-size:12px; font-weight:800; color:#475569; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:10px;">
+                    <i class="fa-solid fa-list-check" style="color:#f59e0b; margin-right:5px;"></i> Pending Action Center
+                </div>
+                <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:10px;">
+                    <a href="<?php echo site_url('institution/online_admission'); ?>" style="display:flex; justify-content:space-between; align-items:center; padding:10px 14px; border-radius:10px; background:#eff6ff; color:#1e40af; text-decoration:none; font-size:13px; font-weight:700;">
+                        <span><i class="fa-solid fa-user-plus"></i> Online Admissions</span>
+                        <span style="background:#2563eb; color:#fff; padding:2px 8px; border-radius:12px; font-size:11.5px;"><?php echo intval($pending_online_admissions ?? 0); ?></span>
+                    </a>
+                    <a href="<?php echo site_url('institution/accounting_offline_payments'); ?>" style="display:flex; justify-content:space-between; align-items:center; padding:10px 14px; border-radius:10px; background:#fef3c7; color:#92400e; text-decoration:none; font-size:13px; font-weight:700;">
+                        <span><i class="fa-solid fa-money-check-dollar"></i> Offline Payments</span>
+                        <span style="background:#d97706; color:#fff; padding:2px 8px; border-radius:12px; font-size:11.5px;"><?php echo intval($pending_offline_count ?? 0); ?></span>
+                    </a>
+                    <a href="<?php echo site_url('institution/leave_applications'); ?>" style="display:flex; justify-content:space-between; align-items:center; padding:10px 14px; border-radius:10px; background:#ecfdf5; color:#065f46; text-decoration:none; font-size:13px; font-weight:700;">
+                        <span><i class="fa-solid fa-envelope-open-text"></i> Leave Requests</span>
+                        <span style="background:#059669; color:#fff; padding:2px 8px; border-radius:12px; font-size:11.5px;"><?php echo intval($pending_leave_count ?? 0); ?></span>
+                    </a>
+                    <a href="<?php echo site_url('institution/reception_complaint'); ?>" style="display:flex; justify-content:space-between; align-items:center; padding:10px 14px; border-radius:10px; background:#fef2f2; color:#991b1b; text-decoration:none; font-size:13px; font-weight:700;">
+                        <span><i class="fa-solid fa-circle-exclamation"></i> Complaints</span>
+                        <span style="background:#dc2626; color:#fff; padding:2px 8px; border-radius:12px; font-size:11.5px;"><?php echo intval($pending_complaints ?? 0); ?></span>
+                    </a>
+                </div>
             </div>
 
             <!-- Financial Strip: Cash Inflow, Expense, Collected Fees, Outstanding Fees -->

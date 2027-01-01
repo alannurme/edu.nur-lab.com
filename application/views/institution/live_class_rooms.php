@@ -775,6 +775,9 @@
                                         </td>
                                         <td style="text-align: center;">
                                             <?php if (!empty($r->meeting_url)): ?>
+                                                <?php $wa_share = 'https://wa.me/?text=' . rawurlencode('Live Class: ' . ($r->title ?? '') . ' | ' . ($r->class_name ?? '') . ' | Time: ' . ($r->start_time ?? '') . ' | Join: ' . $r->meeting_url); ?>
+                                                <button type="button" onclick="navigator.clipboard.writeText(<?php echo htmlspecialchars(json_encode($r->meeting_url), ENT_QUOTES); ?>); this.textContent='Copied!';" style="background:#f1f5f9;color:#334155;border:1px solid #cbd5e1;padding:4px 8px;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer;margin-right:4px;" title="Copy Join Link">Copy</button>
+                                                <a href="<?php echo html_escape($wa_share); ?>" target="_blank" style="background:#dcfce7;color:#166534;padding:4px 8px;border-radius:6px;font-size:11px;font-weight:700;text-decoration:none;margin-right:4px;" title="Share on WhatsApp"><i class="fa-brands fa-whatsapp"></i></a>
                                                 <a href="<?php echo html_escape((string)($r->meeting_url ?? '')); ?>" target="_blank" class="btn-join">
                                                     <i class="fa-solid fa-arrow-up-right-from-square"></i> Join Class
                                                 </a>
@@ -1037,5 +1040,31 @@
             });
         }
     </script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const routines = <?php echo json_encode($routines ?? [], JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP); ?>;
+    const titleInp = document.querySelector('input[name="title"]');
+    if (titleInp && routines.length) {
+        const wrap = document.createElement('div');
+        wrap.style.cssText = 'margin-bottom:12px;padding:10px;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;';
+        wrap.innerHTML = '<label style="display:block;font-size:11.5px;font-weight:800;color:#92400e;margin-bottom:4px;"><i class="fa-solid fa-calendar-days"></i> Auto-fill from Class Routine:</label>'
+            + '<select id="lcRoutinePicker" style="width:100%;padding:7px;border:1px solid #fcd34d;border-radius:6px;font-size:12px;">'
+            + '<option value="">-- Pick Routine Slot (Optional) --</option>'
+            + routines.map((rt, i) => `<option value="${i}">${rt.day} | ${rt.class_name || ''} ${rt.section_name || ''} | ${rt.subject_name || ''} | ${rt.start_time || ''}-${rt.end_time || ''}</option>`).join('')
+            + '</select>';
+        titleInp.parentNode.parentNode.insertBefore(wrap, titleInp.parentNode);
+        document.getElementById('lcRoutinePicker').addEventListener('change', function() {
+            const rt = routines[parseInt(this.value, 10)];
+            if (!rt) return;
+            if (titleInp) titleInp.value = (rt.subject_name || 'Live Class') + ' - ' + (rt.class_name || '');
+            const c = document.querySelector('select[name="class_id"]'); if (c && rt.class_id) c.value = rt.class_id;
+            const s = document.querySelector('select[name="section_id"]'); if (s && rt.section_id) s.value = rt.section_id;
+            const t = document.querySelector('select[name="teacher_id"]'); if (t && rt.teacher_id) t.value = rt.teacher_id;
+            const st = document.querySelector('input[name="start_time"]'); if (st && rt.start_time) st.value = rt.start_time.slice(0,5);
+            const et = document.querySelector('input[name="end_time"]'); if (et && rt.end_time) et.value = rt.end_time.slice(0,5);
+        });
+    }
+});
+</script>
 </body>
 </html>

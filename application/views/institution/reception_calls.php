@@ -334,8 +334,22 @@
                                                     <?php echo ucfirst((string)($c->call_type ?? '')); ?>
                                                 </span>
                                             </td>
-                                            <td><strong style="color: #0f172a;"><?php echo html_escape((string)($c->name ?? '')); ?></strong></td>
-                                            <td><code style="background: #f1f5f9; padding: 2px 8px; border-radius: 4px; font-size: 12.5px;"><?php echo html_escape((string)($c->phone ?? '')); ?></code></td>
+                                            <td>
+                                                <strong style="color: #0f172a;"><?php echo html_escape((string)($c->name ?? '')); ?></strong>
+                                                <?php if (!empty($call_matches[intval($c->id)])): ?>
+                                                    <div style="font-size:11px; color:#059669; font-weight:700;"><i class="fa-solid fa-link"></i> <?php echo html_escape($call_matches[intval($c->id)]); ?></div>
+                                                <?php endif; ?>
+                                            </td>
+                                            <td>
+                                                <?php $raw_ph = preg_replace('/[^0-9]/', '', (string)($c->phone ?? '')); $wa_ph = (strlen($raw_ph) === 11 && substr($raw_ph,0,2)==='01') ? ('88'.$raw_ph) : $raw_ph; ?>
+                                                <code style="background: #f1f5f9; padding: 2px 8px; border-radius: 4px; font-size: 12.5px;"><?php echo html_escape((string)($c->phone ?? '')); ?></code>
+                                                <?php if ($raw_ph !== ''): ?>
+                                                    <div style="margin-top:3px; display:flex; gap:6px; font-size:11px;">
+                                                        <a href="tel:<?php echo html_escape($raw_ph); ?>" style="color:#2563eb; text-decoration:none; font-weight:700;"><i class="fa-solid fa-phone"></i> Call</a>
+                                                        <a href="https://wa.me/<?php echo html_escape($wa_ph); ?>" target="_blank" style="color:#16a34a; text-decoration:none; font-weight:700;"><i class="fa-brands fa-whatsapp"></i> WhatsApp</a>
+                                                    </div>
+                                                <?php endif; ?>
+                                            </td>
                                             <td><?php echo date('M d, Y', strtotime($c->date)); ?></td>
                                             <td><span style="color: #059669; font-weight: 700; font-size: 12.5px;"><?php echo html_escape($c->call_duration ?? $c->duration ?? '-'); ?></span></td>
                                             <td>

@@ -979,5 +979,31 @@
             });
         }
     </script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const fileInp = document.getElementById('modalUploadFile');
+    if (fileInp) {
+        fileInp.setAttribute('name', 'attachment_files[]');
+        fileInp.setAttribute('multiple', 'multiple');
+        const preview = document.createElement('div');
+        preview.id = 'multiFilePreview';
+        preview.style.cssText = 'margin-top:6px;font-size:11.5px;color:#334155;';
+        fileInp.parentNode.appendChild(preview);
+        fileInp.addEventListener('change', () => {
+            const files = Array.from(fileInp.files || []);
+            preview.innerHTML = files.length ? files.map(f => `<span style="display:inline-block;background:#eff6ff;color:#1d4ed8;padding:2px 8px;border-radius:6px;margin:2px;">${f.name} (${Math.round(f.size/1024)} KB)</span>`).join('') : '';
+        });
+    }
+    const clsSel = document.getElementById('modalClass');
+    if (clsSel) {
+        const opts = <?php echo json_encode(array_map(function($c){ return array('id'=>intval($c->id),'name'=>$c->name); }, $classes ?? []), JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP); ?>;
+        const box = document.createElement('div');
+        box.style.cssText = 'margin-top:8px;padding:8px 10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;font-size:11.5px;';
+        box.innerHTML = '<div style="font-weight:700;margin-bottom:4px;">Assign to Multiple Classes:</div><div style="display:flex;flex-wrap:wrap;gap:6px;">'
+            + opts.map(c => `<label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" name="target_class_ids[]" value="${c.id}"> ${c.name}</label>`).join('') + '</div>';
+        clsSel.parentNode.appendChild(box);
+    }
+});
+</script>
 </body>
 </html>

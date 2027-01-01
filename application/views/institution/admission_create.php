@@ -1518,10 +1518,18 @@
                                 <i class="fa-solid fa-circle-info text-amber-500 mr-1"></i> Ensure all mandatory (<span style="color:#ef4444;">*</span>) fields are filled
                             </span>
                         </div>
-                        <div class="action-bar-actions" style="display: flex; align-items: center; gap: 12px;">
+                        <div class="action-bar-actions" style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                            <button type="button" class="btn-reset" onclick="window.print()" title="Print Admission Form">
+                                <i class="fa-solid fa-print"></i> Print Form
+                            </button>
                             <button type="reset" class="btn-reset">
                                 <i class="fa-solid fa-rotate-left"></i> Reset
                             </button>
+                            <?php if (empty($edit_student)): ?>
+                                <button type="submit" name="save_mode" value="add_another" class="btn-save" style="background:linear-gradient(135deg,#059669,#047857);">
+                                    <i class="fa-solid fa-user-plus"></i> Save &amp; Add Another
+                                </button>
+                            <?php endif; ?>
                             <button type="submit" class="btn-save">
                                 <i class="fa-solid fa-cloud-arrow-up"></i> <?php echo !empty($edit_student) ? 'Update Student Details' : 'Save Student Admission'; ?>
                             </button>
@@ -2339,6 +2347,71 @@
         }
     }
 })();
+</script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const p = new URLSearchParams(window.location.search);
+    const fn = p.get('prefill_name'), ph = p.get('prefill_phone'), em = p.get('prefill_email'), cl = p.get('prefill_class'), sc = p.get('prefill_section');
+    if (fn) { const el = document.querySelector('input[name="first_name"]'); if (el && !el.value) el.value = fn; }
+    if (ph) { const el = document.querySelector('input[name="phone"]'); if (el && !el.value) el.value = ph; const g = document.querySelector('input[name="guardian_phone"]'); if (g && !g.value) g.value = ph; }
+    if (em) { const el = document.querySelector('input[name="email"]'); if (el && !el.value) el.value = em; }
+    if (cl && parseInt(cl, 10) > 0) {
+        const el = document.querySelector('select[name="class_id"]');
+        if (el) { el.value = cl; el.dispatchEvent(new Event('change')); }
+        if (sc && parseInt(sc, 10) > 0) {
+            setTimeout(() => { const se = document.querySelector('select[name="section_id"]'); if (se) se.value = sc; }, 120);
+        }
+    }
+
+    // Step / Tab Wizard bar for long Admission Form
+    const cards = Array.from(document.querySelectorAll('.form-section-card'));
+    if (cards.length >= 3) {
+        const labels = ['1. Placement', '2. Student Bio', '3. Guardian', '4. Logistics', '5. Previous', '6. Docs'];
+        const bar = document.createElement('div');
+        bar.id = 'admStepBar';
+        bar.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:10px 14px;margin-bottom:16px;';
+        bar.innerHTML = cards.map((_, i) => `<button type="button" data-step="${i}" style="padding:6px 12px;border-radius:8px;border:1px solid #cbd5e1;background:#f8fafc;font-size:12px;font-weight:700;cursor:pointer;">${labels[i] || ('Step ' + (i+1))}</button>`).join('')
+            + '<button type="button" data-step="all" style="padding:6px 12px;border-radius:8px;border:1px solid #f59e0b;background:#fffbeb;color:#b45309;font-size:12px;font-weight:800;cursor:pointer;margin-left:auto;">Show All</button>'
+            + '<span id="admStepProg" style="font-size:11.5px;font-weight:700;color:#64748b;"></span>';
+        cards[0].parentNode.insertBefore(bar, cards[0]);
+
+        const showStep = (idx) => {
+            bar.querySelectorAll('button[data-step]').forEach(b => {
+                const act = b.dataset.step === String(idx);
+                b.style.background = act ? '#0f172a' : (b.dataset.step === 'all' ? '#fffbeb' : '#f8fafc');
+                b.style.color = act ? '#fff' : (b.dataset.step === 'all' ? '#b45309' : '#334155');
+            });
+            cards.forEach((c, i) => { c.style.display = (idx === 'all' || i === idx) ? '' : 'none'; });
+            const pr = document.getElementById('admStepProg');
+            if (pr) pr.textContent = (idx === 'all') ? 'All steps' : Math.round(((idx + 1) / cards.length) * 100) + '%';
+        };
+        bar.addEventListener('click', (e) => {
+            const btn = e.target.closest('button[data-step]');
+            if (!btn) return;
+            showStep(btn.dataset.step === 'all' ? 'all' : parseInt(btn.dataset.step, 10));
+        });
+        showStep('all');
+    }
+
+    // One-click Copy Father -> Guardian button
+    const gPhone = document.getElementById('field_guardian_phone');
+    const fPhone = document.getElementById('field_father_phone');
+    if (gPhone) {
+        const copyBtn = document.createElement('button');
+        copyBtn.type = 'button';
+        copyBtn.innerHTML = '<i class="fa-solid fa-copy"></i> Copy Father → Guardian';
+        copyBtn.style.cssText = 'margin-top:6px;padding:4px 10px;font-size:11px;font-weight:700;border-radius:6px;border:1px solid #bfdbfe;background:#eff6ff;color:#1d4ed8;cursor:pointer;';
+        copyBtn.onclick = () => {
+            const fnEl = document.querySelector('input[name="father_name"]');
+            const gnEl = document.querySelector('input[name="guardian_name"]');
+            const grEl = document.querySelector('select[name="guardian_relation"], input[name="guardian_relation"]');
+            if (fnEl && gnEl && fnEl.value) gnEl.value = fnEl.value;
+            if (fPhone && fPhone.value) gPhone.value = fPhone.value;
+            if (grEl) grEl.value = 'Father';
+        };
+        gPhone.parentNode.appendChild(copyBtn);
+    }
+});
 </script>
 </body>
 </html>

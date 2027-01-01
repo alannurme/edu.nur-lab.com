@@ -566,6 +566,10 @@
                                             <span style="font-size: 11px; padding: 2px 8px; border-radius: 6px; background: #f1f5f9; color: #475569; font-weight: 600;">
                                                 Event: <?php echo htmlspecialchars((string)($r->event_key ?? '')); ?>
                                             </span>
+                                            <span style="font-size: 11px; padding: 2px 8px; border-radius: 6px; background: <?php echo !empty($r->last_run_at) ? '#ecfdf5; color:#065f46;' : '#f8fafc; color:#94a3b8;'; ?> font-weight: 700;">
+                                                <i class="fa-regular fa-clock" style="margin-right:3px;"></i>
+                                                Last run: <?php echo !empty($r->last_run_at) ? date('d M, Y h:i A', strtotime($r->last_run_at)) : 'Never run'; ?>
+                                            </span>
                                         </h3>
                                         <p><?php echo htmlspecialchars((string)($r->description ?? '')); ?></p>
                                     </div>

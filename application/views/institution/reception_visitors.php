@@ -370,6 +370,9 @@
                                             <td><span style="color:#64748b; font-size:12.5px;"><?php echo html_escape($v->note ?: '-'); ?></span></td>
                                             <td>
                                                 <div class="action-btns">
+                                                    <button type="button" style="background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; padding:5px 9px; border-radius:6px; font-size:11.5px; font-weight:700; cursor:pointer;" onclick='printVisitorPass(<?php echo htmlspecialchars(json_encode(array("name"=>$v->name,"phone"=>$v->phone,"purpose"=>$v->purpose,"id_card"=>$v->id_card,"persons"=>$v->number_of_person,"date"=>$v->date,"in_time"=>$v->in_time,"school"=>$institution->school_name ?: "Institution")), ENT_QUOTES, "UTF-8"); ?>)' title="Print Visitor Pass">
+                                                        <i class="fa-solid fa-print"></i> Pass
+                                                    </button>
                                                     <button type="button" class="btn-action-edit" onclick="openEditVisitorModal(<?php echo htmlspecialchars(json_encode($v), ENT_QUOTES, 'UTF-8'); ?>)" title="Edit">
                                                         <i class="fa-solid fa-pen-to-square"></i> Edit
                                                     </button>
@@ -475,6 +478,13 @@
     </div>
 
     <script>
+        function printVisitorPass(v) {
+            const w = window.open('', '_blank', 'width=420,height=480');
+            if (!w) return;
+            const esc = s => String(s || '-').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+            w.document.write(`<!DOCTYPE html><html><head><title>Visitor Pass</title><style>body{font-family:Arial,sans-serif;padding:18px;color:#0f172a}.card{border:2px dashed #0f172a;border-radius:10px;padding:16px}.h{text-align:center;border-bottom:1px solid #cbd5e1;padding-bottom:8px;margin-bottom:12px}table{width:100%;font-size:13px}td{padding:4px 0}.sig{margin-top:28px;display:flex;justify-content:space-between;font-size:11px;color:#475569}@media print{button{display:none}}</style></head><body><div class="card"><div class="h"><h3 style="margin:0">${esc(v.school)}</h3><div style="font-size:12px;font-weight:700;color:#d97706">VISITOR GATE PASS</div></div><table><tr><td><strong>Name:</strong></td><td>${esc(v.name)}</td></tr><tr><td><strong>Phone:</strong></td><td>${esc(v.phone)}</td></tr><tr><td><strong>Purpose:</strong></td><td>${esc(v.purpose)}</td></tr><tr><td><strong>ID Card:</strong></td><td>${esc(v.id_card)}</td></tr><tr><td><strong>Persons:</strong></td><td>${esc(v.persons)}</td></tr><tr><td><strong>Date / In Time:</strong></td><td>${esc(v.date)} | ${esc(v.in_time)}</td></tr></table><div class="sig"><span>Visitor Signature</span><span>Reception Officer</span></div></div><p style="text-align:center"><button onclick="window.print()" style="padding:8px 18px;cursor:pointer">Print Pass</button></p></body></html>`);
+            w.document.close();
+        }
         function openVisitorModal() {
             document.getElementById('visitorForm').reset();
             document.getElementById('visitorFormAction').value = 'add';

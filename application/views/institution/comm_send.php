@@ -495,12 +495,41 @@
                                 <label class="form-label">Message Content Body <span style="color:red;">*</span></label>
                                 <textarea name="message" id="messageBody" class="form-control" rows="6" required placeholder="Type your message text here or choose a ready template from the right sidebar..." oninput="updateCounter()"></textarea>
                                 <div class="char-counter" id="charCounter">
-                                    <i class="fa-solid fa-calculator text-amber-500"></i> Characters: 0 | SMS Parts: 1
+                                    <i class="fa-solid fa-calculator text-amber-500"></i> Characters: 0 | Encoding: GSM-7 | SMS Segments: 1
+                                </div>
+                                <div id="unicodeWarning" style="display:none; margin-top:6px; background:#fef3c7; border:1px solid #fcd34d; color:#92400e; padding:7px 12px; border-radius:8px; font-size:12px; font-weight:700;">
+                                    <i class="fa-solid fa-triangle-exclamation"></i> বাংলা/Unicode detected! প্রতি সেগমেন্টে ৭০ অক্ষর (মাল্টি-পার্টে ৬৭ অক্ষর) — ইংরেজির চেয়ে বেশি SMS segment লাগবে।
                                 </div>
                             </div>
 
-                            <button type="submit" class="btn-send-blast">
-                                <i class="fa-solid fa-paper-plane"></i> Dispatch Broadcast Blast Now
+                            <!-- Live Pre-Send Cost & Balance Calculator -->
+                            <div id="liveSmsCostBox" style="background:#f0fdf4; border:1.5px solid #86efac; border-radius:12px; padding:12px 16px; margin-bottom:16px; display:grid; grid-template-columns:repeat(auto-fit, minmax(120px, 1fr)); gap:10px; font-size:12px;">
+                                <div><div style="color:#64748b; font-weight:600;">Unique Recipients</div><strong id="pvRecCnt" style="font-size:16px; color:#0f172a;">0</strong></div>
+                                <div><div style="color:#64748b; font-weight:600;">Segments / Msg</div><strong id="pvSegCnt" style="font-size:16px; color:#d97706;">1</strong></div>
+                                <div><div style="color:#64748b; font-weight:600;">Total SMS Needed</div><strong id="pvTotNeed" style="font-size:16px; color:#2563eb;">0</strong></div>
+                                <div><div style="color:#64748b; font-weight:600;">Est. Cost (৳)</div><strong id="pvEstCost" style="font-size:16px; color:#dc2626;">৳0.00</strong></div>
+                                <div><div style="color:#64748b; font-weight:600;">Balance After Send</div><strong id="pvBalAfter" style="font-size:16px; color:#059669;"><?php echo intval($sms_balance ?? 0); ?></strong></div>
+                            </div>
+
+                            <!-- Optional Schedule + Test Send -->
+                            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:14px; margin-bottom:16px;">
+                                <div>
+                                    <label class="form-label"><i class="fa-regular fa-clock"></i> Schedule Send (Optional)</label>
+                                    <input type="datetime-local" name="schedule_at" class="form-control">
+                                </div>
+                                <div>
+                                    <label class="form-label"><i class="fa-solid fa-flask"></i> Test Send to My Number</label>
+                                    <div style="display:flex; gap:6px;">
+                                        <input type="text" name="test_phone" id="testPhoneInput" class="form-control" placeholder="017XXXXXXXX" value="<?php echo htmlspecialchars((string)($institution->phone ?? '')); ?>">
+                                        <button type="submit" name="action" value="test_send" class="btn-action-outline" style="white-space:nowrap;" formnovalidate onclick="if(!document.getElementById('messageBody').value.trim()){alert('Write a message first.'); return false;}">
+                                            Test
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <button type="submit" class="btn-send-blast" onclick="return confirm('Send/Schedule to ' + document.getElementById('pvRecCnt').textContent + ' unique recipient(s)? Total SMS needed: ' + document.getElementById('pvTotNeed').textContent + ' (Est. ' + document.getElementById('pvEstCost').textContent + ')');">
+                                <i class="fa-solid fa-paper-plane"></i> Dispatch / Schedule Broadcast Now
                             </button>
                         </form>
                     </div>
@@ -559,10 +588,43 @@
                 </div>
             </div>
 
+            <?php if (!empty($scheduled_list)): ?>
+                <div class="card-main" style="margin-top:20px;">
+                    <div class="card-header-bar">
+                        <h2 class="card-header-title"><i class="fa-regular fa-clock text-amber-500"></i> Scheduled SMS Queue (<?php echo count($scheduled_list); ?>)</h2>
+                    </div>
+                    <div style="overflow-x:auto;">
+                        <table style="width:100%; border-collapse:collapse; font-size:13px;">
+                            <thead><tr style="background:#f8fafc; text-align:left;"><th style="padding:10px 14px;">Schedule Time</th><th style="padding:10px 14px;">Audience</th><th style="padding:10px 14px;">Recipients</th><th style="padding:10px 14px;">Message</th><th style="padding:10px 14px; text-align:right;">Action</th></tr></thead>
+                            <tbody>
+                                <?php foreach ($scheduled_list as $sc): ?>
+                                    <tr style="border-top:1px solid #f1f5f9;">
+                                        <td style="padding:10px 14px; font-weight:700;"><?php echo date('d M, Y h:i A', strtotime($sc->schedule_at)); ?></td>
+                                        <td style="padding:10px 14px;"><?php echo htmlspecialchars($sc->recipient_type); ?></td>
+                                        <td style="padding:10px 14px;"><?php echo intval($sc->recipients_count); ?> (<?php echo intval($sc->sms_segments); ?> seg/msg)</td>
+                                        <td style="padding:10px 14px; max-width:340px;"><?php echo htmlspecialchars(mb_substr($sc->message, 0, 80)); ?></td>
+                                        <td style="padding:10px 14px; text-align:right;">
+                                            <form method="POST" action="<?php echo site_url('institution/comm_send'); ?>" style="margin:0;">
+                                                <input type="hidden" name="action" value="cancel_scheduled">
+                                                <input type="hidden" name="scheduled_id" value="<?php echo $sc->id; ?>">
+                                                <button type="submit" style="background:#fee2e2; color:#991b1b; border:none; border-radius:6px; padding:4px 10px; font-size:11.5px; font-weight:700; cursor:pointer;">Cancel</button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            <?php endif; ?>
+
         </main>
     </div>
 
     <script>
+    const AUD_COUNTS = <?php echo json_encode($audience_counts ?? [], JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP); ?>;
+    const SMS_BAL = <?php echo json_encode(intval($sms_balance ?? 0)); ?>;
+    const SMS_RATE = <?php echo json_encode(floatval($sms_rate ?? 0.5)); ?>;
     function switchChannel(channel) {
         if (channel === 'email') {
             document.getElementById('btnEmailChannel').classList.add('active');
@@ -619,11 +681,46 @@
     }
 
     function updateCounter() {
-        const txt = document.getElementById('messageBody').value;
+        const txt = document.getElementById('messageBody').value || '';
         const len = txt.length;
-        const parts = Math.ceil(Math.max(1, len) / 160);
-        document.getElementById('charCounter').innerHTML = `<i class="fa-solid fa-calculator text-amber-500"></i> Characters: ${len} | SMS Parts: ${parts}`;
+        const isUnicode = /[^\x00-\x7F]/.test(txt);
+        const segs = len === 0 ? 1 : (isUnicode ? (len <= 70 ? 1 : Math.ceil(len / 67)) : (len <= 160 ? 1 : Math.ceil(len / 153)));
+        const enc = isUnicode ? 'Unicode (Bangla)' : 'GSM-7 (English)';
+        document.getElementById('charCounter').innerHTML = `<i class="fa-solid fa-calculator text-amber-500"></i> Characters: ${len} | ${enc} | SMS Segments: ${segs}`;
+        const warn = document.getElementById('unicodeWarning');
+        if (warn) warn.style.display = isUnicode ? 'block' : 'none';
+
+        const rType = document.getElementById('recipientType').value;
+        let recCnt = 0;
+        if (rType === 'custom') {
+            const raw = (document.querySelector('textarea[name="custom_recipients"]')?.value || '').split(/[\r\n,]+/);
+            const seen = new Set();
+            raw.forEach(x => {
+                const d = x.replace(/[^0-9]/g, '');
+                if (d.length >= 10) seen.add(d.slice(-10));
+            });
+            recCnt = seen.size;
+        } else {
+            recCnt = AUD_COUNTS[rType] || 0;
+        }
+        const totNeed = recCnt * segs;
+        const estCost = totNeed * SMS_RATE;
+        const balAfter = SMS_BAL - totNeed;
+        document.getElementById('pvRecCnt').textContent = recCnt;
+        document.getElementById('pvSegCnt').textContent = segs;
+        document.getElementById('pvTotNeed').textContent = totNeed;
+        document.getElementById('pvEstCost').textContent = '৳' + estCost.toFixed(2);
+        const baEl = document.getElementById('pvBalAfter');
+        baEl.textContent = balAfter;
+        baEl.style.color = balAfter < 0 ? '#dc2626' : '#059669';
     }
+    document.addEventListener('DOMContentLoaded', function() {
+        updateCounter();
+        const rt = document.getElementById('recipientType');
+        if (rt) rt.addEventListener('change', updateCounter);
+        const ct = document.querySelector('textarea[name="custom_recipients"]');
+        if (ct) ct.addEventListener('input', updateCounter);
+    });
 
     function applyTemplate(content, subject) {
         document.getElementById('messageBody').value = content;

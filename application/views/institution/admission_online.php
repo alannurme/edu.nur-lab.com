@@ -254,6 +254,22 @@
                             <div class="font-bold text-slate-800 text-base">Online Applicant List</div>
                         </div>
 
+                        <?php if (!empty($class_seats)): ?>
+                            <div style="background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:12px 16px; margin-bottom:16px; display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+                                <span style="font-size:12px; font-weight:800; color:#475569; margin-right:6px;"><i class="fas fa-chair text-amber-500 mr-1"></i> Class Seats:</span>
+                                <?php foreach ($class_seats as $cs): ?>
+                                    <span style="font-size:11.5px; font-weight:700; padding:3px 10px; border-radius:20px; background:<?php echo ($cs['available'] !== null && $cs['available'] <= 3) ? '#fee2e2; color:#991b1b;' : '#f1f5f9; color:#334155;'; ?>">
+                                        <?= htmlspecialchars($cs['name']) ?>:
+                                        <?php if ($cs['available'] !== null): ?>
+                                            <?= $cs['available'] ?> free / <?= $cs['capacity'] ?>
+                                        <?php else: ?>
+                                            <?= $cs['enrolled'] ?> enrolled
+                                        <?php endif; ?>
+                                    </span>
+                                <?php endforeach; ?>
+                            </div>
+                        <?php endif; ?>
+
                         <?php if (empty($applications)): ?>
                             <div class="empty-state">
                                 <i class="fas fa-inbox"></i>
@@ -261,10 +277,18 @@
                                 <p class="text-sm mt-1">There are currently no online admission applications for this branch.</p>
                             </div>
                         <?php else: ?>
+                            <form method="POST" action="<?= site_url('institution/admission_online') ?>" id="bulkApproveForm" style="margin:0;">
+                                <input type="hidden" name="action" value="bulk_approve">
+                                <div style="padding:10px 16px; background:#eff6ff; border-bottom:1px solid #bfdbfe; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                                    <span style="font-size:12px; font-weight:700; color:#1e3a8a;"><span id="oaSelCnt">0</span> application(s) selected</span>
+                                    <button type="submit" class="btn-action btn-approve" onclick="return confirm('Bulk approve selected applications? Credentials & welcome SMS will be sent automatically.');"><i class="fas fa-check-double"></i> Bulk Approve Selected</button>
+                                </div>
+                            </form>
                             <div class="overflow-x-auto">
                                 <table class="custom-table">
                                     <thead>
                                         <tr>
+                                            <th style="width:36px;"><input type="checkbox" onchange="document.querySelectorAll('.oa-chk').forEach(c=>{c.checked=this.checked;}); oaUpdateCnt();"></th>
                                             <th>Application No</th>
                                             <th>Applicant Name</th>
                                             <th>Class / Cat</th>
@@ -278,6 +302,11 @@
                                     <tbody>
                                         <?php foreach ($applications as $app): ?>
                                             <tr>
+                                                <td>
+                                                    <?php if ($app->status !== 'approved'): ?>
+                                                        <input type="checkbox" form="bulkApproveForm" name="app_ids[]" value="<?= $app->id ?>" class="oa-chk" onchange="oaUpdateCnt()">
+                                                    <?php endif; ?>
+                                                </td>
                                                 <td>
                                                     <span class="font-mono font-bold text-amber-600 bg-amber-50 px-2.5 py-1 rounded-md text-xs border border-amber-200">
                                                         <?= htmlspecialchars((string)($app->admission_no ?? '')) ?>
@@ -351,5 +380,12 @@
                     </div>
                 </main>
     </div>
+<script>
+function oaUpdateCnt() {
+    const n = document.querySelectorAll('.oa-chk:checked').length;
+    const el = document.getElementById('oaSelCnt');
+    if (el) el.textContent = n;
+}
+</script>
 </body>
 </html>

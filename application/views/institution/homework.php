@@ -1423,5 +1423,32 @@
             });
         }
     </script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Add Copy Yesterday Homework button right next to header actions
+    const hdr = document.querySelector('.page-header-wrap .header-actions, .page-header-wrap');
+    if (hdr) {
+        const frm = document.createElement('form');
+        frm.method = 'POST';
+        frm.action = '<?php echo site_url("institution/homework"); ?>';
+        frm.style.display = 'inline';
+        frm.onsubmit = () => confirm('Copy yesterday\'s homework(s) to today?');
+        frm.innerHTML = '<input type="hidden" name="action" value="copy_yesterday"><button type="submit" style="background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;padding:9px 14px;border-radius:10px;font-weight:700;font-size:12.5px;cursor:pointer;"><i class="fa-solid fa-copy"></i> Copy Yesterday</button>';
+        hdr.appendChild(frm);
+    }
+    // Add multi-class checkboxes & SMS notify checkbox to add/edit homework modal
+    const modalForm = document.querySelector('form[action*="homework"] select[name="class_id"]');
+    if (modalForm && modalForm.form) {
+        const wrap = document.createElement('div');
+        wrap.style.cssText = 'margin:10px 0;padding:10px 12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;font-size:12px;';
+        const opts = <?php echo json_encode(array_map(function($c){ return array('id'=>intval($c->id),'name'=>$c->name); }, $classes ?? []), JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP); ?>;
+        wrap.innerHTML = '<div style="font-weight:800;margin-bottom:6px;color:#0f172a;">Also Assign to Multiple Classes (Optional):</div>'
+            + '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px;">'
+            + opts.map(c => `<label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" name="target_class_ids[]" value="${c.id}"> ${c.name}</label>`).join('')
+            + '</div><label style="display:inline-flex;align-items:center;gap:6px;font-weight:700;color:#059669;cursor:pointer;"><input type="checkbox" name="notify_guardians_sms" value="1"> Notify Guardians by SMS</label>';
+        modalForm.parentNode.insertAdjacentElement('afterend', wrap);
+    }
+});
+</script>
 </body>
 </html>

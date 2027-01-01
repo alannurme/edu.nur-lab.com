@@ -793,7 +793,13 @@
                                 <button type="submit" class="btn-filter-submit">
                                     <i class="fa-solid fa-magnifying-glass"></i> Filter
                                 </button>
-                                <?php if (!empty($class_id) || !empty($section_id) || !empty($keyword)): ?>
+                                <select name="missing" onchange="this.form.submit()" style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:12.5px; font-weight:600; background:#fff;">
+                                    <option value="">All Data</option>
+                                    <option value="dob" <?php echo ($this->input->get('missing') === 'dob') ? 'selected' : ''; ?>>Missing DOB</option>
+                                    <option value="phone" <?php echo ($this->input->get('missing') === 'phone') ? 'selected' : ''; ?>>Missing Phone</option>
+                                    <option value="photo" <?php echo ($this->input->get('missing') === 'photo') ? 'selected' : ''; ?>>Missing Photo</option>
+                                </select>
+                                <?php if (!empty($class_id) || !empty($section_id) || !empty($keyword) || !empty($this->input->get('missing'))): ?>
                                     <a href="<?php echo site_url('institution/student_list'); ?>" class="btn-reset" title="Clear Filters">
                                         <i class="fa-solid fa-rotate-left"></i>
                                     </a>
@@ -813,8 +819,30 @@
                             </span>
                         </div>
                         <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
-                            <div id="bulkDeleteBar" style="display:none; align-items:center; gap:10px; background:#fef2f2; border:1px solid #fecaca; padding:6px 12px; border-radius:10px;">
+                            <div id="bulkDeleteBar" style="display:none; align-items:center; gap:8px; flex-wrap:wrap; background:#fef2f2; border:1px solid #fecaca; padding:6px 12px; border-radius:10px;">
                                 <span style="font-size:12.5px; font-weight:700; color:#991b1b;"><span id="selectedStudentsCount">0</span> selected</span>
+                                <form id="bulkEditForm" action="<?php echo site_url('institution/student_list'); ?>" method="POST" style="margin:0; display:inline-flex; gap:5px; align-items:center;" onsubmit="return fillSelectedStudentsInputs('bulkEditInputs');">
+                                    <input type="hidden" name="action" value="bulk_edit">
+                                    <div id="bulkEditInputs"></div>
+                                    <select name="bulk_section_id" style="padding:4px 6px; font-size:11.5px; border:1px solid #cbd5e1; border-radius:6px;">
+                                        <option value="">Section…</option>
+                                        <?php foreach (($sections ?? []) as $sc): ?><option value="<?php echo $sc->id; ?>"><?php echo html_escape($sc->name); ?></option><?php endforeach; ?>
+                                    </select>
+                                    <select name="bulk_status" style="padding:4px 6px; font-size:11.5px; border:1px solid #cbd5e1; border-radius:6px;">
+                                        <option value="">Status…</option>
+                                        <option value="enrolled">Enrolled</option>
+                                        <option value="active">Active</option>
+                                        <option value="inactive">Inactive</option>
+                                        <option value="alumni">Alumni</option>
+                                    </select>
+                                    <button type="submit" style="background:#2563eb; color:#fff; border:none; padding:5px 10px; border-radius:6px; font-size:11.5px; font-weight:700; cursor:pointer;">Bulk Edit</button>
+                                </form>
+                                <form id="bulkSmsForm" action="<?php echo site_url('institution/student_list'); ?>" method="POST" style="margin:0; display:inline-flex; gap:4px; align-items:center;" onsubmit="const m=prompt('Enter SMS message for selected students (unique guardian phones):'); if(!m||!m.trim()) return false; this.sms_message.value=m.trim(); return fillSelectedStudentsInputs('bulkSmsInputs');">
+                                    <input type="hidden" name="action" value="bulk_sms">
+                                    <input type="hidden" name="sms_message" value="">
+                                    <div id="bulkSmsInputs"></div>
+                                    <button type="submit" style="background:#059669; color:#fff; border:none; padding:5px 10px; border-radius:6px; font-size:11.5px; font-weight:700; cursor:pointer;"><i class="fa-solid fa-comment-sms"></i> SMS</button>
+                                </form>
                                 <form id="bulkDeleteForm" action="<?php echo site_url('institution/student_bulk_delete'); ?>" method="POST" style="margin:0;" onsubmit="return confirmBulkDeleteStudents();">
                                     <div id="bulkDeleteInputs"></div>
                                     <button type="submit" style="background:#dc2626; color:#fff; border:none; padding:6px 12px; border-radius:7px; font-size:12px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
@@ -1540,5 +1568,20 @@
         window.addEventListener('scroll', closeAllActionMenus, true);
         window.addEventListener('resize', closeAllActionMenus);
     </script>
+<script>
+function fillSelectedStudentsInputs(containerId) {
+    const cbs = document.querySelectorAll('.student-select-cb:checked');
+    if (!cbs.length) { alert('Select at least one student.'); return false; }
+    const box = document.getElementById(containerId);
+    if (!box) return false;
+    box.innerHTML = '';
+    cbs.forEach(cb => {
+        const inp = document.createElement('input');
+        inp.type = 'hidden'; inp.name = 'student_ids[]'; inp.value = cb.value;
+        box.appendChild(inp);
+    });
+    return true;
+}
+</script>
 </body>
 </html>

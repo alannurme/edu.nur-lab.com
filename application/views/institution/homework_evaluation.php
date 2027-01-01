@@ -710,5 +710,21 @@
             }
         }
     </script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const tbl = document.getElementById('evaluationTable');
+    if (!tbl) return;
+    const bar = document.createElement('div');
+    bar.style.cssText = 'display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:10px 16px;background:#f0fdf4;border:1px solid #86efac;border-radius:10px;margin-bottom:14px;font-size:13px;';
+    const hwId = <?php echo json_encode(intval($homework_id ?? 0)); ?>;
+    const avg = <?php echo json_encode($class_avg ?? 0); ?>;
+    bar.innerHTML = `<div><strong>Class Average Marks:</strong> <span style="color:#059669;font-weight:800;">${avg}</span></div>`
+        + `<div style="display:flex;gap:8px;flex-wrap:wrap;">`
+        + (hwId > 0 ? `<form method="POST" action="<?php echo site_url('institution/homework_evaluation'); ?>" style="margin:0;" onsubmit="return confirm('Mark all students as Done for this homework?');"><input type="hidden" name="action" value="mark_all_done"><input type="hidden" name="homework_id" value="${hwId}"><button type="submit" style="background:#059669;color:#fff;border:none;padding:6px 12px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;"><i class="fa-solid fa-check-double"></i> Mark All Done</button></form>` : `<span style="font-size:11.5px;color:#64748b;">Select a homework above for "Mark All Done"</span>`)
+        + `<a href="<?php echo site_url('institution/homework_evaluation?export=csv'); ?>${hwId > 0 ? '&homework_id=' + hwId : ''}" style="background:#2563eb;color:#fff;padding:6px 12px;border-radius:8px;font-size:12px;font-weight:700;text-decoration:none;"><i class="fa-solid fa-file-csv"></i> Export CSV</a>`
+        + `</div>`;
+    tbl.parentNode.insertBefore(bar, tbl);
+});
+</script>
 </body>
 </html>

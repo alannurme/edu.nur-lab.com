@@ -1242,6 +1242,9 @@ class Institution extends CI_Controller {
         
         $fees_collected = $this->db->select_sum('paid_amount')->where('institution_id', $inst_id)->get('fees_invoices')->row()->paid_amount ?? 0;
         $fees_due = $this->db->select_sum('due_amount')->where('institution_id', $inst_id)->get('fees_invoices')->row()->due_amount ?? 0;
+        $cur_ym = date('Y-m');
+        $month_fees_collected = $this->db->select_sum('paid_amount')->where('institution_id', $inst_id)->like('payment_date', $cur_ym, 'after')->get('fees_invoices')->row()->paid_amount ?? 0;
+        $month_fees_due = $this->db->select_sum('due_amount')->where('institution_id', $inst_id)->where('due_amount >', 0)->like('due_date', $cur_ym, 'after')->get('fees_invoices')->row()->due_amount ?? 0;
 
         // Books & Inventory items
         $total_books = $this->db->select_sum('quantity')->where('institution_id', $inst_id)->get('library_books')->row()->quantity ?? 0;
@@ -1417,20 +1420,37 @@ class Institution extends CI_Controller {
             ->get()->result();
         $pending_offline_count = $this->db->where('institution_id', $inst_id)->where('status', 'pending')->count_all_results('offline_payments');
 
+        // 9. Pending Tasks Summary (Online Admission, Leave, Attendance %)
+        $pending_online_admissions = 0;
+        if ($this->db->table_exists('online_admissions')) {
+            $pending_online_admissions = $this->db->where('institution_id', $inst_id)->where('status', 'pending')->count_all_results('online_admissions');
+        }
+        $pending_leave_count = 0;
+        if ($this->db->table_exists('leave_applications')) {
+            $pending_leave_count = $this->db->where('institution_id', $inst_id)->where('status', 'pending')->count_all_results('leave_applications');
+        }
+        $today_att_pct = ($today_std_total_marked > 0) ? round((($today_std_present + $today_std_late) / $today_std_total_marked) * 100, 1) : null;
+
         $data = array(
-            'institution'         => $institution,
-            'plan_name'           => $plan_name,
-            'available_branches'  => $available_branches,
-            'total_students'      => $total_students,
-            'enrolled_students'   => $enrolled_students,
-            'student_limit'       => $student_limit,
-            'student_usage_pct'   => $student_usage_pct,
-            'total_employees'     => $total_employees,
-            'total_classes'       => $total_classes,
-            'total_deposits'      => floatval($total_deposits),
-            'total_expenses'      => floatval($total_expenses),
-            'fees_collected'      => floatval($fees_collected),
-            'fees_due'            => floatval($fees_due),
+            'institution'               => $institution,
+            'plan_name'                 => $plan_name,
+            'available_branches'        => $available_branches,
+            'total_students'            => $total_students,
+            'enrolled_students'         => $enrolled_students,
+            'student_limit'             => $student_limit,
+            'student_usage_pct'         => $student_usage_pct,
+            'total_employees'           => $total_employees,
+            'total_classes'             => $total_classes,
+            'total_deposits'            => floatval($total_deposits),
+            'total_expenses'            => floatval($total_expenses),
+            'fees_collected'            => floatval($fees_collected),
+            'fees_due'                  => floatval($fees_due),
+            'month_fees_collected'      => floatval($month_fees_collected),
+            'month_fees_due'            => floatval($month_fees_due),
+            'today_att_pct'             => $today_att_pct,
+            'pending_online_admissions' => intval($pending_online_admissions),
+            'pending_leave_count'       => intval($pending_leave_count),
+            'pending_offline_count'     => intval($pending_offline_count),
             'total_books'         => intval($total_books),
             'total_inventory'     => intval($total_inventory),
             'male_students'       => $male_students,
@@ -7939,11 +7959,43 @@ class Institution extends CI_Controller {
 
         if ($this->input->post('action')) {
             $action = $this->input->post('action');
+            if ($action === 'send_followup_sms') {
+                $id = intval($this->input->post('id'));
+                $enq = $this->db->where('id', $id)->where('institution_id', $institution->id)->get('reception_enquiries')->row();
+                if ($enq && !empty($enq->phone)) {
+                    $clean_p = preg_replace('/[^0-9+]/', '', (string)$enq->phone);
+                    $curr_inst = $this->db->where('id', $institution->id)->get('institutions')->row();
+                    if (intval($curr_inst->sms_balance ?? 0) < 1) {
+                        $this->session->set_flashdata('error', 'Insufficient SMS balance for follow-up reminder.');
+                    } else {
+                        $msg = "Dear {$enq->name}, thank you for your admission enquiry at " . ($institution->school_name ?: 'our school') . ". We look forward to assisting you. Contact: " . ($institution->phone ?: '');
+                        try {
+                            $this->load->library('sms_nurlab');
+                            $this->sms_nurlab->sendSingleMessage($clean_p, $msg);
+                            $this->db->set('sms_balance', 'GREATEST(0, sms_balance - 1)', FALSE)->where('id', $institution->id)->update('institutions');
+                            $this->db->insert('comm_logs', array('institution_id' => $institution->id, 'channel' => 'sms', 'recipient_type' => 'enquiry', 'recipient_name' => $enq->name, 'recipient_contact' => $clean_p, 'message' => $msg, 'sms_count' => 1, 'status' => 'delivered', 'response_msg' => 'Enquiry follow-up SMS sent'));
+                            $this->session->set_flashdata('success', "Follow-up SMS sent to {$enq->name} ({$clean_p})!");
+                        } catch (Exception $e) {
+                            $this->session->set_flashdata('error', 'SMS failed: ' . substr($e->getMessage(), 0, 100));
+                        }
+                    }
+                } else {
+                    $this->session->set_flashdata('error', 'No valid phone number found for this enquiry.');
+                }
+                redirect('institution/reception_enquiry');
+                return;
+            }
             if ($action === 'add') {
+                $phone = trim((string)$this->input->post('phone'));
+                $dup_warn = '';
+                if ($phone !== '') {
+                    $dup_cnt = $this->db->where('institution_id', $institution->id)->where('phone', $phone)->count_all_results('reception_enquiries');
+                    if ($dup_cnt > 0) $dup_warn = " (Warning: Duplicate enquiry phone detected — {$dup_cnt} earlier record(s) found!)";
+                }
                 $this->db->insert('reception_enquiries', array(
                     'institution_id'      => $institution->id,
                     'name'                => trim((string)$this->input->post('name')),
-                    'phone'               => trim((string)$this->input->post('phone')),
+                    'phone'               => $phone,
                     'email'               => trim((string)$this->input->post('email')),
                     'class_id'            => $this->input->post('class_id') ? intval($this->input->post('class_id')) : null,
                     'source'              => trim((string)$this->input->post('source')),
@@ -7952,7 +8004,7 @@ class Institution extends CI_Controller {
                     'status'              => $this->input->post('status') ?: 'active',
                     'description'         => trim((string)$this->input->post('description'))
                 ));
-                $this->session->set_flashdata('success', 'Admission enquiry registered!');
+                $this->session->set_flashdata('success', 'Admission enquiry registered!' . $dup_warn);
             } elseif ($action === 'edit') {
                 $id = intval($this->input->post('id'));
                 $this->db->where('id', $id)->where('institution_id', $institution->id)->update('reception_enquiries', array(
@@ -8103,11 +8155,32 @@ class Institution extends CI_Controller {
 
         $calls = $this->db->where('institution_id', $institution->id)->order_by('date', 'DESC')->order_by('id', 'DESC')->get('reception_call_logs')->result();
 
+        // Build normalized phone -> student/guardian lookup map
+        $phone_map = array();
+        $st_rows = $this->db->select('a.id, a.first_name, a.last_name, a.roll_no, a.phone, a.guardian_name, a.guardian_phone, c.name as class_name')
+            ->from('admissions a')->join('academic_classes c', 'c.id = a.class_id', 'left')
+            ->where('a.institution_id', $institution->id)->get()->result();
+        foreach ($st_rows as $sr) {
+            $label = trim(($sr->first_name ?? '') . ' ' . ($sr->last_name ?? '')) . ' (' . ($sr->class_name ?: 'Class') . ', Roll #' . ($sr->roll_no ?: '-') . ')';
+            foreach (array($sr->phone, $sr->guardian_phone) as $ph) {
+                $d = preg_replace('/[^0-9]/', '', (string)$ph);
+                if (strlen($d) >= 10) $phone_map[substr($d, -10)] = $label;
+            }
+        }
+        $call_matches = array();
+        foreach ($calls as $cl) {
+            $d = preg_replace('/[^0-9]/', '', (string)($cl->phone ?? ''));
+            if (strlen($d) >= 10 && isset($phone_map[substr($d, -10)])) {
+                $call_matches[intval($cl->id)] = $phone_map[substr($d, -10)];
+            }
+        }
+
         $data = array(
-            'institution' => $institution,
-            'calls'       => $calls,
-            'success'     => $this->session->flashdata('success') ?? '',
-            'error'       => $this->session->flashdata('error') ?? ''
+            'institution'  => $institution,
+            'calls'        => $calls,
+            'call_matches' => $call_matches,
+            'success'      => $this->session->flashdata('success') ?? '',
+            'error'        => $this->session->flashdata('error') ?? ''
         );
         $this->load->view('institution/reception_calls', $data);
     }
@@ -8188,10 +8261,20 @@ class Institution extends CI_Controller {
         $institution = $this->_check_auth();
         if (!$institution) redirect('institution/login');
         $main_inst = $this->_get_main_institution($institution);
+        if ($this->db->table_exists('reception_complaints')) {
+            if (!$this->db->field_exists('priority', 'reception_complaints')) {
+                $this->db->query("ALTER TABLE `reception_complaints` ADD COLUMN `priority` VARCHAR(20) NOT NULL DEFAULT 'medium'");
+            }
+            if (!$this->db->field_exists('resolved_date', 'reception_complaints')) {
+                $this->db->query("ALTER TABLE `reception_complaints` ADD COLUMN `resolved_date` DATE NULL DEFAULT NULL");
+            }
+        }
 
         if ($this->input->post('action')) {
             $action = $this->input->post('action');
             if ($action === 'add') {
+                $status = $this->input->post('status') ?: 'pending';
+                $res_date = $this->input->post('resolved_date') ?: (($status === 'resolved') ? date('Y-m-d') : null);
                 $this->db->insert('reception_complaints', array(
                     'institution_id' => $institution->id,
                     'complaint_type' => trim((string)$this->input->post('complaint_type')),
@@ -8200,23 +8283,46 @@ class Institution extends CI_Controller {
                     'date'           => $this->input->post('date') ?: date('Y-m-d'),
                     'description'    => trim((string)$this->input->post('description')),
                     'assigned'       => trim((string)$this->input->post('assigned')),
+                    'priority'       => $this->input->post('priority') ?: 'medium',
+                    'resolved_date'  => $res_date,
                     'action_taken'   => trim((string)$this->input->post('action_taken')),
-                    'status'         => $this->input->post('status') ?: 'pending'
+                    'status'         => $status
                 ));
                 $this->session->set_flashdata('success', 'Complaint registered successfully!');
             } elseif ($action === 'edit') {
                 $id = intval($this->input->post('id'));
+                $status = $this->input->post('status') ?: 'pending';
+                $phone = trim((string)$this->input->post('phone'));
+                $comp_by = trim((string)$this->input->post('complaint_by'));
+                $res_date = $this->input->post('resolved_date') ?: (($status === 'resolved') ? date('Y-m-d') : null);
                 $this->db->where('id', $id)->where('institution_id', $institution->id)->update('reception_complaints', array(
                     'complaint_type' => trim((string)$this->input->post('complaint_type')),
-                    'complaint_by'   => trim((string)$this->input->post('complaint_by')),
-                    'phone'          => trim((string)$this->input->post('phone')),
+                    'complaint_by'   => $comp_by,
+                    'phone'          => $phone,
                     'date'           => $this->input->post('date') ?: date('Y-m-d'),
                     'description'    => trim((string)$this->input->post('description')),
                     'assigned'       => trim((string)$this->input->post('assigned')),
+                    'priority'       => $this->input->post('priority') ?: 'medium',
+                    'resolved_date'  => $res_date,
                     'action_taken'   => trim((string)$this->input->post('action_taken')),
-                    'status'         => $this->input->post('status') ?: 'pending'
+                    'status'         => $status
                 ));
-                $this->session->set_flashdata('success', 'Complaint updated successfully!');
+                $sms_note = '';
+                if ($status === 'resolved' && $this->input->post('notify_guardian') === '1' && $phone !== '') {
+                    $clean_p = preg_replace('/[^0-9+]/', '', $phone);
+                    $curr_inst = $this->db->where('id', $institution->id)->get('institutions')->row();
+                    if (intval($curr_inst->sms_balance ?? 0) >= 1) {
+                        $msg = "Dear {$comp_by}, your complaint at " . ($institution->school_name ?: 'our school') . " has been resolved on " . date('d M, Y') . ". Thank you for informing us.";
+                        try {
+                            $this->load->library('sms_nurlab');
+                            $this->sms_nurlab->sendSingleMessage($clean_p, $msg);
+                            $this->db->set('sms_balance', 'GREATEST(0, sms_balance - 1)', FALSE)->where('id', $institution->id)->update('institutions');
+                            $this->db->insert('comm_logs', array('institution_id' => $institution->id, 'channel' => 'sms', 'recipient_type' => 'parent', 'recipient_name' => $comp_by, 'recipient_contact' => $clean_p, 'message' => $msg, 'sms_count' => 1, 'status' => 'delivered', 'response_msg' => 'Complaint resolution SMS'));
+                            $sms_note = ' Guardian notified via SMS.';
+                        } catch (Exception $e) { $sms_note = ' (SMS failed)'; }
+                    }
+                }
+                $this->session->set_flashdata('success', 'Complaint updated successfully!' . $sms_note);
             } elseif ($action === 'delete') {
                 $id = intval($this->input->post('id'));
                 $this->db->where('id', $id)->where('institution_id', $institution->id)->delete('reception_complaints');
@@ -8814,6 +8920,12 @@ class Institution extends CI_Controller {
                 $this->db->where('id', $id)->where('institution_id', $institution->id)->delete('admissions');
                 $this->session->set_flashdata('success', 'Student record deleted!');
             }
+            if ($this->input->post('save_mode') === 'add_another') {
+                $pc = intval($this->input->post('class_id'));
+                $ps = intval($this->input->post('section_id'));
+                redirect('institution/admission_create?prefill_class=' . $pc . ($ps > 0 ? ('&prefill_section=' . $ps) : ''));
+                return;
+            }
             redirect('institution/admission_create');
             return;
         }
@@ -8921,6 +9033,51 @@ class Institution extends CI_Controller {
             $action = $this->input->post('action');
             $id = intval($this->input->post('id'));
 
+            if ($action === 'bulk_approve') {
+                $ids = $this->input->post('app_ids');
+                if (!is_array($ids) || empty($ids)) {
+                    $this->session->set_flashdata('error', 'Select at least one application to bulk approve.');
+                    redirect('institution/admission_online');
+                    return;
+                }
+                $ok = 0; $blocked = 0;
+                foreach ($ids as $raw_id) {
+                    $aid = intval($raw_id);
+                    $app = $this->db->where('id', $aid)->where('institution_id', $institution->id)->get('admissions')->row();
+                    if (!$app || $app->status === 'approved') continue;
+                    $chk = $this->_check_plan_limit('student', 0);
+                    if (!$chk['allowed']) { $blocked++; break; }
+                    $ad = array('status' => 'approved');
+                    $gen_creds = null;
+                    if (empty($app->username) || empty($app->password)) {
+                        $gen_creds = $this->_generate_random_credential('student', $institution->id);
+                        $ad['username'] = !empty($app->username) ? $app->username : $gen_creds['username'];
+                        $ad['password'] = password_hash($gen_creds['password'], PASSWORD_DEFAULT);
+                        $ad['plain_password'] = null;
+                        $ad['login_status'] = 'active';
+                    }
+                    if (empty($app->section_id) && !empty($app->class_id)) {
+                        $fs = $this->db->where('institution_id', $institution->id)->where('class_id', $app->class_id)->order_by('id', 'ASC')->get('academic_sections')->row();
+                        if ($fs) $ad['section_id'] = $fs->id;
+                    }
+                    if (empty($app->roll_no) && !empty($app->class_id)) {
+                        $mr = $this->db->select_max('roll_no')->where('institution_id', $institution->id)->where('class_id', $app->class_id)->get('admissions')->row();
+                        $ad['roll_no'] = strval(intval($mr->roll_no ?? 0) + 1);
+                    }
+                    $this->db->where('id', $aid)->where('institution_id', $institution->id)->update('admissions', $ad);
+                    $this->_sync_parent_from_student($aid, $institution->id);
+                    if ($gen_creds) {
+                        $sn = trim(($app->first_name ?? '') . ' ' . ($app->last_name ?? ''));
+                        $tp = !empty($app->phone) ? $app->phone : ($app->guardian_phone ?? '');
+                        $te = !empty($app->email) ? $app->email : ($app->guardian_email ?? '');
+                        $this->_trigger_credential_automation($institution->id, 'student_welcome', $sn, $tp, $te, $ad['username'], $gen_creds['password'], array('{role}'=>'Student','{admission_no}'=>$app->admission_no ?? ''));
+                    }
+                    $ok++;
+                }
+                $this->session->set_flashdata('success', "Bulk approved {$ok} online application(s)!" . ($blocked > 0 ? " (Stopped: student plan limit reached)" : ""));
+                redirect('institution/admission_online');
+                return;
+            }
             if ($action === 'approve') {
                 $app = $this->db->where('id', $id)->where('institution_id', $institution->id)->get('admissions')->row();
                 if (!$app) {
@@ -8968,9 +9125,24 @@ class Institution extends CI_Controller {
                     }
                 }
             } elseif ($action === 'reject') {
+                $app_r = $this->db->where('id', $id)->where('institution_id', $institution->id)->get('admissions')->row();
                 $this->db->where('id', $id)->where('institution_id', $institution->id)->update('admissions', array(
                     'status' => 'rejected'
                 ));
+                if ($app_r) {
+                    $tp = preg_replace('/[^0-9+]/', '', (string)($app_r->guardian_phone ?: ($app_r->phone ?? '')));
+                    $curr_inst = $this->db->where('id', $institution->id)->get('institutions')->row();
+                    if (!empty($tp) && intval($curr_inst->sms_balance ?? 0) >= 1) {
+                        $sn = trim(($app_r->first_name ?? '') . ' ' . ($app_r->last_name ?? ''));
+                        $msg = "Dear Guardian, sorry to inform that the online admission application for {$sn} at " . ($institution->school_name ?: 'our school') . " could not be approved at this time.";
+                        try {
+                            $this->load->library('sms_nurlab');
+                            $this->sms_nurlab->sendSingleMessage($tp, $msg);
+                            $this->db->set('sms_balance', 'GREATEST(0, sms_balance - 1)', FALSE)->where('id', $institution->id)->update('institutions');
+                            $this->db->insert('comm_logs', array('institution_id'=>$institution->id,'channel'=>'sms','recipient_type'=>'applicant','recipient_name'=>$sn,'recipient_contact'=>$tp,'message'=>$msg,'sms_count'=>1,'status'=>'delivered','response_msg'=>'Admission rejection SMS'));
+                        } catch (Exception $e) {}
+                    }
+                }
                 $this->session->set_flashdata('success', 'Application marked as rejected.');
             } elseif ($action === 'delete') {
                 $this->db->where('id', $id)->where('institution_id', $institution->id)->delete('admissions');
@@ -8989,9 +9161,29 @@ class Institution extends CI_Controller {
         $this->db->order_by('a.id', 'DESC');
         $applications = $this->db->get()->result();
 
+        // Seat availability per class
+        $has_cap = $this->db->field_exists('capacity', 'academic_sections');
+        $classes_list = $this->db->where('institution_id', $institution->id)->order_by('numeric_name', 'ASC')->get('academic_classes')->result();
+        $class_seats = array();
+        foreach ($classes_list as $cl) {
+            $enrolled = $this->db->where('institution_id', $institution->id)->where('class_id', $cl->id)->where_in('status', array('enrolled', 'approved', 'active'))->count_all_results('admissions');
+            $cap = 0;
+            if ($has_cap) {
+                $crow = $this->db->select_sum('capacity')->where('institution_id', $institution->id)->where('class_id', $cl->id)->get('academic_sections')->row();
+                $cap = intval($crow->capacity ?? 0);
+            }
+            $class_seats[] = array(
+                'name'      => $cl->name,
+                'enrolled'  => $enrolled,
+                'capacity'  => $cap,
+                'available' => ($cap > 0) ? max(0, $cap - $enrolled) : null
+            );
+        }
+
         $data = array(
             'institution'  => $institution,
             'applications' => $applications,
+            'class_seats'  => $class_seats,
             'success'      => $this->session->flashdata('success') ?? '',
             'error'        => $this->session->flashdata('error') ?? ''
         );
@@ -9745,6 +9937,73 @@ class Institution extends CI_Controller {
         $main_inst = $this->_get_main_institution($institution);
         $teacher_scope = $this->_get_teacher_assigned_scope($institution);
 
+        // Handle Bulk Edit (section / category / status)
+        if ($this->input->post('action') === 'bulk_edit') {
+            $ids = $this->input->post('student_ids');
+            if (!is_array($ids) || empty($ids)) {
+                $this->session->set_flashdata('error', 'Select at least one student for bulk edit.');
+                redirect('institution/student_list');
+                return;
+            }
+            $upd = array();
+            if ($this->input->post('bulk_section_id') !== '' && $this->input->post('bulk_section_id') !== null) $upd['section_id'] = intval($this->input->post('bulk_section_id')) ?: null;
+            if ($this->input->post('bulk_category_id') !== '' && $this->input->post('bulk_category_id') !== null) $upd['category_id'] = intval($this->input->post('bulk_category_id')) ?: null;
+            if ($this->input->post('bulk_status') !== '' && $this->input->post('bulk_status') !== null) $upd['status'] = trim((string)$this->input->post('bulk_status'));
+            if (empty($upd)) {
+                $this->session->set_flashdata('error', 'Choose at least one field (Section, Category, or Status) to update.');
+                redirect('institution/student_list');
+                return;
+            }
+            $clean_ids = array_values(array_filter(array_map('intval', $ids)));
+            if (!empty($clean_ids)) {
+                $this->db->where('institution_id', $institution->id)->where_in('id', $clean_ids)->update('admissions', $upd);
+                $this->session->set_flashdata('success', 'Bulk updated ' . count($clean_ids) . ' student(s) successfully!');
+            }
+            redirect('institution/student_list');
+            return;
+        }
+
+        // Handle Bulk SMS to selected students (deduplicated by phone)
+        if ($this->input->post('action') === 'bulk_sms') {
+            $ids = $this->input->post('student_ids');
+            $msg = trim((string)$this->input->post('sms_message'));
+            if (!is_array($ids) || empty($ids) || $msg === '') {
+                $this->session->set_flashdata('error', 'Select students and enter an SMS message.');
+                redirect('institution/student_list');
+                return;
+            }
+            $clean_ids = array_values(array_filter(array_map('intval', $ids)));
+            $rows = $this->db->select('first_name, last_name, guardian_name, guardian_phone, father_phone, phone')->where('institution_id', $institution->id)->where_in('id', $clean_ids)->get('admissions')->result();
+            $phones = array();
+            foreach ($rows as $r) {
+                $raw = $r->guardian_phone ?: ($r->father_phone ?: ($r->phone ?? ''));
+                $d = preg_replace('/[^0-9]/', '', (string)$raw);
+                if (strlen($d) >= 10) $phones[substr($d, -10)] = array('phone' => $d, 'name' => $r->guardian_name ?: trim($r->first_name . ' ' . $r->last_name));
+            }
+            $seg = $this->_sms_segment_info($msg);
+            $needed = count($phones) * $seg['segments'];
+            $curr_inst = $this->db->where('id', $institution->id)->get('institutions')->row();
+            if ($needed === 0) {
+                $this->session->set_flashdata('error', 'No valid guardian phones found.');
+            } elseif (intval($curr_inst->sms_balance ?? 0) < $needed) {
+                $this->session->set_flashdata('error', "Insufficient SMS balance! Needed: {$needed}, Available: " . intval($curr_inst->sms_balance ?? 0));
+            } else {
+                $sent = 0;
+                $this->load->library('sms_nurlab');
+                foreach ($phones as $ph) {
+                    try {
+                        $this->sms_nurlab->sendSingleMessage($ph['phone'], $msg);
+                        $this->db->set('sms_balance', 'GREATEST(0, sms_balance - ' . intval($seg['segments']) . ')', FALSE)->where('id', $institution->id)->update('institutions');
+                        $this->db->insert('comm_logs', array('institution_id'=>$institution->id,'channel'=>'sms','recipient_type'=>'student','recipient_name'=>$ph['name'],'recipient_contact'=>$ph['phone'],'message'=>$msg,'sms_count'=>$seg['segments'],'status'=>'delivered','response_msg'=>'Student List Bulk SMS'));
+                        $sent++;
+                    } catch (Exception $e) {}
+                }
+                $this->session->set_flashdata('success', "Bulk SMS sent to {$sent} unique guardian phone(s)!");
+            }
+            redirect('institution/student_list');
+            return;
+        }
+
         // Handle Quick Credential / Password / Status Update
         if ($this->input->post('action') === 'update_credential') {
             $student_id = intval($this->input->post('student_id'));
@@ -9789,6 +10048,7 @@ class Institution extends CI_Controller {
 
         $class_id   = $this->input->get('class_id');
         $section_id = $this->input->get('section_id');
+        $missing    = trim((string)($this->input->get('missing') ?? ''));
         $keyword    = trim($this->input->get('q') ?? '');
 
         // If teacher is restricted and selects unassigned class, ignore filter
@@ -9813,6 +10073,16 @@ class Institution extends CI_Controller {
         }
         if (!empty($section_id)) {
             $this->db->where('a.section_id', intval($section_id));
+        }
+        if ($missing === 'dob') {
+            $this->db->group_start()->where('a.dob IS NULL', null, false)->or_where('a.dob', '')->or_where('a.dob', '0000-00-00')->group_end();
+        } elseif ($missing === 'phone') {
+            $this->db->group_start()
+                ->where('(a.phone IS NULL OR a.phone = "")', null, false)
+                ->where('(a.guardian_phone IS NULL OR a.guardian_phone = "")', null, false)
+                ->group_end();
+        } elseif ($missing === 'photo') {
+            $this->db->group_start()->where('a.photo IS NULL', null, false)->or_where('a.photo', '')->group_end();
         }
         if (!empty($keyword)) {
             $this->db->group_start();
@@ -13511,12 +13781,26 @@ class Institution extends CI_Controller {
         $sections = $this->db->where('institution_id', $institution->id)->order_by('name', 'ASC')->get('academic_sections')->result();
         $teachers = $this->db->where('institution_id', $institution->id)->order_by('first_name', 'ASC')->get('employees')->result();
 
+        $routines = array();
+        if ($this->db->table_exists('academic_class_schedules')) {
+            $this->db->select('acs.id, acs.day, acs.start_time, acs.end_time, acs.class_id, acs.section_id, acs.subject_id, acs.teacher_id, c.name as class_name, sec.name as section_name, sub.name as subject_name, e.first_name as t_fname, e.last_name as t_lname');
+            $this->db->from('academic_class_schedules acs');
+            $this->db->join('academic_classes c', 'c.id = acs.class_id', 'left');
+            $this->db->join('academic_sections sec', 'sec.id = acs.section_id', 'left');
+            $this->db->join('academic_subjects sub', 'sub.id = acs.subject_id', 'left');
+            $this->db->join('employees e', 'e.id = acs.teacher_id', 'left');
+            $this->db->where('acs.institution_id', $institution->id);
+            $this->db->order_by('acs.day', 'ASC')->order_by('acs.start_time', 'ASC');
+            $routines = $this->db->get()->result();
+        }
+
         $data = array(
             'institution' => $institution,
             'rooms'       => $rooms,
             'classes'     => $classes,
             'sections'    => $sections,
             'teachers'    => $teachers,
+            'routines'    => $routines,
             'class_id'    => $class_id,
             'status'      => $status,
             'success'     => $this->session->flashdata('success') ?? '',
@@ -13615,22 +13899,57 @@ class Institution extends CI_Controller {
                     $file_size = trim((string)$this->input->post('file_size')) ?: '-';
                 }
 
-                $this->db->insert('attachments_book', array(
-                    'institution_id'     => $institution->id,
-                    'title'              => trim((string)$this->input->post('title')),
-                    'attachment_type_id' => intval($this->input->post('attachment_type_id')),
-                    'class_id'           => $this->input->post('class_id') ? intval($this->input->post('class_id')) : null,
-                    'section_id'         => $this->input->post('section_id') ? intval($this->input->post('section_id')) : null,
-                    'available_for'      => $this->input->post('available_for') ?: 'all',
-                    'file_path'          => $file_path,
-                    'drive_link'         => $drive_link !== '' ? $drive_link : null,
-                    'file_name'          => $file_name,
-                    'file_type'          => $file_type,
-                    'file_size'          => $file_size,
-                    'publish_date'       => $this->input->post('publish_date') ?: date('Y-m-d'),
-                    'description'        => trim((string)$this->input->post('description'))
-                ));
-                $this->session->set_flashdata('success', 'Attachment content saved successfully!');
+                $target_classes = $this->input->post('target_class_ids');
+                $cls_list = (is_array($target_classes) && !empty($target_classes))
+                    ? array_values(array_filter(array_map('intval', $target_classes)))
+                    : array($this->input->post('class_id') ? intval($this->input->post('class_id')) : null);
+
+                // Handle multi-file upload if provided
+                $saved_files = array();
+                if (!empty($_FILES['attachment_files']['name']) && is_array($_FILES['attachment_files']['name'])) {
+                    $up_dir = FCPATH . 'uploads/contents/';
+                    if (!is_dir($up_dir)) @mkdir($up_dir, 0755, true);
+                    foreach ($_FILES['attachment_files']['name'] as $fi => $fname) {
+                        if (empty($fname) || !empty($_FILES['attachment_files']['error'][$fi])) continue;
+                        $ext = strtolower(pathinfo($fname, PATHINFO_EXTENSION));
+                        if (!in_array($ext, array('pdf','doc','docx','xls','xlsx','ppt','pptx','txt','csv','jpg','jpeg','png','webp','zip'), true)) continue;
+                        $new_fn = 'cnt_' . time() . '_' . random_int(100,999) . '_' . $fi . '.' . $ext;
+                        if (move_uploaded_file($_FILES['attachment_files']['tmp_name'][$fi], $up_dir . $new_fn)) {
+                            $saved_files[] = array(
+                                'path' => 'uploads/contents/' . $new_fn,
+                                'name' => basename($fname),
+                                'type' => $ext,
+                                'size' => round(filesize($up_dir . $new_fn) / 1024, 1) . ' KB'
+                            );
+                        }
+                    }
+                }
+                if (empty($saved_files)) {
+                    $saved_files[] = array('path' => $file_path, 'name' => $file_name, 'type' => $file_type, 'size' => $file_size);
+                }
+
+                $ins_cnt = 0;
+                foreach ($cls_list as $tcid) {
+                    foreach ($saved_files as $sf) {
+                        $this->db->insert('attachments_book', array(
+                            'institution_id'     => $institution->id,
+                            'title'              => trim((string)$this->input->post('title')),
+                            'attachment_type_id' => intval($this->input->post('attachment_type_id')),
+                            'class_id'           => $tcid,
+                            'section_id'         => $this->input->post('section_id') ? intval($this->input->post('section_id')) : null,
+                            'available_for'      => $this->input->post('available_for') ?: 'all',
+                            'file_path'          => $sf['path'],
+                            'drive_link'         => $drive_link !== '' ? $drive_link : null,
+                            'file_name'          => $sf['name'],
+                            'file_type'          => $sf['type'],
+                            'file_size'          => $sf['size'],
+                            'publish_date'       => $this->input->post('publish_date') ?: date('Y-m-d'),
+                            'description'        => trim((string)$this->input->post('description'))
+                        ));
+                        $ins_cnt++;
+                    }
+                }
+                $this->session->set_flashdata('success', "Saved {$ins_cnt} content item(s) across " . count($cls_list) . " class(es)!");
             } elseif ($action === 'edit') {
                 $id = intval($this->input->post('id'));
                 $up = $this->_handle_doc_upload('attachment_file', 'contents');
@@ -13780,6 +14099,37 @@ class Institution extends CI_Controller {
 
         if ($this->input->post('action')) {
             $action = $this->input->post('action');
+            if ($action === 'copy_yesterday') {
+                $yest = date('Y-m-d', strtotime('-1 day'));
+                $prev = $this->db->where('institution_id', $institution->id)->where('homework_date', $yest)->get('homeworks')->result();
+                if (empty($prev)) {
+                    $last_d = $this->db->select_max('homework_date')->where('institution_id', $institution->id)->get('homeworks')->row();
+                    if ($last_d && !empty($last_d->homework_date)) {
+                        $prev = $this->db->where('institution_id', $institution->id)->where('homework_date', $last_d->homework_date)->get('homeworks')->result();
+                    }
+                }
+                $copied = 0;
+                foreach ($prev as $ph) {
+                    $this->db->insert('homeworks', array(
+                        'institution_id'  => $institution->id,
+                        'title'           => $ph->title,
+                        'class_id'        => $ph->class_id,
+                        'section_id'      => $ph->section_id,
+                        'subject_id'      => $ph->subject_id,
+                        'teacher_id'      => $ph->teacher_id,
+                        'homework_date'   => date('Y-m-d'),
+                        'submission_date' => date('Y-m-d', strtotime('+1 day')),
+                        'document_file'   => $ph->document_file,
+                        'drive_link'      => $ph->drive_link ?? null,
+                        'description'     => $ph->description,
+                        'status'          => 'active'
+                    ));
+                    $copied++;
+                }
+                $this->session->set_flashdata($copied > 0 ? 'success' : 'error', $copied > 0 ? "Copied {$copied} homework(s) to today!" : 'No previous homework found to copy.');
+                redirect('institution/homework');
+                return;
+            }
             if ($action === 'add') {
                 $up = $this->_handle_doc_upload('attachment_file', 'homeworks');
                 if (!$up['ok']) {
@@ -13789,21 +14139,59 @@ class Institution extends CI_Controller {
                 }
                 $drive_link = trim((string)$this->input->post('drive_link'));
                 $doc_file = !empty($up['path']) ? $up['path'] : trim((string)$this->input->post('document_file'));
-                $this->db->insert('homeworks', array(
-                    'institution_id'  => $institution->id,
-                    'title'           => trim((string)$this->input->post('title')),
-                    'class_id'        => intval($this->input->post('class_id')),
-                    'section_id'      => intval($this->input->post('section_id')),
-                    'subject_id'      => intval($this->input->post('subject_id')),
-                    'teacher_id'      => intval($this->input->post('teacher_id')),
-                    'homework_date'   => $this->input->post('homework_date') ?: date('Y-m-d'),
-                    'submission_date' => $this->input->post('submission_date') ?: date('Y-m-d'),
-                    'document_file'   => $doc_file,
-                    'drive_link'      => $drive_link !== '' ? $drive_link : null,
-                    'description'     => trim((string)$this->input->post('description')),
-                    'status'          => $this->input->post('status') ?: 'active'
-                ));
-                $this->session->set_flashdata('success', 'Homework assigned successfully!');
+                $multi_cls = $this->input->post('target_class_ids');
+                $cls_arr = (is_array($multi_cls) && !empty($multi_cls)) ? array_values(array_filter(array_map('intval', $multi_cls))) : array(intval($this->input->post('class_id')));
+                $title = trim((string)$this->input->post('title'));
+                $hw_date = $this->input->post('homework_date') ?: date('Y-m-d');
+                $sub_date = $this->input->post('submission_date') ?: date('Y-m-d');
+                $sec_id = intval($this->input->post('section_id'));
+                $added = 0;
+                foreach ($cls_arr as $cid) {
+                    $this->db->insert('homeworks', array(
+                        'institution_id'  => $institution->id,
+                        'title'           => $title,
+                        'class_id'        => $cid,
+                        'section_id'      => $sec_id,
+                        'subject_id'      => intval($this->input->post('subject_id')),
+                        'teacher_id'      => intval($this->input->post('teacher_id')),
+                        'homework_date'   => $hw_date,
+                        'submission_date' => $sub_date,
+                        'document_file'   => $doc_file,
+                        'drive_link'      => $drive_link !== '' ? $drive_link : null,
+                        'description'     => trim((string)$this->input->post('description')),
+                        'status'          => $this->input->post('status') ?: 'active'
+                    ));
+                    $added++;
+                }
+                $sms_note = '';
+                if ($this->input->post('notify_guardians_sms') === '1' && !empty($cls_arr)) {
+                    $sq = $this->db->select('guardian_name, guardian_phone, phone')->where('institution_id', $institution->id)->where_in('class_id', $cls_arr);
+                    if ($sec_id > 0) $sq->where('section_id', $sec_id);
+                    $srows = $sq->get('admissions')->result();
+                    $phones = array();
+                    foreach ($srows as $sr) {
+                        $d = preg_replace('/[^0-9]/', '', (string)($sr->guardian_phone ?: ($sr->phone ?? '')));
+                        if (strlen($d) >= 10) $phones[substr($d, -10)] = $d;
+                    }
+                    $curr_inst = $this->db->where('id', $institution->id)->get('institutions')->row();
+                    $msg = "Homework: {$title}. Submit by {$sub_date}. - " . ($institution->school_name ?: 'School');
+                    $sent = 0;
+                    if (count($phones) > 0 && intval($curr_inst->sms_balance ?? 0) >= count($phones)) {
+                        $this->load->library('sms_nurlab');
+                        foreach ($phones as $ph) {
+                            try {
+                                $this->sms_nurlab->sendSingleMessage($ph, $msg);
+                                $this->db->set('sms_balance', 'GREATEST(0, sms_balance - 1)', FALSE)->where('id', $institution->id)->update('institutions');
+                                $this->db->insert('comm_logs', array('institution_id'=>$institution->id,'channel'=>'sms','recipient_type'=>'parent','recipient_name'=>'Guardian','recipient_contact'=>$ph,'message'=>$msg,'sms_count'=>1,'status'=>'delivered','response_msg'=>'Homework SMS Alert'));
+                                $sent++;
+                            } catch (Exception $e) {}
+                        }
+                        $sms_note = " Guardian SMS sent: {$sent}.";
+                    } elseif (count($phones) > 0) {
+                        $sms_note = ' (Skipped SMS: insufficient balance)';
+                    }
+                }
+                $this->session->set_flashdata('success', "Homework assigned to {$added} class(es)!" . $sms_note);
             } elseif ($action === 'edit') {
                 $id = intval($this->input->post('id'));
                 $up = $this->_handle_doc_upload('attachment_file', 'homeworks');
@@ -13887,6 +14275,38 @@ class Institution extends CI_Controller {
         if (!$institution) redirect('institution/login');
         $main_inst = $this->_get_main_institution($institution);
 
+        if ($this->input->post('action') === 'mark_all_done') {
+            $hw_id = intval($this->input->post('homework_id'));
+            $hw = $this->db->where('id', $hw_id)->where('institution_id', $institution->id)->get('homeworks')->row();
+            if ($hw) {
+                $sq = $this->db->where('institution_id', $institution->id)->where('class_id', intval($hw->class_id));
+                if (!empty($hw->section_id)) $sq->where('section_id', intval($hw->section_id));
+                $stus = $sq->get('admissions')->result();
+                $cnt = 0;
+                foreach ($stus as $st) {
+                    $ex = $this->db->where('institution_id', $institution->id)->where('homework_id', $hw_id)->where('student_id', intval($st->id))->get('homework_evaluations')->row();
+                    if ($ex) {
+                        $this->db->where('id', $ex->id)->update('homework_evaluations', array('status' => 'completed', 'marks' => 10));
+                    } else {
+                        $this->db->insert('homework_evaluations', array(
+                            'institution_id' => $institution->id,
+                            'homework_id'    => $hw_id,
+                            'student_id'     => intval($st->id),
+                            'status'         => 'completed',
+                            'marks'          => 10,
+                            'evaluated_by'   => intval($this->session->userdata('institution_employee_id') ?: 0)
+                        ));
+                    }
+                    $cnt++;
+                }
+                $this->session->set_flashdata('success', "Marked all {$cnt} student(s) as Done!");
+            } else {
+                $this->session->set_flashdata('error', 'Select a valid homework first.');
+            }
+            redirect('institution/homework_evaluation?homework_id=' . $hw_id);
+            return;
+        }
+
         $homework_id = $this->input->get('homework_id');
 
         $this->db->select('he.*, h.title as homework_title, h.submission_date, c.name as class_name, sub.name as subject_name, adm.first_name, adm.last_name, adm.roll_no, e.first_name as teacher_first, e.last_name as teacher_last');
@@ -13904,11 +14324,31 @@ class Institution extends CI_Controller {
         $this->db->order_by('he.id', 'DESC');
         $evaluations = $this->db->get()->result();
 
+        if ($this->input->get('export') === 'csv') {
+            header('Content-Type: text/csv; charset=utf-8');
+            header('Content-Disposition: attachment; filename=homework_evaluation.csv');
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF");
+            fputcsv($out, array('Roll', 'Student', 'Class', 'Subject', 'Homework', 'Marks', 'Status'));
+            foreach ($evaluations as $ev) {
+                fputcsv($out, array($ev->roll_no ?? '', trim(($ev->first_name ?? '') . ' ' . ($ev->last_name ?? '')), $ev->class_name ?? '', $ev->subject_name ?? '', $ev->homework_title ?? '', $ev->marks ?? '', $ev->status ?? ''));
+            }
+            fclose($out);
+            exit;
+        }
+
+        $marks_sum = 0; $marks_cnt = 0;
+        foreach ($evaluations as $ev) {
+            if (isset($ev->marks) && is_numeric($ev->marks)) { $marks_sum += floatval($ev->marks); $marks_cnt++; }
+        }
+        $class_avg = ($marks_cnt > 0) ? round($marks_sum / $marks_cnt, 2) : 0;
+
         $homeworks = $this->db->where('institution_id', $institution->id)->order_by('id', 'DESC')->get('homeworks')->result();
 
         $data = array(
             'institution' => $institution,
             'evaluations' => $evaluations,
+            'class_avg'   => $class_avg,
             'homeworks'   => $homeworks,
             'homework_id' => $homework_id,
             'success'     => $this->session->flashdata('success') ?? '',
@@ -16476,19 +16916,96 @@ class Institution extends CI_Controller {
     // BULK SMS AND EMAIL MODULE
     // ==========================================
 
+    private function _sms_segment_info($message) {
+        $is_unicode = (preg_match('/[^\x00-\x7F]/u', (string)$message) === 1);
+        $len = mb_strlen((string)$message, 'UTF-8');
+        if ($len === 0) {
+            return array('is_unicode' => $is_unicode, 'length' => 0, 'segments' => 1, 'per_part' => $is_unicode ? 70 : 160);
+        }
+        if ($is_unicode) {
+            $segs = ($len <= 70) ? 1 : (int)ceil($len / 67);
+            return array('is_unicode' => true, 'length' => $len, 'segments' => $segs, 'per_part' => ($len <= 70 ? 70 : 67));
+        }
+        $segs = ($len <= 160) ? 1 : (int)ceil($len / 153);
+        return array('is_unicode' => false, 'length' => $len, 'segments' => $segs, 'per_part' => ($len <= 160 ? 160 : 153));
+    }
+
+    private function _ensure_comm_scheduled_table() {
+        $this->db->query("CREATE TABLE IF NOT EXISTS `comm_scheduled_sms` (
+            `id` INT AUTO_INCREMENT PRIMARY KEY,
+            `institution_id` INT NOT NULL,
+            `channel` VARCHAR(16) NOT NULL DEFAULT 'sms',
+            `recipient_type` VARCHAR(40) NOT NULL DEFAULT 'all',
+            `class_id` INT NULL DEFAULT NULL,
+            `section_id` INT NULL DEFAULT NULL,
+            `custom_recipients` TEXT NULL DEFAULT NULL,
+            `subject` VARCHAR(255) NULL DEFAULT NULL,
+            `message` TEXT NOT NULL,
+            `recipients_count` INT NOT NULL DEFAULT 0,
+            `sms_segments` INT NOT NULL DEFAULT 1,
+            `schedule_at` DATETIME NOT NULL,
+            `status` VARCHAR(20) NOT NULL DEFAULT 'scheduled',
+            `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
+            KEY `idx_inst_sched` (`institution_id`, `status`, `schedule_at`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    }
+
     public function comm_send() {
         $institution = $this->_check_auth();
         if (!$institution) {
             redirect('institution/login');
             return;
         }
+        $this->_ensure_comm_scheduled_table();
 
         if ($this->input->server('REQUEST_METHOD') === 'POST') {
+            $post_action = $this->input->post('action');
+            if ($post_action === 'cancel_scheduled') {
+                $sid = intval($this->input->post('scheduled_id'));
+                $this->db->where('id', $sid)->where('institution_id', $institution->id)->where('status', 'scheduled')->update('comm_scheduled_sms', array('status' => 'cancelled'));
+                $this->session->set_flashdata('success', 'Scheduled SMS cancelled.');
+                redirect('institution/comm_send');
+                return;
+            }
+            if ($post_action === 'test_send') {
+                $test_phone = preg_replace('/[^0-9+]/', '', (string)$this->input->post('test_phone'));
+                $message = trim((string)$this->input->post('message'));
+                if (empty($test_phone) || empty($message)) {
+                    $this->session->set_flashdata('error', 'Enter both your test mobile number and message text.');
+                    redirect('institution/comm_send');
+                    return;
+                }
+                $seg = $this->_sms_segment_info($message);
+                $curr_inst = $this->db->where('id', $institution->id)->get('institutions')->row();
+                if (intval($curr_inst->sms_balance ?? 0) < $seg['segments']) {
+                    $this->session->set_flashdata('error', "Insufficient SMS balance for test send (Need {$seg['segments']} segment(s)).");
+                    redirect('institution/comm_send');
+                    return;
+                }
+                try {
+                    $this->load->library('sms_nurlab');
+                    $api_res = $this->sms_nurlab->sendSingleMessage($test_phone, $message);
+                    $msg_id = isset($api_res['ID']) ? $api_res['ID'] : (isset($api_res['id']) ? $api_res['id'] : 'SUCCESS_200');
+                    $this->db->set('sms_balance', 'GREATEST(0, sms_balance - ' . intval($seg['segments']) . ')', FALSE)->where('id', $institution->id)->update('institutions');
+                    $this->db->insert('comm_logs', array(
+                        'institution_id' => $institution->id, 'channel' => 'sms', 'recipient_type' => 'test',
+                        'recipient_name' => 'Admin Test Send', 'recipient_contact' => $test_phone,
+                        'message' => $message, 'sms_count' => $seg['segments'], 'status' => 'delivered', 'response_msg' => 'Test Delivered (ID: ' . $msg_id . ')'
+                    ));
+                    $this->session->set_flashdata('success', "Test SMS sent to {$test_phone} ({$seg['segments']} segment(s), " . ($seg['is_unicode'] ? 'Unicode/Bangla' : 'GSM-7') . ").");
+                } catch (Exception $e) {
+                    $this->session->set_flashdata('error', 'Test SMS failed: ' . substr($e->getMessage(), 0, 120));
+                }
+                redirect('institution/comm_send');
+                return;
+            }
+
             $channel = $this->input->post('channel') === 'email' ? 'email' : 'sms';
             $recipient_type = $this->input->post('recipient_type') ?: 'all';
             $custom_recipients = trim((string)$this->input->post('custom_recipients'));
             $subject = trim((string)$this->input->post('subject'));
             $message = trim((string)$this->input->post('message'));
+            $schedule_at = trim((string)$this->input->post('schedule_at'));
 
             if (empty($message)) {
                 $this->session->set_flashdata('error', 'Message body cannot be empty.');
@@ -16641,13 +17158,18 @@ class Institution extends CI_Controller {
                     }
                 }
 
-                // De-duplicate contacts to prevent duplicate sends / charges
+                // De-duplicate contacts (normalize +880/880/0 phone prefixes) to prevent duplicate sends / charges
                 $unique_recipients = array();
                 $seen_contacts = array();
                 foreach ($recipients as $rec) {
-                    $clean_contact = strtolower(trim($rec['contact']));
-                    if (!empty($clean_contact) && !isset($seen_contacts[$clean_contact])) {
-                        $seen_contacts[$clean_contact] = true;
+                    if ($channel === 'email') {
+                        $clean_key = strtolower(trim($rec['contact']));
+                    } else {
+                        $digits = preg_replace('/[^0-9]/', '', (string)$rec['contact']);
+                        $clean_key = (strlen($digits) >= 10) ? substr($digits, -10) : $digits;
+                    }
+                    if (!empty($clean_key) && !isset($seen_contacts[$clean_key])) {
+                        $seen_contacts[$clean_key] = true;
                         $unique_recipients[] = $rec;
                     }
                 }
@@ -16655,6 +17177,30 @@ class Institution extends CI_Controller {
 
                 if (empty($recipients)) {
                     $this->session->set_flashdata('error', 'No valid recipients with contact info found for the selected target.');
+                    redirect('institution/comm_send');
+                    return;
+                }
+
+                $seg_info = $this->_sms_segment_info($message);
+                $per_msg_count = $seg_info['segments'];
+
+                // Schedule SMS for later if schedule_at is in the future
+                if (!empty($schedule_at) && strtotime($schedule_at) > time() + 60) {
+                    $this->db->insert('comm_scheduled_sms', array(
+                        'institution_id'    => $institution->id,
+                        'channel'           => $channel,
+                        'recipient_type'    => $recipient_type,
+                        'class_id'          => $this->input->post('class_id') ? intval($this->input->post('class_id')) : null,
+                        'section_id'        => $this->input->post('section_id') ? intval($this->input->post('section_id')) : null,
+                        'custom_recipients' => ($recipient_type === 'custom') ? $custom_recipients : null,
+                        'subject'           => $subject ?: null,
+                        'message'           => $message,
+                        'recipients_count'  => count($recipients),
+                        'sms_segments'      => $per_msg_count,
+                        'schedule_at'       => date('Y-m-d H:i:s', strtotime($schedule_at)),
+                        'status'            => 'scheduled'
+                    ));
+                    $this->session->set_flashdata('success', "Message scheduled for " . date('d M, Y h:i A', strtotime($schedule_at)) . " (" . count($recipients) . " unique recipient(s), {$per_msg_count} segment(s)/msg).");
                     redirect('institution/comm_send');
                     return;
                 }
@@ -16671,11 +17217,10 @@ class Institution extends CI_Controller {
                         return;
                     }
 
-                    $per_msg_count = ceil(max(1, mb_strlen($message) / 160));
                     $total_needed = count($recipients) * $per_msg_count;
 
                     if ($current_balance < $total_needed) {
-                        $this->session->set_flashdata('error', "পর্যাপ্ত SMS ব্যালেন্স নেই! প্রয়োজনীয়: {$total_needed} টি, কিন্তু আপনার ব্যালেন্স আছে: {$current_balance} টি। অনুগ্রহ করে রিচার্জ করুন।");
+                        $this->session->set_flashdata('error', "পর্যাপ্ত SMS ব্যালেন্স নেই! প্রয়োজনীয়: {$total_needed} টি ({$per_msg_count} segment/msg, " . ($seg_info['is_unicode'] ? 'Unicode/Bangla' : 'GSM-7') . "), কিন্তু আপনার ব্যালেন্স আছে: {$current_balance} টি। অনুগ্রহ করে রিচার্জ করুন।");
                         redirect('institution/comm_sms_credit');
                         return;
                     }
@@ -16725,7 +17270,7 @@ class Institution extends CI_Controller {
                         'recipient_contact' => $rec['contact'],
                         'subject'           => ($channel === 'email') ? ($subject ?: 'Institution Notice') : null,
                         'message'           => $message,
-                        'sms_count'         => ($channel === 'sms') ? ceil(max(1, mb_strlen($message) / 160)) : 1,
+                        'sms_count'         => ($channel === 'sms') ? $per_msg_count : 1,
                         'status'            => $log_status,
                         'response_msg'      => $response_msg
                     ));
@@ -16733,7 +17278,7 @@ class Institution extends CI_Controller {
 
                 if ($channel === 'sms') {
                     if ($sent_count > 0) {
-                        $total_deducted = $sent_count * ceil(max(1, mb_strlen($message) / 160));
+                        $total_deducted = $sent_count * $per_msg_count;
                         $this->db->set('sms_balance', 'GREATEST(0, sms_balance - ' . intval($total_deducted) . ')', FALSE);
                         $this->db->where('id', $institution->id);
                         $this->db->update('institutions');
@@ -16759,11 +17304,62 @@ class Institution extends CI_Controller {
         $sms_templates = $this->db->where('institution_id', $institution->id)->where('type', 'sms')->where('status', 'active')->get('comm_templates')->result();
         $email_templates = $this->db->where('institution_id', $institution->id)->where('type', 'email')->where('status', 'active')->get('comm_templates')->result();
 
+        // Pre-compute unique recipient counts per audience group for live pre-send preview
+        $norm_p = function($p) {
+            $d = preg_replace('/[^0-9]/', '', (string)$p);
+            return (strlen($d) >= 10) ? substr($d, -10) : $d;
+        };
+        $all_stus_cnt = $this->db->select('id, class_id, section_id, phone, guardian_phone')->where('institution_id', $institution->id)->get('admissions')->result();
+        $all_emps_cnt = $this->db->select('phone, role, role_id')->where('institution_id', $institution->id)->get('employees')->result();
+        $due_sids_arr = array();
+        if ($this->db->table_exists('fees_invoices')) {
+            foreach ($this->db->select('DISTINCT(student_id) as student_id')->where('institution_id', $institution->id)->where_in('status', array('unpaid', 'partially_paid', 'partial'))->get('fees_invoices')->result() as $dr) {
+                $due_sids_arr[intval($dr->student_id)] = true;
+            }
+        }
+        $abs_sids_arr = array();
+        if ($this->db->table_exists('attendance_students')) {
+            foreach ($this->db->select('student_id')->where('institution_id', $institution->id)->where('attendance_date', date('Y-m-d'))->where('status', 'absent')->get('attendance_students')->result() as $ar) {
+                $abs_sids_arr[intval($ar->student_id)] = true;
+            }
+        }
+        $grp = array('all'=>array(), 'student'=>array(), 'guardian_only'=>array(), 'student_only'=>array(), 'teachers'=>array(), 'staff_only'=>array(), 'staff'=>array(), 'fee_due'=>array(), 'absent_today'=>array(), 'alumni'=>array());
+        foreach ($all_stus_cnt as $st) {
+            $gp = $norm_p($st->guardian_phone ?: $st->phone);
+            $sp = $norm_p($st->phone);
+            if ($gp) {
+                $grp['guardian_only'][$gp] = true; $grp['student'][$gp] = true; $grp['all'][$gp] = true;
+                if (isset($due_sids_arr[intval($st->id)])) $grp['fee_due'][$gp] = true;
+                if (isset($abs_sids_arr[intval($st->id)])) $grp['absent_today'][$gp] = true;
+            }
+            if ($sp) { $grp['student_only'][$sp] = true; $grp['student'][$sp] = true; $grp['all'][$sp] = true; }
+        }
+        foreach ($all_emps_cnt as $em) {
+            $ep = $norm_p($em->phone);
+            if (!$ep) continue;
+            $grp['staff'][$ep] = true; $grp['all'][$ep] = true;
+            if (stripos((string)$em->role, 'teacher') !== false || stripos((string)$em->role, 'faculty') !== false || intval($em->role_id) === 2) $grp['teachers'][$ep] = true;
+            else $grp['staff_only'][$ep] = true;
+        }
+        if ($this->db->table_exists('alumni_members')) {
+            foreach ($this->db->select('phone')->where('institution_id', $institution->id)->get('alumni_members')->result() as $al) {
+                $ap = $norm_p($al->phone);
+                if ($ap) $grp['alumni'][$ap] = true;
+            }
+        }
+        $audience_counts = array();
+        foreach ($grp as $gk => $set) $audience_counts[$gk] = count($set);
+
+        $scheduled_list = $this->db->where('institution_id', $institution->id)->where('status', 'scheduled')->order_by('schedule_at', 'ASC')->get('comm_scheduled_sms')->result();
+
         $data = array(
             'institution'     => $institution,
             'curr_inst'       => $curr_inst,
             'sms_balance'     => (int)($curr_inst->sms_balance ?? 0),
+            'sms_rate'        => floatval($this->_get_admin_sms_rate()),
             'sms_expiry_date' => $curr_inst->sms_expiry_date ?? null,
+            'audience_counts' => $audience_counts,
+            'scheduled_list'  => $scheduled_list,
             'classes'         => $classes,
             'sections'        => $sections,
             'sms_templates'   => $sms_templates,
@@ -17312,13 +17908,16 @@ class Institution extends CI_Controller {
                 $email_subject    = trim((string)$this->input->post('email_subject'));
                 $email_template   = trim((string)$this->input->post('email_template'));
 
-                // Verify / ensure target_recipient and custom_phone columns exist
+                // Verify / ensure target_recipient, custom_phone, and last_run_at columns exist
                 if (!$this->db->field_exists('target_recipient', 'institution_automations')) {
                     $this->load->dbforge();
                     $this->dbforge->add_column('institution_automations', array(
                         'target_recipient' => array('type' => 'VARCHAR', 'constraint' => '100', 'default' => 'guardian', 'after' => 'description'),
                         'custom_phone'     => array('type' => 'VARCHAR', 'constraint' => '100', 'null' => TRUE, 'after' => 'target_recipient')
                     ));
+                }
+                if (!$this->db->field_exists('last_run_at', 'institution_automations')) {
+                    $this->db->query("ALTER TABLE `institution_automations` ADD COLUMN `last_run_at` DATETIME NULL DEFAULT NULL");
                 }
 
                 $this->db->where('id', $id)->where('institution_id', $institution->id)->update('institution_automations', array(
@@ -17336,6 +17935,9 @@ class Institution extends CI_Controller {
             }
         }
 
+        if ($this->db->table_exists('institution_automations') && !$this->db->field_exists('last_run_at', 'institution_automations')) {
+            $this->db->query("ALTER TABLE `institution_automations` ADD COLUMN `last_run_at` DATETIME NULL DEFAULT NULL");
+        }
         $rules = $this->db->where('institution_id', $institution->id)->order_by('id', 'ASC')->get('institution_automations')->result();
 
         $data = array(
@@ -21736,6 +22338,11 @@ class Institution extends CI_Controller {
     private function _trigger_credential_automation($institution_id, $event_key, $recipient_name, $phone, $email, $username, $password, $extra_vars = array()) {
         $rule = $this->db->where('institution_id', $institution_id)->where('event_key', $event_key)->get('institution_automations')->row();
         if (!$rule) return;
+        if (!empty($rule->sms_enabled) || !empty($rule->email_enabled)) {
+            if ($this->db->field_exists('last_run_at', 'institution_automations')) {
+                $this->db->where('id', $rule->id)->update('institution_automations', array('last_run_at' => date('Y-m-d H:i:s')));
+            }
+        }
 
         $inst = $this->db->where('id', $institution_id)->get('institutions')->row();
         $school_name = $inst->school_name ?? 'Campus Portal';
