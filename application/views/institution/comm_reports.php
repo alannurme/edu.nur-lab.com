@@ -353,6 +353,47 @@
         .badge-failed { background: #fee2e2; color: #b91c1c; border: 1px solid #fecaca; }
         .badge-pending { background: #fef3c7; color: #b45309; border: 1px solid #fde68a; }
 
+        .btn-action-delete {
+            background: #fff1f2;
+            color: #be123c;
+            border: 1px solid #fecdd3;
+            padding: 6px 10px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            transition: all 0.2s;
+        }
+
+        .btn-action-delete:hover {
+            background: #fecdd3;
+            color: #9f1239;
+            transform: translateY(-1px);
+        }
+
+        .btn-clear-history {
+            background: #fff1f2;
+            color: #be123c;
+            border: 1px solid #fecdd3;
+            padding: 9px 16px;
+            border-radius: var(--radius-md);
+            font-weight: 700;
+            font-size: 13px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s ease;
+        }
+
+        .btn-clear-history:hover {
+            background: #fecdd3;
+            color: #9f1239;
+        }
+
         /* Empty State */
         .empty-state {
             text-align: center;
@@ -385,7 +426,10 @@
             .filter-panel,
             .search-box-wrap,
             .sidebar-wrap,
-            .sidebar-container {
+            .sidebar-container,
+            .btn-action-delete,
+            .btn-clear-history,
+            td:last-child, th:last-child {
                 display: none !important;
             }
             .content-container {
@@ -443,6 +487,14 @@
                     <button type="button" onclick="window.print()" class="btn-action-outline">
                         <i class="fa-solid fa-print"></i> Print Logs
                     </button>
+                    <?php if (!empty($logs)): ?>
+                    <form method="POST" action="<?php echo site_url('institution/comm_reports'); ?>" style="display: inline; margin: 0;" onsubmit="return confirm('Delete ALL SMS/Email delivery logs for this campus? This cannot be undone.');">
+                        <input type="hidden" name="action" value="delete_all">
+                        <button type="submit" class="btn-clear-history">
+                            <i class="fa-solid fa-trash-can"></i> Clear All Logs
+                        </button>
+                    </form>
+                    <?php endif; ?>
                     <a href="<?php echo site_url('institution/comm_send'); ?>" class="btn-compose-primary">
                         <i class="fa-solid fa-paper-plane"></i> Compose New Message
                     </a>
@@ -572,12 +624,13 @@
                                 <th>Parts</th>
                                 <th>Dispatched At</th>
                                 <th>Gateway Status</th>
+                                <th style="text-align: right;">Action</th>
                             </tr>
                         </thead>
                         <tbody>
                             <?php if (empty($logs)): ?>
                                 <tr>
-                                    <td colspan="7">
+                                    <td colspan="8">
                                         <div class="empty-state">
                                             <i class="fa-solid fa-inbox"></i>
                                             <h4>No Communication Logs Found</h4>
@@ -628,6 +681,15 @@
                                             <?php else: ?>
                                                 <span class="badge-status badge-pending"><i class="fa-solid fa-clock"></i> Pending</span>
                                             <?php endif; ?>
+                                        </td>
+                                        <td style="text-align: right; white-space: nowrap;">
+                                            <form method="POST" action="<?php echo site_url('institution/comm_reports'); ?>" style="display: inline; margin: 0;" onsubmit="return confirm('Delete this delivery log record? This cannot be undone.');">
+                                                <input type="hidden" name="action" value="delete">
+                                                <input type="hidden" name="log_id" value="<?php echo intval($l->id); ?>">
+                                                <button type="submit" class="btn-action-delete" title="Delete Log">
+                                                    <i class="fa-solid fa-trash-can"></i> Delete
+                                                </button>
+                                            </form>
                                         </td>
                                     </tr>
                                 <?php endforeach; ?>

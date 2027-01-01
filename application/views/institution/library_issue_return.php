@@ -319,6 +319,47 @@
             transform: translateY(-1px);
         }
 
+        .btn-action-delete {
+            background: #fff1f2;
+            color: #be123c;
+            border: 1px solid #fecdd3;
+            padding: 6px 10px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            transition: all 0.2s;
+        }
+
+        .btn-action-delete:hover {
+            background: #fecdd3;
+            color: #9f1239;
+            transform: translateY(-1px);
+        }
+
+        .btn-clear-history {
+            background: #fff1f2;
+            color: #be123c;
+            border: 1px solid #fecdd3;
+            padding: 9px 16px;
+            border-radius: var(--radius-md);
+            font-weight: 700;
+            font-size: 13px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s ease;
+        }
+
+        .btn-clear-history:hover {
+            background: #fecdd3;
+            color: #9f1239;
+        }
+
         /* Modal styling */
         .custom-modal {
             display: none;
@@ -490,6 +531,8 @@
             .sidebar-wrap,
             .sidebar-container,
             .btn-action-return,
+            .btn-action-delete,
+            .btn-clear-history,
             td:last-child, th:last-child {
                 display: none !important;
             }
@@ -551,6 +594,14 @@
                     <a href="<?php echo site_url('institution/library_books'); ?>" class="btn-action-outline">
                         <i class="fa-solid fa-book"></i> Book Inventory
                     </a>
+                    <?php if (!empty($issues)): ?>
+                    <form method="POST" action="<?php echo site_url('institution/library_issue_return'); ?>" style="display: inline;" onsubmit="return confirm('Delete ALL issue/return history for this campus? Active issued copies will be restored to stock. This cannot be undone.');">
+                        <input type="hidden" name="action" value="delete_all">
+                        <button type="submit" class="btn-clear-history">
+                            <i class="fa-solid fa-trash-can"></i> Clear All History
+                        </button>
+                    </form>
+                    <?php endif; ?>
                     <button type="button" class="btn-primary-action" onclick="openIssueModal()">
                         <i class="fa-solid fa-plus-circle"></i> Issue New Book
                     </button>
@@ -726,15 +777,24 @@
                                             <?php endif; ?>
                                         </td>
                                         <td style="text-align: right; white-space: nowrap;">
-                                            <?php if ($iss->status !== 'returned'): ?>
-                                                <button class="btn-action-return" onclick='openReturnModal(<?php echo json_encode($iss, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP); ?>)'>
-                                                    <i class="fa-solid fa-rotate-left"></i> Return Book
-                                                </button>
-                                            <?php else: ?>
-                                                <span style="font-size: 12px; color: #16a34a; font-weight: 700; background: #f0fdf4; padding: 4px 10px; border-radius: 6px; border: 1px solid #bbf7d0;">
-                                                    <i class="fa-solid fa-check-double mr-1"></i> Returned
-                                                </span>
-                                            <?php endif; ?>
+                                            <div style="display: inline-flex; align-items: center; gap: 6px;">
+                                                <?php if ($iss->status !== 'returned'): ?>
+                                                    <button class="btn-action-return" onclick='openReturnModal(<?php echo json_encode($iss, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP); ?>)'>
+                                                        <i class="fa-solid fa-rotate-left"></i> Return Book
+                                                    </button>
+                                                <?php else: ?>
+                                                    <span style="font-size: 12px; color: #16a34a; font-weight: 700; background: #f0fdf4; padding: 4px 10px; border-radius: 6px; border: 1px solid #bbf7d0;">
+                                                        <i class="fa-solid fa-check-double mr-1"></i> Returned
+                                                    </span>
+                                                <?php endif; ?>
+                                                <form method="POST" action="<?php echo site_url('institution/library_issue_return'); ?>" style="display: inline; margin: 0;" onsubmit="return confirm('Delete this issue/return history record? If the book is not returned, the copy will be restored to stock.');">
+                                                    <input type="hidden" name="action" value="delete">
+                                                    <input type="hidden" name="issue_id" value="<?php echo intval($iss->id); ?>">
+                                                    <button type="submit" class="btn-action-delete" title="Delete History Record">
+                                                        <i class="fa-solid fa-trash-can"></i> Delete
+                                                    </button>
+                                                </form>
+                                            </div>
                                         </td>
                                     </tr>
                                 <?php endforeach; ?>
