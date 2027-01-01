@@ -766,5 +766,22 @@
     };
 </script>
 
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const usage = <?php echo json_encode($head_usage ?? [], JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP); ?>;
+    document.querySelectorAll('table tbody tr').forEach(tr => {
+        const idInp = tr.querySelector('input[name="id"]');
+        if (!idInp) return;
+        const cnt = usage[parseInt(idInp.value, 10)] || 0;
+        const td = tr.querySelector('td:nth-child(2)');
+        if (td) {
+            const b = document.createElement('span');
+            b.style.cssText = 'margin-left:6px;font-size:10.5px;font-weight:700;background:#eff6ff;color:#1d4ed8;padding:1px 7px;border-radius:10px;';
+            b.textContent = cnt + ' used';
+            td.appendChild(b);
+        }
+    });
+});
+</script>
 </body>
 </html>

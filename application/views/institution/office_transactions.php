@@ -701,5 +701,23 @@
     });
 </script>
 
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const tbl = document.getElementById('transactionTable');
+    if (!tbl) return;
+    const heads = <?php echo json_encode(array_map(function($h){ return array('id'=>intval($h->id),'name'=>$h->name); }, $heads ?? []), JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP); ?>;
+    const bar = document.createElement('form');
+    bar.method = 'GET';
+    bar.action = '<?php echo site_url("institution/office_transactions"); ?>';
+    bar.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px;background:#f8fafc;border-bottom:1px solid #e2e8f0;font-size:12px;';
+    bar.innerHTML = `<input type="date" name="date_from" value="<?php echo html_escape($date_from ?? ''); ?>" style="padding:5px 8px;border:1px solid #cbd5e1;border-radius:6px;" title="From Date">
+        <input type="date" name="date_to" value="<?php echo html_escape($date_to ?? ''); ?>" style="padding:5px 8px;border:1px solid #cbd5e1;border-radius:6px;" title="To Date">
+        <select name="head_id" style="padding:5px 8px;border:1px solid #cbd5e1;border-radius:6px;"><option value="">All Heads</option>${heads.map(h=>`<option value="${h.id}" ${h.id==<?php echo intval($filter_head ?? 0); ?>?'selected':''}>${h.name}</option>`).join('')}</select>
+        <button type="submit" style="background:#0f172a;color:#fff;border:none;padding:6px 12px;border-radius:6px;font-weight:700;cursor:pointer;">Filter Cashbook</button>
+        <a href="<?php echo site_url('institution/office_transactions?export=csv'); ?>" style="background:#059669;color:#fff;padding:6px 12px;border-radius:6px;font-weight:700;text-decoration:none;"><i class="fa-solid fa-file-csv"></i> Export CSV</a>
+        <button type="button" onclick="window.print()" style="background:#2563eb;color:#fff;border:none;padding:6px 12px;border-radius:6px;font-weight:700;cursor:pointer;"><i class="fa-solid fa-print"></i> Print Cashbook</button>`;
+    tbl.parentNode.insertBefore(bar, tbl);
+});
+</script>
 </body>
 </html>

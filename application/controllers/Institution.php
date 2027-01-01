@@ -17377,8 +17377,36 @@ class Institution extends CI_Controller {
             return;
         }
 
+        $this->_ensure_office_tx_columns();
         if ($this->input->server('REQUEST_METHOD') === 'POST') {
             $action = $this->input->post('action');
+            if ($action === 'edit_tx') {
+                $id = intval($this->input->post('id'));
+                $new_amt = floatval($this->input->post('amount'));
+                $reason = trim((string)$this->input->post('edit_reason'));
+                $tx = $this->db->where('id', $id)->where('institution_id', $institution->id)->get('office_transactions')->row();
+                if ($tx && $new_amt > 0) {
+                    $diff = $new_amt - floatval($tx->amount);
+                    $this->db->trans_start();
+                    if ($diff != 0 && !empty($tx->account_id)) {
+                        $signed = ($tx->transaction_type === 'expense') ? -$diff : $diff;
+                        $this->db->set('current_balance', "current_balance + ({$signed})", FALSE)
+                            ->where('id', intval($tx->account_id))->where('institution_id', $institution->id)->update('office_accounts');
+                    }
+                    $this->db->where('id', $id)->where('institution_id', $institution->id)->update('office_transactions', array(
+                        'amount'      => $new_amt,
+                        'date'        => $this->input->post('date') ?: $tx->date,
+                        'description' => trim((string)$this->input->post('description')),
+                        'edited_by'   => $this->_get_fee_actor_name(),
+                        'edited_at'   => date('Y-m-d H:i:s'),
+                        'edit_reason' => ($reason !== '') ? $reason : 'Manual adjustment'
+                    ));
+                    $this->db->trans_complete();
+                    $this->session->set_flashdata('success', "Transaction #{$tx->voucher_no} updated with audit record.");
+                }
+                redirect('institution/office_transactions');
+                return;
+            }
             if ($action === 'delete') {
                 $log_id = intval($this->input->post('log_id'));
                 $log = $this->db->where('id', $log_id)
@@ -20196,53 +20224,119 @@ class Institution extends CI_Controller {
     /**
      * Office: New Deposit
      */
+    private function _ensure_office_tx_columns() {
+        if (!$this->db->table_exists('office_transactions')) return;
+        if (!$this->db->field_exists('attachment_path', 'office_transactions')) {
+            $this->db->query("ALTER TABLE `office_transactions` ADD COLUMN `attachment_path` VARCHAR(255) NULL DEFAULT NULL");
+        }
+        if (!$this->db->field_exists('edited_by', 'office_transactions')) {
+            $this->db->query("ALTER TABLE `office_transactions` ADD COLUMN `edited_by` VARCHAR(120) NULL DEFAULT NULL");
+        }
+        if (!$this->db->field_exists('edited_at', 'office_transactions')) {
+            $this->db->query("ALTER TABLE `office_transactions` ADD COLUMN `edited_at` DATETIME NULL DEFAULT NULL");
+        }
+        if (!$this->db->field_exists('edit_reason', 'office_transactions')) {
+            $this->db->query("ALTER TABLE `office_transactions` ADD COLUMN `edit_reason` VARCHAR(255) NULL DEFAULT NULL");
+        }
+    }
+
+    private function _ensure_default_voucher_heads($inst_id) {
+        if (!$this->db->table_exists('office_voucher_heads')) return;
+        if ($this->db->where('institution_id', $inst_id)->count_all_results('office_voucher_heads') > 0) return;
+        $defaults = array(
+            array('name' => 'Salary & Wages', 'type' => 'expense', 'description' => 'Monthly staff & teacher salaries'),
+            array('name' => 'House / Campus Rent', 'type' => 'expense', 'description' => 'Monthly building rent'),
+            array('name' => 'Utility Bills (Electric/Gas/Water)', 'type' => 'expense', 'description' => 'Electricity, gas, water & internet'),
+            array('name' => 'Stationery & Printing', 'type' => 'expense', 'description' => 'Office supplies & exam papers'),
+            array('name' => 'Transport & Fuel', 'type' => 'expense', 'description' => 'Vehicle maintenance & fuel'),
+            array('name' => 'Student Fees & Tuition', 'type' => 'deposit', 'description' => 'Tuition and academic fee collection'),
+            array('name' => 'Admission & Form Sale', 'type' => 'deposit', 'description' => 'Admission fees and form sales'),
+            array('name' => 'Donation & Grant', 'type' => 'deposit', 'description' => 'External grants or donations')
+        );
+        foreach ($defaults as $dh) {
+            $this->db->insert('office_voucher_heads', array(
+                'institution_id' => $inst_id,
+                'name'           => $dh['name'],
+                'type'           => $dh['type'],
+                'description'    => $dh['description'],
+                'status'         => 'active'
+            ));
+        }
+    }
+
     public function office_deposit() {
         $institution = $this->_check_auth();
         if (!$institution) {
             redirect('institution/login');
             return;
         }
+        $this->_ensure_office_tx_columns();
+        $this->_ensure_default_voucher_heads($institution->id);
 
         if ($this->input->server('REQUEST_METHOD') === 'POST') {
             $this->_require_permission('acc_deposit', 'add');
             $account_id      = intval($this->input->post('account_id'));
-            $voucher_head_id = intval($this->input->post('voucher_head_id'));
-            $amount          = floatval($this->input->post('amount'));
             $date            = $this->input->post('date') ?: date('Y-m-d');
             $pay_via         = trim((string)$this->input->post('pay_via')) ?: 'Cash';
             $reference       = trim((string)$this->input->post('reference'));
-            $description     = trim((string)$this->input->post('description'));
+            $voucher_no      = trim((string)$this->input->post('voucher_no')) ?: ('DEP-' . date('Ymd') . '-' . random_int(1000, 9999));
 
-            if ($account_id > 0 && $voucher_head_id > 0 && $amount > 0) {
+            // Optional attachment upload
+            $attach_path = null;
+            if (!empty($_FILES['voucher_file']['name'])) {
+                $up = $this->_handle_doc_upload('voucher_file', 'vouchers');
+                if ($up['ok'] && !empty($up['path'])) $attach_path = $up['path'];
+            }
+
+            // Collect multi-line or single-line items
+            $line_heads = $this->input->post('line_head_ids');
+            $line_amts  = $this->input->post('line_amounts');
+            $line_descs = $this->input->post('line_descs');
+            $items = array();
+            if (is_array($line_heads) && is_array($line_amts)) {
+                foreach ($line_heads as $i => $hid) {
+                    $h = intval($hid); $a = floatval($line_amts[$i] ?? 0);
+                    if ($h > 0 && $a > 0) $items[] = array('head' => $h, 'amt' => $a, 'desc' => trim((string)($line_descs[$i] ?? '')));
+                }
+            }
+            if (empty($items)) {
+                $h = intval($this->input->post('voucher_head_id'));
+                $a = floatval($this->input->post('amount'));
+                if ($h > 0 && $a > 0) $items[] = array('head' => $h, 'amt' => $a, 'desc' => trim((string)$this->input->post('description')));
+            }
+
+            if ($account_id > 0 && !empty($items)) {
                 $acct = $this->db->where('id', $account_id)->where('institution_id', $institution->id)->get('office_accounts')->row();
-                $head = $this->db->where('id', $voucher_head_id)->where('institution_id', $institution->id)->get('office_voucher_heads')->row();
-                if (!$acct || !$head) {
-                    $this->session->set_flashdata('error', 'Selected account or voucher head does not belong to this institution.');
+                if (!$acct) {
+                    $this->session->set_flashdata('error', 'Selected account does not belong to this institution.');
                     redirect('institution/office_deposit');
                     return;
                 }
-                $voucher_no = 'DEP-' . date('Ymd') . '-' . random_int(1000, 9999);
+                $total_amt = 0.0;
+                $actor = $this->_get_fee_actor_name();
                 $this->db->trans_start();
-                $this->db->insert('office_transactions', array(
-                    'institution_id'   => $institution->id,
-                    'transaction_type' => 'deposit',
-                    'voucher_no'       => $voucher_no,
-                    'account_id'       => $account_id,
-                    'voucher_head_id'  => $voucher_head_id,
-                    'amount'           => $amount,
-                    'date'             => $date,
-                    'pay_via'          => $pay_via,
-                    'reference'        => $reference,
-                    'description'      => $description,
-                    'created_by'       => 'Accounts Admin'
-                ));
-
-                // Update account current balance
-                $this->db->set('current_balance', 'current_balance + ' . $amount, FALSE);
+                foreach ($items as $it) {
+                    $this->db->insert('office_transactions', array(
+                        'institution_id'   => $institution->id,
+                        'transaction_type' => 'deposit',
+                        'voucher_no'       => $voucher_no,
+                        'account_id'       => $account_id,
+                        'voucher_head_id'  => $it['head'],
+                        'amount'           => $it['amt'],
+                        'date'             => $date,
+                        'pay_via'          => $pay_via,
+                        'reference'        => $reference,
+                        'description'      => $it['desc'],
+                        'attachment_path'  => $attach_path,
+                        'created_by'       => $actor
+                    ));
+                    $total_amt += $it['amt'];
+                }
+                $this->db->set('current_balance', 'current_balance + ' . $total_amt, FALSE);
                 $this->db->where('id', $account_id)->where('institution_id', $institution->id)->update('office_accounts');
                 $this->db->trans_complete();
 
-                $this->session->set_flashdata('success', "New deposit of ৳" . number_format($amount, 2) . " registered with Voucher #{$voucher_no}!");
+                $this->session->set_flashdata('success', "Deposit of ৳" . number_format($total_amt, 2) . " (" . count($items) . " line(s)) saved with Voucher #{$voucher_no}!");
                 redirect('institution/office_transactions');
                 return;
             } else {
@@ -20256,11 +20350,17 @@ class Institution extends CI_Controller {
 
         $accounts = $this->db->where('institution_id', $institution->id)->where('status', 'active')->order_by('account_name', 'ASC')->get('office_accounts')->result();
         $voucher_heads = $this->db->where('institution_id', $institution->id)->where('type', 'deposit')->where('status', 'active')->order_by('name', 'ASC')->get('office_voucher_heads')->result();
+        $copy_tx = null;
+        if ($this->input->get('copy_id')) {
+            $copy_tx = $this->db->where('id', intval($this->input->get('copy_id')))->where('institution_id', $institution->id)->get('office_transactions')->row();
+        }
 
         $data = array(
             'institution'   => $institution,
             'accounts'      => $accounts,
             'voucher_heads' => $voucher_heads,
+            'auto_voucher'  => 'DEP-' . date('Ymd') . '-' . random_int(1000, 9999),
+            'copy_tx'       => $copy_tx,
             'success'       => $this->session->flashdata('success') ?? '',
             'error'         => $this->session->flashdata('error') ?? ''
         );
@@ -20276,53 +20376,72 @@ class Institution extends CI_Controller {
             redirect('institution/login');
             return;
         }
+        $this->_ensure_office_tx_columns();
+        $this->_ensure_default_voucher_heads($institution->id);
 
         if ($this->input->server('REQUEST_METHOD') === 'POST') {
             $this->_require_permission('acc_expense', 'add');
             $account_id      = intval($this->input->post('account_id'));
-            $voucher_head_id = intval($this->input->post('voucher_head_id'));
-            $amount          = floatval($this->input->post('amount'));
             $date            = $this->input->post('date') ?: date('Y-m-d');
             $pay_via         = trim((string)$this->input->post('pay_via')) ?: 'Cash';
             $reference       = trim((string)$this->input->post('reference'));
-            $description     = trim((string)$this->input->post('description'));
+            $voucher_no      = trim((string)$this->input->post('voucher_no')) ?: ('EXP-' . date('Ymd') . '-' . random_int(1000, 9999));
 
-            if ($account_id > 0 && $voucher_head_id > 0 && $amount > 0) {
+            $attach_path = null;
+            if (!empty($_FILES['voucher_file']['name'])) {
+                $up = $this->_handle_doc_upload('voucher_file', 'vouchers');
+                if ($up['ok'] && !empty($up['path'])) $attach_path = $up['path'];
+            }
+
+            $line_heads = $this->input->post('line_head_ids');
+            $line_amts  = $this->input->post('line_amounts');
+            $line_descs = $this->input->post('line_descs');
+            $items = array();
+            if (is_array($line_heads) && is_array($line_amts)) {
+                foreach ($line_heads as $i => $hid) {
+                    $h = intval($hid); $a = floatval($line_amts[$i] ?? 0);
+                    if ($h > 0 && $a > 0) $items[] = array('head' => $h, 'amt' => $a, 'desc' => trim((string)($line_descs[$i] ?? '')));
+                }
+            }
+            if (empty($items)) {
+                $h = intval($this->input->post('voucher_head_id'));
+                $a = floatval($this->input->post('amount'));
+                if ($h > 0 && $a > 0) $items[] = array('head' => $h, 'amt' => $a, 'desc' => trim((string)$this->input->post('description')));
+            }
+
+            if ($account_id > 0 && !empty($items)) {
+                $total_amt = 0.0;
+                foreach ($items as $it) $total_amt += $it['amt'];
                 $acct = $this->db->where('id', $account_id)->where('institution_id', $institution->id)->get('office_accounts')->row();
-                $head = $this->db->where('id', $voucher_head_id)->where('institution_id', $institution->id)->get('office_voucher_heads')->row();
-                if (!$acct || !$head) {
-                    $this->session->set_flashdata('error', 'Selected account or voucher head does not belong to this institution.');
-                    redirect('institution/office_expense');
-                    return;
-                }
-                if (!$acct || floatval($acct->current_balance) < $amount) {
+                if (!$acct || floatval($acct->current_balance) < $total_amt) {
                     $avail = $acct ? number_format(floatval($acct->current_balance), 2) : '0.00';
-                    $this->session->set_flashdata('error', "Insufficient account balance! Available balance: ৳{$avail}");
+                    $this->session->set_flashdata('error', "Insufficient account balance! Needed: ৳" . number_format($total_amt, 2) . ", Available: ৳{$avail}");
                     redirect('institution/office_expense');
                     return;
                 }
-                $voucher_no = 'EXP-' . date('Ymd') . '-' . random_int(1000, 9999);
+                $actor = $this->_get_fee_actor_name();
                 $this->db->trans_start();
-                $this->db->insert('office_transactions', array(
-                    'institution_id'   => $institution->id,
-                    'transaction_type' => 'expense',
-                    'voucher_no'       => $voucher_no,
-                    'account_id'       => $account_id,
-                    'voucher_head_id'  => $voucher_head_id,
-                    'amount'           => $amount,
-                    'date'             => $date,
-                    'pay_via'          => $pay_via,
-                    'reference'        => $reference,
-                    'description'      => $description,
-                    'created_by'       => 'Accounts Admin'
-                ));
-
-                // Deduct from account current balance
-                $this->db->set('current_balance', 'current_balance - ' . $amount, FALSE);
+                foreach ($items as $it) {
+                    $this->db->insert('office_transactions', array(
+                        'institution_id'   => $institution->id,
+                        'transaction_type' => 'expense',
+                        'voucher_no'       => $voucher_no,
+                        'account_id'       => $account_id,
+                        'voucher_head_id'  => $it['head'],
+                        'amount'           => $it['amt'],
+                        'date'             => $date,
+                        'pay_via'          => $pay_via,
+                        'reference'        => $reference,
+                        'description'      => $it['desc'],
+                        'attachment_path'  => $attach_path,
+                        'created_by'       => $actor
+                    ));
+                }
+                $this->db->set('current_balance', 'current_balance - ' . $total_amt, FALSE);
                 $this->db->where('id', $account_id)->where('institution_id', $institution->id)->update('office_accounts');
                 $this->db->trans_complete();
 
-                $this->session->set_flashdata('success', "Office Expense of ৳" . number_format($amount, 2) . " saved with Voucher #{$voucher_no}!");
+                $this->session->set_flashdata('success', "Office Expense of ৳" . number_format($total_amt, 2) . " (" . count($items) . " line(s)) saved with Voucher #{$voucher_no}!");
                 redirect('institution/office_transactions');
                 return;
             } else {
@@ -20336,11 +20455,17 @@ class Institution extends CI_Controller {
 
         $accounts = $this->db->where('institution_id', $institution->id)->where('status', 'active')->order_by('account_name', 'ASC')->get('office_accounts')->result();
         $voucher_heads = $this->db->where('institution_id', $institution->id)->where('type', 'expense')->where('status', 'active')->order_by('name', 'ASC')->get('office_voucher_heads')->result();
+        $copy_tx = null;
+        if ($this->input->get('copy_id')) {
+            $copy_tx = $this->db->where('id', intval($this->input->get('copy_id')))->where('institution_id', $institution->id)->get('office_transactions')->row();
+        }
 
         $data = array(
             'institution'   => $institution,
             'accounts'      => $accounts,
             'voucher_heads' => $voucher_heads,
+            'auto_voucher'  => 'EXP-' . date('Ymd') . '-' . random_int(1000, 9999),
+            'copy_tx'       => $copy_tx,
             'success'       => $this->session->flashdata('success') ?? '',
             'error'         => $this->session->flashdata('error') ?? ''
         );
@@ -20357,8 +20482,36 @@ class Institution extends CI_Controller {
             return;
         }
 
+        $this->_ensure_office_tx_columns();
         if ($this->input->server('REQUEST_METHOD') === 'POST') {
             $action = $this->input->post('action');
+            if ($action === 'edit_tx') {
+                $id = intval($this->input->post('id'));
+                $new_amt = floatval($this->input->post('amount'));
+                $reason = trim((string)$this->input->post('edit_reason'));
+                $tx = $this->db->where('id', $id)->where('institution_id', $institution->id)->get('office_transactions')->row();
+                if ($tx && $new_amt > 0) {
+                    $diff = $new_amt - floatval($tx->amount);
+                    $this->db->trans_start();
+                    if ($diff != 0 && !empty($tx->account_id)) {
+                        $signed = ($tx->transaction_type === 'expense') ? -$diff : $diff;
+                        $this->db->set('current_balance', "current_balance + ({$signed})", FALSE)
+                            ->where('id', intval($tx->account_id))->where('institution_id', $institution->id)->update('office_accounts');
+                    }
+                    $this->db->where('id', $id)->where('institution_id', $institution->id)->update('office_transactions', array(
+                        'amount'      => $new_amt,
+                        'date'        => $this->input->post('date') ?: $tx->date,
+                        'description' => trim((string)$this->input->post('description')),
+                        'edited_by'   => $this->_get_fee_actor_name(),
+                        'edited_at'   => date('Y-m-d H:i:s'),
+                        'edit_reason' => ($reason !== '') ? $reason : 'Manual adjustment'
+                    ));
+                    $this->db->trans_complete();
+                    $this->session->set_flashdata('success', "Transaction #{$tx->voucher_no} updated with audit record.");
+                }
+                redirect('institution/office_transactions');
+                return;
+            }
             if ($action === 'delete') {
                 $this->_require_permission('acc_transactions', 'delete');
                 $id = intval($this->input->post('id'));
@@ -20386,6 +20539,9 @@ class Institution extends CI_Controller {
 
         $filter_type = $this->input->get('type');
         $filter_acc  = intval($this->input->get('account_id'));
+        $filter_head = intval($this->input->get('head_id'));
+        $date_from   = trim((string)($this->input->get('date_from') ?? ''));
+        $date_to     = trim((string)($this->input->get('date_to') ?? ''));
         $search      = trim((string)$this->input->get('search'));
 
         $this->db->select('t.*, a.account_name, a.account_number, vh.name as head_name');
@@ -20394,12 +20550,11 @@ class Institution extends CI_Controller {
         $this->db->join('office_voucher_heads vh', 'vh.id = t.voucher_head_id', 'left');
         $this->db->where('t.institution_id', $institution->id);
 
-        if (!empty($filter_type) && in_array($filter_type, array('deposit', 'expense'))) {
-            $this->db->where('t.transaction_type', $filter_type);
-        }
-        if ($filter_acc > 0) {
-            $this->db->where('t.account_id', $filter_acc);
-        }
+        if (!empty($filter_type) && in_array($filter_type, array('deposit', 'expense'))) $this->db->where('t.transaction_type', $filter_type);
+        if ($filter_acc > 0) $this->db->where('t.account_id', $filter_acc);
+        if ($filter_head > 0) $this->db->where('t.voucher_head_id', $filter_head);
+        if ($date_from !== '') $this->db->where('t.date >=', $date_from);
+        if ($date_to !== '') $this->db->where('t.date <=', $date_to);
         if (!empty($search)) {
             $this->db->group_start();
             $this->db->like('t.voucher_no', $search);
@@ -20410,14 +20565,33 @@ class Institution extends CI_Controller {
         }
 
         $transactions = $this->db->order_by('t.date', 'DESC')->order_by('t.id', 'DESC')->get()->result();
+
+        if ($this->input->get('export') === 'csv') {
+            header('Content-Type: text/csv; charset=utf-8');
+            header('Content-Disposition: attachment; filename=cashbook_transactions.csv');
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF");
+            fputcsv($out, array('Date', 'Voucher No', 'Type', 'Head', 'Account', 'Amount', 'Description', 'Edited By', 'Edit Reason'));
+            foreach ($transactions as $t) {
+                fputcsv($out, array($t->date, $t->voucher_no, $t->transaction_type, $t->head_name ?? '', $t->account_name ?? '', $t->amount, $t->description ?? '', $t->edited_by ?? '', $t->edit_reason ?? ''));
+            }
+            fclose($out);
+            exit;
+        }
+
         $accounts = $this->db->where('institution_id', $institution->id)->order_by('account_name', 'ASC')->get('office_accounts')->result();
+        $heads    = $this->db->where('institution_id', $institution->id)->order_by('name', 'ASC')->get('office_voucher_heads')->result();
 
         $data = array(
             'institution'  => $institution,
             'transactions' => $transactions,
             'accounts'     => $accounts,
+            'heads'        => $heads,
             'filter_type'  => $filter_type,
             'filter_acc'   => $filter_acc,
+            'filter_head'  => $filter_head,
+            'date_from'    => $date_from,
+            'date_to'      => $date_to,
             'search'       => $search,
             'success'      => $this->session->flashdata('success') ?? '',
             'error'        => $this->session->flashdata('error') ?? ''
@@ -20485,11 +20659,19 @@ class Institution extends CI_Controller {
             return;
         }
 
+        $this->_ensure_default_voucher_heads($institution->id);
         $voucher_heads = $this->db->where('institution_id', $institution->id)->order_by('id', 'DESC')->get('office_voucher_heads')->result();
+        $head_usage = array();
+        if ($this->db->table_exists('office_transactions')) {
+            foreach ($this->db->select('voucher_head_id, COUNT(*) as cnt')->where('institution_id', $institution->id)->group_by('voucher_head_id')->get('office_transactions')->result() as $hu) {
+                $head_usage[intval($hu->voucher_head_id)] = intval($hu->cnt);
+            }
+        }
 
         $data = array(
             'institution'   => $institution,
             'voucher_heads' => $voucher_heads,
+            'head_usage'    => $head_usage,
             'success'       => $this->session->flashdata('success') ?? '',
             'error'         => $this->session->flashdata('error') ?? ''
         );

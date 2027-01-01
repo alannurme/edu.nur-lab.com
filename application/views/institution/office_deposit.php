@@ -574,5 +574,47 @@
     }
 </script>
 
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const amtEl = document.getElementById('depositAmount');
+    const form = amtEl ? amtEl.closest('form') : null;
+    if (!form) return;
+    form.setAttribute('enctype', 'multipart/form-data');
+    // Amount in words live readout
+    const words = document.createElement('div');
+    words.style.cssText = 'font-size:11.5px;color:#059669;font-weight:700;margin-top:4px;';
+    amtEl.parentNode.appendChild(words);
+    const toWords = n => {
+        n = Math.floor(Number(n) || 0); if (!n) return '';
+        const a=['','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve','Thirteen','Fourteen','Fifteen','Sixteen','Seventeen','Eighteen','Nineteen'], b=['','','Twenty','Thirty','Forty','Fifty','Sixty','Seventy','Eighty','Ninety'];
+        const f = x => x<20?a[x]:x<100?b[Math.floor(x/10)]+(x%10?' '+a[x%10]:''):x<1000?a[Math.floor(x/100)]+' Hundred'+(x%100?' '+f(x%100):''):x<100000?f(Math.floor(x/1000))+' Thousand'+(x%1000?' '+f(x%1000):''):x<10000000?f(Math.floor(x/100000))+' Lakh'+(x%100000?' '+f(x%100000):''):f(Math.floor(x/10000000))+' Crore'+(x%10000000?' '+f(x%10000000):'');
+        return 'In Words: ' + f(n) + ' Taka Only';
+    };
+    amtEl.addEventListener('input', () => { words.textContent = toWords(amtEl.value); });
+
+    // Multi-line heads + Auto voucher + Attachment
+    const heads = <?php echo json_encode(array_map(function($h){ return array('id'=>intval($h->id),'name'=>$h->name); }, $voucher_heads ?? []), JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP); ?>;
+    const extra = document.createElement('div');
+    extra.style.cssText = 'margin:12px 0;padding:12px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;font-size:12px;';
+    extra.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <strong><i class="fa-solid fa-hashtag"></i> Auto Voucher: <span style="color:#059669;"><?php echo html_escape($auto_voucher ?? ''); ?></span></strong>
+        <button type="button" id="addDepLineBtn" style="padding:4px 10px;font-size:11.5px;font-weight:700;border-radius:6px;border:1px solid #059669;background:#ecfdf5;color:#059669;cursor:pointer;">+ Add Extra Head Line</button>
+    </div>
+    <input type="hidden" name="voucher_no" value="<?php echo html_escape($auto_voucher ?? ''); ?>">
+    <div id="depExtraLines"></div>
+    <div style="margin-top:8px;"><label style="font-weight:700;">Attachment (Receipt/Scan):</label> <input type="file" name="voucher_file" accept=".pdf,.jpg,.jpeg,.png,.webp"></div>`;
+    const submitBtn = form.querySelector('button[type="submit"]');
+    if (submitBtn) submitBtn.parentNode.insertBefore(extra, submitBtn);
+    document.getElementById('addDepLineBtn').onclick = () => {
+        const row = document.createElement('div');
+        row.style.cssText = 'display:grid;grid-template-columns:1.4fr 1fr 1.2fr auto;gap:6px;margin-bottom:6px;';
+        row.innerHTML = `<select name="line_head_ids[]" style="padding:5px;border:1px solid #cbd5e1;border-radius:6px;"><option value="">Head…</option>${heads.map(h=>`<option value="${h.id}">${h.name}</option>`).join('')}</select>
+            <input type="number" step="0.01" name="line_amounts[]" placeholder="Amount" class="dep-ln-amt" style="padding:5px;border:1px solid #cbd5e1;border-radius:6px;">
+            <input type="text" name="line_descs[]" placeholder="Note" style="padding:5px;border:1px solid #cbd5e1;border-radius:6px;">
+            <button type="button" onclick="this.parentNode.remove()" style="background:#fee2e2;color:#991b1b;border:none;border-radius:6px;padding:0 8px;cursor:pointer;">×</button>`;
+        document.getElementById('depExtraLines').appendChild(row);
+    };
+});
+</script>
 </body>
 </html>
