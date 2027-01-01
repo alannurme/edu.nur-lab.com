@@ -23789,6 +23789,9 @@ class Institution extends CI_Controller {
             `file_name` VARCHAR(255) DEFAULT NULL,
             `file_size` VARCHAR(50) DEFAULT NULL,
             `drive_link` TEXT DEFAULT NULL,
+            `page_size` VARCHAR(20) NOT NULL DEFAULT 'a4',
+            `page_orientation` VARCHAR(20) NOT NULL DEFAULT 'portrait',
+            `page_margin` VARCHAR(20) NOT NULL DEFAULT 'normal',
             `status` ENUM('active','draft') NOT NULL DEFAULT 'active',
             `created_by` VARCHAR(150) DEFAULT NULL,
             `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -23818,6 +23821,9 @@ class Institution extends CI_Controller {
             `file_name` VARCHAR(255) DEFAULT NULL,
             `file_size` VARCHAR(50) DEFAULT NULL,
             `drive_link` TEXT DEFAULT NULL,
+            `page_size` VARCHAR(20) NOT NULL DEFAULT 'a4',
+            `page_orientation` VARCHAR(20) NOT NULL DEFAULT 'portrait',
+            `page_margin` VARCHAR(20) NOT NULL DEFAULT 'normal',
             `status` ENUM('active','draft') NOT NULL DEFAULT 'active',
             `created_by` VARCHAR(150) DEFAULT NULL,
             `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -23834,6 +23840,18 @@ class Institution extends CI_Controller {
         }
         if ($this->db->table_exists('institution_question_papers') && !$this->db->field_exists('drive_link', 'institution_question_papers')) {
             $this->db->query("ALTER TABLE `institution_question_papers` ADD COLUMN `drive_link` TEXT NULL AFTER `file_size`");
+        }
+        foreach (array('institution_syllabi', 'institution_question_papers') as $sq_tbl) {
+            if (!$this->db->table_exists($sq_tbl)) continue;
+            if (!$this->db->field_exists('page_size', $sq_tbl)) {
+                $this->db->query("ALTER TABLE `{$sq_tbl}` ADD COLUMN `page_size` VARCHAR(20) NOT NULL DEFAULT 'a4' AFTER `drive_link`");
+            }
+            if (!$this->db->field_exists('page_orientation', $sq_tbl)) {
+                $this->db->query("ALTER TABLE `{$sq_tbl}` ADD COLUMN `page_orientation` VARCHAR(20) NOT NULL DEFAULT 'portrait' AFTER `page_size`");
+            }
+            if (!$this->db->field_exists('page_margin', $sq_tbl)) {
+                $this->db->query("ALTER TABLE `{$sq_tbl}` ADD COLUMN `page_margin` VARCHAR(20) NOT NULL DEFAULT 'normal' AFTER `page_orientation`");
+            }
         }
     }
 
@@ -23893,6 +23911,13 @@ class Institution extends CI_Controller {
                 }
             }
 
+            $sq_page_size = strtolower(trim((string)$this->input->post('page_size')));
+            if (!in_array($sq_page_size, array('a4', 'a3', 'a5', 'letter', 'legal', 'b5'), true)) $sq_page_size = 'a4';
+            $sq_page_orientation = strtolower(trim((string)$this->input->post('page_orientation')));
+            if (!in_array($sq_page_orientation, array('portrait', 'landscape'), true)) $sq_page_orientation = 'portrait';
+            $sq_page_margin = strtolower(trim((string)$this->input->post('page_margin')));
+            if (!in_array($sq_page_margin, array('normal', 'narrow', 'wide'), true)) $sq_page_margin = 'normal';
+
             $common = array(
                 'class_id'      => intval($this->input->post('class_id')) ?: null,
                 'section_id'    => intval($this->input->post('section_id')) ?: null,
@@ -23902,6 +23927,9 @@ class Institution extends CI_Controller {
                 'title'         => trim((string)$this->input->post('title')),
                 'academic_year' => trim((string)$this->input->post('academic_year')) ?: null,
                 'description'   => trim((string)$this->input->post('description')) ?: null,
+                'page_size'     => $sq_page_size,
+                'page_orientation' => $sq_page_orientation,
+                'page_margin'   => $sq_page_margin,
                 'status'        => ($this->input->post('status') === 'draft') ? 'draft' : 'active'
             );
             if ($is_qp) {
@@ -23920,7 +23948,10 @@ class Institution extends CI_Controller {
                 'full_marks'    => (string)$this->input->post('full_marks'),
                 'duration'      => (string)$this->input->post('duration'),
                 'content_html'  => (string)$this->input->post('content_html'),
-                'drive_link'    => (string)$this->input->post('drive_link')
+                'drive_link'    => (string)$this->input->post('drive_link'),
+                'page_size'     => $sq_page_size,
+                'page_orientation' => $sq_page_orientation,
+                'page_margin'   => $sq_page_margin
             );
 
             $created_by = trim((string)($this->session->userdata('name') ?: $this->session->userdata('employee_name') ?: 'Admin'));

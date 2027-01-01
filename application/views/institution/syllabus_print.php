@@ -31,6 +31,40 @@ $logo_url = $has_logo ? base_url($logo_rel) : '';
 $doc_type_label = 'SYLLABUS';
 $doc_title_text = !empty($doc->title) ? (string)$doc->title : ($config['label'] . ' #' . intval($doc->id));
 
+// Page layout selected in the editor
+$sq_page_sizes = array(
+    'a4'     => array('label' => 'A4', 'w' => 210, 'h' => 297, 'unit' => 'mm'),
+    'a3'     => array('label' => 'A3', 'w' => 297, 'h' => 420, 'unit' => 'mm'),
+    'a5'     => array('label' => 'A5', 'w' => 148, 'h' => 210, 'unit' => 'mm'),
+    'letter' => array('label' => 'Letter', 'w_in' => 8.5, 'h_in' => 11, 'w' => 215.9, 'h' => 279.4, 'unit' => 'in'),
+    'legal'  => array('label' => 'Legal', 'w_in' => 8.5, 'h_in' => 14, 'w' => 215.9, 'h' => 355.6, 'unit' => 'in'),
+    'b5'     => array('label' => 'B5', 'w' => 176, 'h' => 250, 'unit' => 'mm')
+);
+$sq_page_margins = array(
+    'normal' => array('top' => 16, 'right' => 15, 'bottom' => 14, 'left' => 15),
+    'narrow' => array('top' => 10, 'right' => 10, 'bottom' => 10, 'left' => 10),
+    'wide'   => array('top' => 24, 'right' => 22, 'bottom' => 20, 'left' => 22)
+);
+$sq_layout_size = strtolower(trim((string)($doc->page_size ?? 'a4')));
+if (!isset($sq_page_sizes[$sq_layout_size])) $sq_layout_size = 'a4';
+$sq_layout_orient = strtolower(trim((string)($doc->page_orientation ?? 'portrait')));
+if ($sq_layout_orient !== 'landscape') $sq_layout_orient = 'portrait';
+$sq_layout_margin = strtolower(trim((string)($doc->page_margin ?? 'normal')));
+if (!isset($sq_page_margins[$sq_layout_margin])) $sq_layout_margin = 'normal';
+$sq_sz = $sq_page_sizes[$sq_layout_size];
+$sq_mg = $sq_page_margins[$sq_layout_margin];
+$sq_page_w_mm = ($sq_layout_orient === 'landscape') ? $sq_sz['h'] : $sq_sz['w'];
+$sq_page_h_mm = ($sq_layout_orient === 'landscape') ? $sq_sz['w'] : $sq_sz['h'];
+if ($sq_sz['unit'] === 'in') {
+    $sq_disp_w = ($sq_layout_orient === 'landscape') ? $sq_sz['h_in'] : $sq_sz['w_in'];
+    $sq_disp_h = ($sq_layout_orient === 'landscape') ? $sq_sz['w_in'] : $sq_sz['h_in'];
+    $sq_layout_dims = $sq_disp_w . ' × ' . $sq_disp_h . ' in';
+} else {
+    $sq_layout_dims = $sq_page_w_mm . ' × ' . $sq_page_h_mm . ' mm';
+}
+$sq_layout_label = $sq_sz['label'] . ' ' . ($sq_layout_orient === 'landscape' ? 'Landscape' : 'Portrait');
+$sq_layout_summary = $sq_layout_label . ' • ' . $sq_layout_dims;
+
 $list_url = site_url('institution/' . $config['route']);
 $edit_url = site_url('institution/' . $config['route'] . '?edit=' . intval($doc->id));
 $print_url = site_url('institution/' . $config['print_route'] . '/' . intval($doc->id));
@@ -715,6 +749,17 @@ $autoprint_json = json_encode((bool)$autoprint, JSON_HEX_TAG | JSON_HEX_APOS | J
                 padding: 0;
             }
         }
+        /* Page layout overrides from editor */
+        .sheet {
+            width: <?php echo $sq_page_w_mm; ?>mm;
+            max-width: 100%;
+            min-height: <?php echo $sq_page_h_mm; ?>mm;
+            padding: <?php echo $sq_mg['top']; ?>mm <?php echo $sq_mg['right']; ?>mm <?php echo $sq_mg['bottom']; ?>mm <?php echo $sq_mg['left']; ?>mm;
+        }
+        @page {
+            size: <?php echo $sq_page_w_mm; ?>mm <?php echo $sq_page_h_mm; ?>mm;
+            margin: <?php echo $sq_mg['top']; ?>mm <?php echo $sq_mg['right']; ?>mm <?php echo $sq_mg['bottom']; ?>mm <?php echo $sq_mg['left']; ?>mm;
+        }
     </style>
 </head>
 <body>
@@ -828,7 +873,7 @@ $autoprint_json = json_encode((bool)$autoprint, JSON_HEX_TAG | JSON_HEX_APOS | J
         </div>
         <div class="toolbar-hint">
             <i class="fa-solid fa-circle-info"></i>
-            Click "Print / Save as PDF" and choose <strong>Save as PDF</strong> in the print dialog to download this document as a PDF file.
+            Page layout: <strong><?php echo html_escape($sq_layout_summary); ?></strong> &mdash; Click "Print / Save as PDF" and choose <strong>Save as PDF</strong> in the print dialog to download this document as a PDF file.
         </div>
     </div>
 

@@ -52,7 +52,10 @@ foreach ((array)$docs as $d) {
         'file_path'     => (string)($d->file_path ?? ''),
         'file_name'     => (string)($d->file_name ?? ''),
         'file_size'     => (string)($d->file_size ?? ''),
-        'drive_link'    => (string)($d->drive_link ?? '')
+        'drive_link'    => (string)($d->drive_link ?? ''),
+        'page_size'     => strtolower((string)($d->page_size ?? 'a4')),
+        'page_orientation' => strtolower((string)($d->page_orientation ?? 'portrait')),
+        'page_margin'   => strtolower((string)($d->page_margin ?? 'normal'))
     );
 }
 ?>
@@ -889,30 +892,126 @@ foreach ((array)$docs as $d) {
         }
 
         .editor-surface {
-            min-height: 280px;
-            max-height: 460px;
-            overflow-y: auto;
-            padding: 16px 18px;
+            position: relative;
+            z-index: 1;
+            box-sizing: border-box;
+            width: var(--page-w, 794px);
+            min-height: var(--page-h, 1123px);
+            padding: var(--page-mt, 60px) var(--page-mr, 57px) var(--page-mb, 53px) var(--page-ml, 57px);
             outline: none;
             font-family: 'Noto Serif Bengali', 'Plus Jakarta Sans', sans-serif;
             font-size: 15px;
             line-height: 1.75;
             color: #0f172a;
-            background: #ffffff;
+            background: transparent;
+            overflow-wrap: break-word;
         }
 
-        .fullscreen-mode .editor-surface {
+        .editor-pagebar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 10px;
+            background: #f1f5f9;
+            border-bottom: 1px solid var(--border-soft);
+            font-size: 12px;
+            color: #475569;
+        }
+
+        .editor-pagebar-label {
+            font-weight: 700;
+            color: #334155;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .editor-pagebar .ed-select {
+            height: 30px;
+            font-size: 12px;
+        }
+
+        .editor-page-dims {
+            margin-left: auto;
+            font-weight: 700;
+            color: #0f766e;
+            background: #ecfdf5;
+            border: 1px solid #a7f3d0;
+            border-radius: 20px;
+            padding: 3px 10px;
+            white-space: nowrap;
+        }
+
+        .editor-stage {
+            background: #e2e8f0;
+            padding: 18px 14px 24px;
+            min-height: 360px;
+            max-height: 540px;
+            overflow: auto;
+            position: relative;
+        }
+
+        .fullscreen-mode .editor-shell {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .fullscreen-mode .editor-stage {
             max-height: none;
-            flex: 1;
+            min-height: 62vh;
         }
 
-        .editor-surface:empty::before {
+        .editor-pages {
+            position: relative;
+            margin: 0 auto;
+            width: var(--page-w, 794px);
+        }
+
+        .editor-page-sheets {
+            position: absolute;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .editor-page-sheet {
+            position: absolute;
+            left: 0;
+            right: 0;
+            background: #ffffff;
+            box-shadow: 0 4px 18px rgba(15, 23, 42, 0.16), 0 0 0 1px rgba(15, 23, 42, 0.06);
+            border-radius: 2px;
+        }
+
+        .editor-page-sheet .page-sheet-label {
+            position: absolute;
+            left: 12px;
+            bottom: 5px;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 10px;
+            font-weight: 700;
+            color: #94a3b8;
+            letter-spacing: 0.02em;
+        }
+
+        .editor-surface > .sq-page-push {
+            margin-top: var(--sq-push, 0px) !important;
+        }
+
+        .editor-surface.is-empty::before {
             content: attr(data-placeholder);
+            position: absolute;
+            top: var(--page-mt, 60px);
+            left: var(--page-ml, 57px);
+            right: var(--page-mr, 57px);
             color: #94a3b8;
             pointer-events: none;
             font-family: 'Plus Jakarta Sans', sans-serif;
             font-size: 13.5px;
         }
+
+        .editor-surface img { max-width: 100%; height: auto; }
 
         .editor-surface h1 { font-size: 24px; font-weight: 800; margin: 12px 0 8px; }
         .editor-surface h2 { font-size: 20px; font-weight: 800; margin: 12px 0 8px; }
@@ -927,6 +1026,7 @@ foreach ((array)$docs as $d) {
 
         .editor-statusbar {
             display: flex;
+            flex-wrap: wrap;
             align-items: center;
             justify-content: space-between;
             gap: 10px;
@@ -936,6 +1036,15 @@ foreach ((array)$docs as $d) {
             font-size: 11.5px;
             font-weight: 600;
             color: #64748b;
+        }
+
+        .editor-statusbar .bn-page-count {
+            color: #1d4ed8;
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            border-radius: 20px;
+            padding: 2px 9px;
+            white-space: nowrap;
         }
 
         .editor-statusbar .bn-note {
@@ -1407,6 +1516,9 @@ foreach ((array)$docs as $d) {
                 <input type="hidden" name="doc_id" id="docFormId" value="">
                 <input type="hidden" name="content_type" id="docFormContentType" value="editor">
                 <input type="hidden" name="content_html" id="docContentHtml" value="">
+                <input type="hidden" name="page_size" id="docPageSize" value="a4">
+                <input type="hidden" name="page_orientation" id="docPageOrientation" value="portrait">
+                <input type="hidden" name="page_margin" id="docPageMargin" value="normal">
 
                 <div class="doc-modal-header">
                     <div style="display: flex; align-items: center; gap: 10px; min-width: 0;">
@@ -1538,10 +1650,37 @@ foreach ((array)$docs as $d) {
                                 <span class="ed-sep"></span>
                                 <button type="button" class="ed-btn" id="editorFullscreenBtn" title="Fullscreen Editor" onclick="toggleEditorFullscreen()"><i class="fa-solid fa-expand"></i></button>
                             </div>
-                            <div id="richEditor" class="editor-surface" contenteditable="true" data-placeholder="Write your <?php echo html_escape(strtolower($config['label'])); ?> content here..."></div>
+                            <div class="editor-pagebar" id="editorPagebar">
+                                <span class="editor-pagebar-label"><i class="fa-solid fa-file-lines"></i> Page Layout</span>
+                                <select class="ed-select" id="editorPageSize" title="Page size" onchange="applyEditorPageLayout()">
+                                    <option value="a4">A4 (210 &times; 297 mm)</option>
+                                    <option value="a3">A3 (297 &times; 420 mm)</option>
+                                    <option value="a5">A5 (148 &times; 210 mm)</option>
+                                    <option value="letter">Letter (8.5 &times; 11 in)</option>
+                                    <option value="legal">Legal (8.5 &times; 14 in)</option>
+                                    <option value="b5">B5 (176 &times; 250 mm)</option>
+                                </select>
+                                <select class="ed-select" id="editorPageOrientation" title="Orientation" onchange="applyEditorPageLayout()">
+                                    <option value="portrait">Portrait</option>
+                                    <option value="landscape">Landscape</option>
+                                </select>
+                                <select class="ed-select" id="editorPageMargin" title="Margins" onchange="applyEditorPageLayout()">
+                                    <option value="normal">Normal Margins</option>
+                                    <option value="narrow">Narrow Margins</option>
+                                    <option value="wide">Wide Margins</option>
+                                </select>
+                                <span class="editor-page-dims" id="editorPageDims">A4 Portrait &bull; 210 &times; 297 mm</span>
+                            </div>
+                            <div class="editor-stage" id="editorStage">
+                                <div class="editor-pages" id="editorPages">
+                                    <div class="editor-page-sheets" id="editorPageSheets"></div>
+                                    <div id="richEditor" class="editor-surface is-empty" contenteditable="true" data-placeholder="Write your <?php echo html_escape(strtolower($config['label'])); ?> content here..."></div>
+                                </div>
+                            </div>
                             <div class="editor-statusbar">
                                 <span id="editorWordCount">0 words &bull; 0 characters</span>
-                                <span class="bn-note"><i class="fa-solid fa-print"></i> Saves a print-ready A4 PDF layout</span>
+                                <span id="editorPageCount" class="bn-page-count">Page 1 of 1</span>
+                                <span class="bn-note" id="editorLayoutNote"><i class="fa-solid fa-print"></i> A4 Portrait layout</span>
                             </div>
                         </div>
                     </div>
@@ -1609,6 +1748,18 @@ foreach ((array)$docs as $d) {
         const docAcademicYear = document.getElementById('docAcademicYear');
         const docDescription = document.getElementById('docDescriptionTop');
         const docContentHtml = document.getElementById('docContentHtml');
+        const docPageSize = document.getElementById('docPageSize');
+        const docPageOrientation = document.getElementById('docPageOrientation');
+        const docPageMargin = document.getElementById('docPageMargin');
+        const editorPageSize = document.getElementById('editorPageSize');
+        const editorPageOrientation = document.getElementById('editorPageOrientation');
+        const editorPageMargin = document.getElementById('editorPageMargin');
+        const editorPageDims = document.getElementById('editorPageDims');
+        const editorStage = document.getElementById('editorStage');
+        const editorPages = document.getElementById('editorPages');
+        const editorPageSheets = document.getElementById('editorPageSheets');
+        const editorPageCount = document.getElementById('editorPageCount');
+        const editorLayoutNote = document.getElementById('editorLayoutNote');
         const richEditor = document.getElementById('richEditor');
         const editorModeBlock = document.getElementById('editorModeBlock');
         const pdfModeBlock = document.getElementById('pdfModeBlock');
@@ -1623,6 +1774,24 @@ foreach ((array)$docs as $d) {
 
         let modalState = { mode: 'choice', editingId: 0, existingType: null };
         let savedRange = null;
+        let editorPageTotal = 1;
+        let editorReflowTimer = null;
+
+        const PAGE_SIZES = {
+            a4:     { label: 'A4',     w: 210,   h: 297 },
+            a3:     { label: 'A3',     w: 297,   h: 420 },
+            a5:     { label: 'A5',     w: 148,   h: 210 },
+            letter: { label: 'Letter', w: 215.9, h: 279.4 },
+            legal:  { label: 'Legal',  w: 215.9, h: 355.6 },
+            b5:     { label: 'B5',     w: 176,   h: 250 }
+        };
+        const PAGE_MARGINS = {
+            normal: { top: 16, right: 15, bottom: 14, left: 15 },
+            narrow: { top: 10, right: 10, bottom: 10, left: 10 },
+            wide:   { top: 24, right: 22, bottom: 20, left: 22 }
+        };
+        const PAGE_GAP_MM = 6;
+        const MM_TO_PX = 96 / 25.4;
 
         function applyClassFilter(selectEl, classId, isSectionMode) {
             if (!selectEl) return;
@@ -1700,7 +1869,7 @@ foreach ((array)$docs as $d) {
             docForm.reset();
             docFormId.value = '';
             docContentHtml.value = '';
-            richEditor.innerHTML = '';
+            setEditorHtml('');
             if (docDriveLink) docDriveLink.value = '';
             pdfSelectedInfo.classList.remove('show');
             pdfCurrentInfo.classList.remove('show');
@@ -1709,6 +1878,10 @@ foreach ((array)$docs as $d) {
             if (docSection) docSection.value = '';
             if (docSubject) docSubject.value = '';
             if (docExamName) docExamName.value = '';
+            if (editorPageSize) editorPageSize.value = 'a4';
+            if (editorPageOrientation) editorPageOrientation.value = 'portrait';
+            if (editorPageMargin) editorPageMargin.value = 'normal';
+            applyEditorPageLayout(true);
             updateWordCount();
         }
 
@@ -1764,7 +1937,7 @@ foreach ((array)$docs as $d) {
             const existingExam = docExamName ? docExamName.value : '';
             const existingSession = docAcademicYear ? docAcademicYear.value : '';
             const existingDesc = docDescription ? docDescription.value : '';
-            const existingHtml = richEditor ? richEditor.innerHTML : '';
+            const existingHtml = richEditor ? serializeEditorHtml() : '';
             const existingDrive = docDriveLink ? docDriveLink.value : '';
 
             modalState.mode = mode;
@@ -1785,7 +1958,7 @@ foreach ((array)$docs as $d) {
             docExamName.value = existingExam;
             docAcademicYear.value = existingSession;
             if (docDescription) docDescription.value = existingDesc;
-            richEditor.innerHTML = existingHtml;
+            setEditorHtml(existingHtml);
             if (docDriveLink) docDriveLink.value = existingDrive;
             updateWordCount();
 
@@ -1797,7 +1970,7 @@ foreach ((array)$docs as $d) {
             modalState.mode = mode;
             const isEditor = (mode !== 'pdf');
             docFormContentType.value = isEditor ? 'editor' : 'pdf';
-            docContentHtml.value = isEditor ? richEditor.innerHTML : '';
+            docContentHtml.value = isEditor ? serializeEditorHtml() : '';
 
             if (isEditor) {
                 editorModeBlock.style.display = '';
@@ -1813,6 +1986,7 @@ foreach ((array)$docs as $d) {
                 docSaveBtnText.textContent = isEdit ? 'Update' : 'Save';
                 docFormTitleText.textContent = isEdit ? ('Edit ' + DOC_LABEL) : ('Write ' + DOC_LABEL);
                 docFormAction.value = isEdit ? 'edit_document' : 'add_editor';
+                scheduleEditorReflow(40);
             } else {
                 editorModeBlock.style.display = 'none';
                 pdfModeBlock.style.display = '';
@@ -1854,8 +2028,8 @@ foreach ((array)$docs as $d) {
             docAcademicYear.value = doc.academic_year || DEFAULT_SESSION || '';
             if (docDescription) docDescription.value = doc.description || '';
 
-            richEditor.innerHTML = doc.content_html || '';
-            updateWordCount();
+            setEditorPageLayout(doc.page_size, doc.page_orientation, doc.page_margin);
+            setEditorHtml(doc.content_html || '');
 
             if (ctype === 'pdf') {
                 const existingDrive = (doc.drive_link && /^https?:\/\//i.test(doc.drive_link))
@@ -1886,11 +2060,342 @@ foreach ((array)$docs as $d) {
         }
 
         /* Rich Editor */
+        function formatPageDims(sizeKey, orientation) {
+            const sz = PAGE_SIZES[sizeKey] || PAGE_SIZES.a4;
+            let w = sz.w;
+            let h = sz.h;
+            if (orientation === 'landscape') {
+                const tmp = w;
+                w = h;
+                h = tmp;
+            }
+            const unit = (sizeKey === 'letter' || sizeKey === 'legal') ? 'in' : 'mm';
+            return sz.label + ' ' + (orientation === 'landscape' ? 'Landscape' : 'Portrait') + ' \u2022 ' + w + ' \u00d7 ' + h + ' ' + unit;
+        }
+
+        function getEditorLayout() {
+            let size = 'a4';
+            let orientation = 'portrait';
+            let margin = 'normal';
+            if (editorPageSize && PAGE_SIZES[editorPageSize.value]) size = editorPageSize.value;
+            else if (docPageSize && PAGE_SIZES[docPageSize.value]) size = docPageSize.value;
+            if (editorPageOrientation && editorPageOrientation.value === 'landscape') orientation = 'landscape';
+            else if (docPageOrientation && docPageOrientation.value === 'landscape') orientation = 'landscape';
+            if (editorPageMargin && PAGE_MARGINS[editorPageMargin.value]) margin = editorPageMargin.value;
+            else if (docPageMargin && PAGE_MARGINS[docPageMargin.value]) margin = docPageMargin.value;
+            const sz = PAGE_SIZES[size];
+            const mg = PAGE_MARGINS[margin];
+            const landscape = (orientation === 'landscape');
+            const wMm = landscape ? sz.h : sz.w;
+            const hMm = landscape ? sz.w : sz.h;
+            return {
+                size: size,
+                orientation: orientation,
+                margin: margin,
+                wMm: wMm,
+                hMm: hMm,
+                wPx: wMm * MM_TO_PX,
+                hPx: hMm * MM_TO_PX,
+                mtPx: mg.top * MM_TO_PX,
+                mrPx: mg.right * MM_TO_PX,
+                mbPx: mg.bottom * MM_TO_PX,
+                mlPx: mg.left * MM_TO_PX,
+                gapPx: PAGE_GAP_MM * MM_TO_PX
+            };
+        }
+
+        function setEditorLayoutVars(layout) {
+            if (!editorPages) return;
+            editorPages.style.setProperty('--page-w', layout.wPx.toFixed(2) + 'px');
+            editorPages.style.setProperty('--page-h', layout.hPx.toFixed(2) + 'px');
+            editorPages.style.setProperty('--page-mt', layout.mtPx.toFixed(2) + 'px');
+            editorPages.style.setProperty('--page-mr', layout.mrPx.toFixed(2) + 'px');
+            editorPages.style.setProperty('--page-mb', layout.mbPx.toFixed(2) + 'px');
+            editorPages.style.setProperty('--page-ml', layout.mlPx.toFixed(2) + 'px');
+            editorPages.style.width = layout.wPx.toFixed(2) + 'px';
+        }
+
+        function applyEditorPageLayout(skipReflow) {
+            const layout = getEditorLayout();
+            if (editorPageSize) editorPageSize.value = layout.size;
+            if (editorPageOrientation) editorPageOrientation.value = layout.orientation;
+            if (editorPageMargin) editorPageMargin.value = layout.margin;
+            if (docPageSize) docPageSize.value = layout.size;
+            if (docPageOrientation) docPageOrientation.value = layout.orientation;
+            if (docPageMargin) docPageMargin.value = layout.margin;
+            if (editorPageDims) editorPageDims.textContent = formatPageDims(layout.size, layout.orientation);
+            setEditorLayoutVars(layout);
+            if (skipReflow === true) {
+                renderEditorPageSheets(1, layout);
+                updateEditorPageIndicator(1);
+            } else {
+                scheduleEditorReflow(0);
+            }
+        }
+
+        function setEditorPageLayout(size, orientation, margin) {
+            const s = String(size || '').toLowerCase();
+            const o = String(orientation || '').toLowerCase();
+            const m = String(margin || '').toLowerCase();
+            if (editorPageSize) editorPageSize.value = PAGE_SIZES[s] ? s : 'a4';
+            if (editorPageOrientation) editorPageOrientation.value = (o === 'landscape') ? 'landscape' : 'portrait';
+            if (editorPageMargin) editorPageMargin.value = PAGE_MARGINS[m] ? m : 'normal';
+            applyEditorPageLayout(false);
+        }
+
+        function normalizeEditorContent(preserveCaret) {
+            if (!richEditor) return;
+            const BLOCK_TAGS = { P: 1, DIV: 1, H1: 1, H2: 1, H3: 1, H4: 1, H5: 1, H6: 1, UL: 1, OL: 1, TABLE: 1, HR: 1, BLOCKQUOTE: 1, PRE: 1, FIGURE: 1 };
+            let needsWork = richEditor.children.length === 0;
+            Array.prototype.slice.call(richEditor.childNodes).forEach(function(node) {
+                if (node.nodeType === 3) {
+                    needsWork = true;
+                } else if (node.nodeType === 1) {
+                    const tag = node.tagName;
+                    if (tag === 'BR' || (!BLOCK_TAGS[tag] && tag !== 'IMG')) needsWork = true;
+                }
+            });
+            if (!needsWork) return;
+            let savedOffset = null;
+            if (preserveCaret) {
+                const sel = window.getSelection();
+                if (sel && sel.rangeCount > 0 && richEditor.contains(sel.getRangeAt(0).commonAncestorContainer)) {
+                    try {
+                        const range = sel.getRangeAt(0);
+                        const pre = document.createRange();
+                        pre.selectNodeContents(richEditor);
+                        pre.setEnd(range.startContainer, range.startOffset);
+                        savedOffset = pre.toString().length;
+                    } catch (e) { savedOffset = null; }
+                }
+            }
+            let node = richEditor.firstChild;
+            while (node) {
+                const next = node.nextSibling;
+                if (node.nodeType === 3) {
+                    const txt = node.nodeValue || '';
+                    if (txt.trim() === '') {
+                        richEditor.removeChild(node);
+                    } else {
+                        const p = document.createElement('p');
+                        p.textContent = txt;
+                        richEditor.replaceChild(p, node);
+                    }
+                } else if (node.nodeType === 1) {
+                    const tag = node.tagName;
+                    if (tag === 'BR') {
+                        richEditor.removeChild(node);
+                    } else if (!BLOCK_TAGS[tag] && tag !== 'IMG') {
+                        const p = document.createElement('p');
+                        richEditor.replaceChild(p, node);
+                        p.appendChild(node);
+                    }
+                }
+                node = next;
+            }
+            if (!richEditor.children.length) {
+                const p = document.createElement('p');
+                p.innerHTML = '<br>';
+                richEditor.appendChild(p);
+            }
+            if (preserveCaret && savedOffset !== null) {
+                try {
+                    const sel = window.getSelection();
+                    if (sel) {
+                        const range = document.createRange();
+                        let remaining = savedOffset;
+                        let placed = false;
+                        let lastText = null;
+                        const walker = document.createTreeWalker(richEditor, NodeFilter.SHOW_TEXT, null, false);
+                        let tn;
+                        while ((tn = walker.nextNode())) {
+                            const len = (tn.nodeValue || '').length;
+                            lastText = tn;
+                            if (remaining <= len) {
+                                range.setStart(tn, remaining);
+                                range.collapse(true);
+                                placed = true;
+                                break;
+                            }
+                            remaining -= len;
+                        }
+                        if (!placed) {
+                            if (lastText) range.setStart(lastText, lastText.nodeValue.length);
+                            else range.selectNodeContents(richEditor);
+                            range.collapse(false);
+                        }
+                        sel.removeAllRanges();
+                        sel.addRange(range);
+                    }
+                } catch (e) {}
+            }
+        }
+
+        function setEditorHtml(html) {
+            if (!richEditor) return;
+            const raw = String(html || '').trim();
+            richEditor.innerHTML = raw ? raw : '<p><br></p>';
+            normalizeEditorContent(false);
+            updateWordCount();
+            scheduleEditorReflow(0);
+        }
+
+        function serializeEditorHtml() {
+            if (!richEditor) return '';
+            const clone = richEditor.cloneNode(true);
+            clone.classList.remove('sq-page-push', 'is-empty');
+            clone.removeAttribute('style');
+            clone.querySelectorAll('.sq-page-push').forEach(function(el) {
+                el.classList.remove('sq-page-push');
+                if (el.style && el.style.getPropertyValue('--sq-push')) {
+                    el.style.removeProperty('--sq-push');
+                    if (!el.getAttribute('style')) el.removeAttribute('style');
+                }
+            });
+            clone.querySelectorAll('[style]').forEach(function(el) {
+                if ((el.getAttribute('style') || '').indexOf('--sq-push') !== -1) {
+                    el.style.removeProperty('--sq-push');
+                    if (!el.getAttribute('style').trim()) el.removeAttribute('style');
+                }
+            });
+            return clone.innerHTML.trim();
+        }
+
+        function renderEditorPageSheets(pageCount, layout) {
+            if (!editorPageSheets) return;
+            const sig = pageCount + '|' + layout.wPx.toFixed(2) + '|' + layout.hPx.toFixed(2) + '|' + layout.gapPx.toFixed(2);
+            if (editorPageSheets.getAttribute('data-sig') === sig) return;
+            editorPageSheets.setAttribute('data-sig', sig);
+            let html = '';
+            for (let i = 0; i < pageCount; i++) {
+                const top = i * (layout.hPx + layout.gapPx);
+                html += '<div class="editor-page-sheet" style="top:' + top.toFixed(2) + 'px;height:' + layout.hPx.toFixed(2) + 'px;"><span class="page-sheet-label">Page ' + (i + 1) + '</span></div>';
+            }
+            editorPageSheets.innerHTML = html;
+        }
+
+        function getCaretPageNumber(layout, total) {
+            const sel = window.getSelection();
+            if (!sel || sel.rangeCount === 0 || !richEditor) return 1;
+            const range = sel.getRangeAt(0);
+            if (!richEditor.contains(range.commonAncestorContainer)) return 1;
+            let rect = null;
+            try {
+                const rects = range.getClientRects();
+                rect = (rects && rects.length) ? rects[0] : range.getBoundingClientRect();
+            } catch (e) { rect = null; }
+            if (!rect || (!rect.top && !rect.height)) return 1;
+            const er = richEditor.getBoundingClientRect();
+            const y = rect.top - er.top;
+            const page = Math.floor(Math.max(0, y) / (layout.hPx + layout.gapPx)) + 1;
+            return Math.min(Math.max(1, page), total);
+        }
+
+        function updateEditorPageIndicator(pageNum) {
+            if (!editorPageCount) return;
+            const layout = getEditorLayout();
+            const total = Math.max(1, editorPageTotal || 1);
+            let cur = (typeof pageNum === 'number' && pageNum > 0) ? pageNum : getCaretPageNumber(layout, total);
+            cur = Math.min(Math.max(1, cur), total);
+            editorPageCount.textContent = 'Page ' + cur + ' of ' + total;
+            if (editorLayoutNote) {
+                editorLayoutNote.innerHTML = '<i class="fa-solid fa-print"></i> ' + formatPageDims(layout.size, layout.orientation) + ' layout';
+            }
+        }
+
+        function pushEditorBlockTo(el, targetTop, currentTop) {
+            const cs = window.getComputedStyle(el);
+            const currentMarginTop = parseFloat(cs.marginTop) || 0;
+            const newMargin = Math.max(0, currentMarginTop + (targetTop - currentTop));
+            el.classList.add('sq-page-push');
+            el.style.setProperty('--sq-push', Math.round(newMargin) + 'px');
+        }
+
+        function reflowEditorPages() {
+            if (!richEditor || !editorPages || !editorStage) return;
+            const layout = getEditorLayout();
+            setEditorLayoutVars(layout);
+            if (richEditor.getClientRects().length === 0 || editorStage.clientWidth === 0) {
+                renderEditorPageSheets(1, layout);
+                editorPageTotal = 1;
+                updateEditorPageIndicator(1);
+                return;
+            }
+            const children = Array.prototype.slice.call(richEditor.children);
+            children.forEach(function(el) {
+                el.classList.remove('sq-page-push');
+                if (el.style && el.style.getPropertyValue('--sq-push')) {
+                    el.style.removeProperty('--sq-push');
+                    if (el.getAttribute('style') !== null && !el.getAttribute('style').trim()) el.removeAttribute('style');
+                }
+            });
+            const editorRect = richEditor.getBoundingClientRect();
+            const step = layout.hPx + layout.gapPx;
+            const page0Bottom = layout.hPx - layout.mbPx;
+            let pageIndex = 0;
+            let lastBottom = layout.mtPx;
+            children.forEach(function(el) {
+                let rect = el.getBoundingClientRect();
+                let top = rect.top - editorRect.top;
+                let h = rect.height;
+                let contentTop = pageIndex * step + layout.mtPx;
+                let contentBottom = pageIndex * step + layout.hPx - layout.mbPx;
+                let guard = 0;
+                while (top > contentBottom + 0.5 && guard < 200) {
+                    pageIndex++;
+                    guard++;
+                    contentTop = pageIndex * step + layout.mtPx;
+                    contentBottom = pageIndex * step + layout.hPx - layout.mbPx;
+                }
+                if (pageIndex > 0 && top < contentTop - 0.5) {
+                    pushEditorBlockTo(el, contentTop, top);
+                    rect = el.getBoundingClientRect();
+                    top = rect.top - editorRect.top;
+                    h = rect.height;
+                }
+                if ((top + h) > contentBottom + 0.5 && top > contentTop + 1.5 && guard < 200) {
+                    pageIndex++;
+                    contentTop = pageIndex * step + layout.mtPx;
+                    contentBottom = pageIndex * step + layout.hPx - layout.mbPx;
+                    pushEditorBlockTo(el, contentTop, top);
+                    rect = el.getBoundingClientRect();
+                    top = rect.top - editorRect.top;
+                    h = rect.height;
+                }
+                if ((top + h) > contentBottom + 0.5 && pageIndex < 200) {
+                    pageIndex += Math.max(1, Math.ceil((top + h - contentBottom) / step));
+                }
+                if (top + h > lastBottom) lastBottom = top + h;
+            });
+            let pageCount = 1;
+            if (lastBottom > page0Bottom + 0.5) {
+                pageCount = Math.max(1, Math.ceil((lastBottom - page0Bottom) / step) + 1);
+            }
+            if (pageCount > 200) pageCount = 200;
+            const totalH = pageCount * layout.hPx + (pageCount - 1) * layout.gapPx;
+            editorPages.style.height = totalH.toFixed(2) + 'px';
+            richEditor.style.minHeight = totalH.toFixed(2) + 'px';
+            renderEditorPageSheets(pageCount, layout);
+            editorPageTotal = pageCount;
+            updateEditorPageIndicator();
+        }
+
+        function scheduleEditorReflow(delay) {
+            if (editorReflowTimer) clearTimeout(editorReflowTimer);
+            const ms = (typeof delay === 'number') ? delay : 60;
+            editorReflowTimer = setTimeout(function() {
+                editorReflowTimer = null;
+                reflowEditorPages();
+            }, ms);
+        }
+
+        /* Rich Editor */
         function saveEditorSelection() {
             const sel = window.getSelection();
             if (sel && sel.rangeCount > 0 && richEditor.contains(sel.getRangeAt(0).commonAncestorContainer)) {
                 savedRange = sel.getRangeAt(0).cloneRange();
             }
+            updateEditorPageIndicator();
         }
 
         function restoreEditorSelection() {
@@ -1907,8 +2412,10 @@ foreach ((array)$docs as $d) {
                 document.execCommand('styleWithCSS', false, false);
                 document.execCommand(cmd, false, val || null);
             } catch (e) {}
+            normalizeEditorContent(true);
             saveEditorSelection();
             updateWordCount();
+            scheduleEditorReflow(30);
         }
 
         function insertEditorTable() {
@@ -1929,8 +2436,10 @@ foreach ((array)$docs as $d) {
             html += '</tbody></table><p><br></p>';
             restoreEditorSelection();
             try { document.execCommand('insertHTML', false, html); } catch (e) {}
+            normalizeEditorContent(true);
             saveEditorSelection();
             updateWordCount();
+            scheduleEditorReflow(30);
         }
 
         function toggleEditorFullscreen() {
@@ -1941,6 +2450,7 @@ foreach ((array)$docs as $d) {
                     ? '<i class="fa-solid fa-compress"></i>'
                     : '<i class="fa-solid fa-expand"></i>';
             }
+            scheduleEditorReflow(30);
         }
 
         function updateWordCount() {
@@ -1949,12 +2459,17 @@ foreach ((array)$docs as $d) {
             const words = text ? text.split(/\s+/).length : 0;
             const chars = text.length;
             editorWordCount.textContent = words + ' word' + (words === 1 ? '' : 's') + ' \u2022 ' + chars + ' character' + (chars === 1 ? '' : 's');
+            const hasMedia = !!richEditor.querySelector('img, table, hr');
+            richEditor.classList.toggle('is-empty', !text && !hasMedia);
+            updateEditorPageIndicator();
         }
 
         if (richEditor) {
             richEditor.addEventListener('input', function() {
+                normalizeEditorContent(true);
                 updateWordCount();
                 saveEditorSelection();
+                scheduleEditorReflow(50);
             });
             richEditor.addEventListener('keyup', saveEditorSelection);
             richEditor.addEventListener('mouseup', saveEditorSelection);
@@ -2007,7 +2522,7 @@ foreach ((array)$docs as $d) {
             docForm.addEventListener('submit', function(e) {
                 const mode = modalState.mode;
                 if (mode === 'editor') {
-                    const html = richEditor.innerHTML.trim();
+                    const html = serializeEditorHtml();
                     const plain = (richEditor.innerText || '').replace(/\u00a0/g, ' ').trim();
                     if (!plain && !/<(img|table)\b/i.test(html)) {
                         e.preventDefault();
@@ -2054,6 +2569,7 @@ foreach ((array)$docs as $d) {
         window.execEditorCmd = execEditorCmd;
         window.insertEditorTable = insertEditorTable;
         window.toggleEditorFullscreen = toggleEditorFullscreen;
+        window.applyEditorPageLayout = applyEditorPageLayout;
 
         /* Modal close events */
         docModal.addEventListener('click', function(e) {
@@ -2065,9 +2581,23 @@ foreach ((array)$docs as $d) {
             }
         });
 
+        window.addEventListener('resize', function() {
+            if (docModal.classList.contains('active')) {
+                scheduleEditorReflow(80);
+                updateEditorPageIndicator();
+            }
+        });
+
         /* Init */
         document.addEventListener('DOMContentLoaded', function() {
             initFilterCascade();
+            try { document.execCommand('defaultParagraphSeparator', false, 'p'); } catch (e) {}
+            if (document.fonts && document.fonts.ready) {
+                document.fonts.ready.then(function() {
+                    scheduleEditorReflow(0);
+                    updateEditorPageIndicator();
+                });
+            }
 
             if (OLD_INPUT) {
                 const t = (OLD_INPUT.content_type === 'pdf') ? 'pdf' : 'editor';
@@ -2084,8 +2614,8 @@ foreach ((array)$docs as $d) {
                 if (docAcademicYear) docAcademicYear.value = OLD_INPUT.academic_year || DEFAULT_SESSION || '';
                 if (docDescription) docDescription.value = OLD_INPUT.description || '';
                 if (t === 'editor') {
-                    richEditor.innerHTML = OLD_INPUT.content_html || '';
-                    updateWordCount();
+                    setEditorPageLayout(OLD_INPUT.page_size, OLD_INPUT.page_orientation, OLD_INPUT.page_margin);
+                    setEditorHtml(OLD_INPUT.content_html || '');
                 } else if (docDriveLink) {
                     docDriveLink.value = OLD_INPUT.drive_link || '';
                     updateDriveLinkPreview();
