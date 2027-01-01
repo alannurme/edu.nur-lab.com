@@ -227,6 +227,8 @@ class Institution extends CI_Controller {
                             'academic_class_timetable'        => 'Academic',
                             'academic_teacher_timetable'      => 'Academic',
                             'student_promotion'               => 'Academic',
+                            'syllabus'                        => 'Academic',
+                            'question_paper'                  => 'Academic',
 
                             // Admission
                             'student_online_admission'        => 'Admission',
@@ -433,6 +435,12 @@ class Institution extends CI_Controller {
             // Attachments Book
             'upload_content'              => 'attach_book',
             'attachment_type'             => 'attach_type',
+
+            // Syllabus & Question Paper
+            'syllabus'                    => 'syllabus',
+            'syllabus_print'              => 'syllabus',
+            'question_paper'              => 'question_paper',
+            'question_paper_print'        => 'question_paper',
 
             // Homework
             'homework'                    => 'homework_list',
@@ -4219,6 +4227,8 @@ class Institution extends CI_Controller {
                 'academic_subject_teacher_assign' => array('name' => 'Subject Teacher Assign', 'actions' => array('view' => 1, 'add' => 1, 'edit' => 1, 'delete' => 1)),
                 'academic_class_timetable' => array('name' => 'Class Timetable', 'actions' => array('view' => 1, 'add' => 1, 'edit' => 1, 'delete' => 1)),
                 'academic_teacher_timetable' => array('name' => 'Teacher Timetable', 'actions' => array('view' => 1)),
+                'syllabus'             => array('name' => 'Syllabus', 'actions' => array('view' => 1, 'add' => 1, 'edit' => 1, 'delete' => 1)),
+                'question_paper'       => array('name' => 'Question Paper', 'actions' => array('view' => 1, 'add' => 1, 'edit' => 1, 'delete' => 1)),
             ),
             'Live Class' => array(
                 'live_class'           => array('name' => 'Live Class', 'actions' => array('view' => 1, 'add' => 1, 'edit' => 1, 'delete' => 1)),
@@ -4530,7 +4540,23 @@ class Institution extends CI_Controller {
                 'module_key' => $module_key
             ))->row();
 
-            return ($row && !empty($row->$col)) ? TRUE : FALSE;
+            if ($row) {
+                return !empty($row->$col) ? TRUE : FALSE;
+            }
+
+            // Legacy fallback: allow existing roles configured with academic_subject to access
+            // newly added syllabus/question_paper permissions until role permissions are re-saved.
+            if (in_array($module_key, array('syllabus', 'question_paper'), true)) {
+                $fb = $this->db->get_where('institution_role_permissions', array(
+                    'role_id'    => intval($user_role_id),
+                    'module_key' => 'academic_subject'
+                ))->row();
+                if ($fb) {
+                    return !empty($fb->$col) ? TRUE : FALSE;
+                }
+            }
+
+            return FALSE;
         }
 
         // Master institution owner / admin account (non-employee) has full bypass
@@ -23708,5 +23734,546 @@ class Institution extends CI_Controller {
         $this->email->subject($subject);
         $this->email->message($html_body);
         return (bool)@$this->email->send();
+    }
+
+    // ==========================================
+    // SYLLABUS & QUESTION PAPER MANAGEMENT
+    // ==========================================
+
+    private function _get_sq_doc_config($doc_type) {
+        if ($doc_type === 'question_paper') {
+            return array(
+                'doc_type'      => 'question_paper',
+                'table'         => 'institution_question_papers',
+                'upload_subdir' => 'question_papers',
+                'route'         => 'question_paper',
+                'print_route'   => 'question_paper_print',
+                'label'         => 'Question Paper',
+                'label_plural'  => 'Question Papers',
+                'list_label'    => 'List Question Paper',
+                'add_label'     => 'Add Question Paper',
+                'icon'          => 'fa-file-pen',
+                'page_title'    => 'Question Paper Management'
+            );
+        }
+        return array(
+            'doc_type'      => 'syllabus',
+            'table'         => 'institution_syllabi',
+            'upload_subdir' => 'syllabus',
+            'route'         => 'syllabus',
+            'print_route'   => 'syllabus_print',
+            'label'         => 'Syllabus',
+            'label_plural'  => 'Syllabus',
+            'list_label'    => 'List Syllabus',
+            'add_label'     => 'Add Syllabus',
+            'icon'          => 'fa-book-open-reader',
+            'page_title'    => 'Syllabus Management'
+        );
+    }
+
+    private function _ensure_sq_doc_tables() {
+        $this->db->query("CREATE TABLE IF NOT EXISTS `institution_syllabi` (
+            `id` INT(11) NOT NULL AUTO_INCREMENT,
+            `institution_id` INT(11) NOT NULL,
+            `class_id` INT(11) DEFAULT NULL,
+            `section_id` INT(11) DEFAULT NULL,
+            `subject_id` INT(11) DEFAULT NULL,
+            `exam_id` INT(11) DEFAULT NULL,
+            `exam_name` VARCHAR(255) DEFAULT NULL,
+            `title` VARCHAR(255) NOT NULL,
+            `academic_year` VARCHAR(100) DEFAULT NULL,
+            `description` TEXT DEFAULT NULL,
+            `content_type` ENUM('editor','pdf') NOT NULL DEFAULT 'editor',
+            `content_html` LONGTEXT DEFAULT NULL,
+            `file_path` VARCHAR(255) DEFAULT NULL,
+            `file_name` VARCHAR(255) DEFAULT NULL,
+            `file_size` VARCHAR(50) DEFAULT NULL,
+            `status` ENUM('active','draft') NOT NULL DEFAULT 'active',
+            `created_by` VARCHAR(150) DEFAULT NULL,
+            `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            PRIMARY KEY (`id`),
+            KEY `idx_sy_inst` (`institution_id`),
+            KEY `idx_sy_class` (`class_id`),
+            KEY `idx_sy_subject` (`subject_id`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+
+        $this->db->query("CREATE TABLE IF NOT EXISTS `institution_question_papers` (
+            `id` INT(11) NOT NULL AUTO_INCREMENT,
+            `institution_id` INT(11) NOT NULL,
+            `class_id` INT(11) DEFAULT NULL,
+            `section_id` INT(11) DEFAULT NULL,
+            `subject_id` INT(11) DEFAULT NULL,
+            `exam_id` INT(11) DEFAULT NULL,
+            `exam_name` VARCHAR(255) DEFAULT NULL,
+            `title` VARCHAR(255) NOT NULL,
+            `academic_year` VARCHAR(100) DEFAULT NULL,
+            `full_marks` VARCHAR(50) DEFAULT NULL,
+            `duration` VARCHAR(100) DEFAULT NULL,
+            `description` TEXT DEFAULT NULL,
+            `content_type` ENUM('editor','pdf') NOT NULL DEFAULT 'editor',
+            `content_html` LONGTEXT DEFAULT NULL,
+            `file_path` VARCHAR(255) DEFAULT NULL,
+            `file_name` VARCHAR(255) DEFAULT NULL,
+            `file_size` VARCHAR(50) DEFAULT NULL,
+            `status` ENUM('active','draft') NOT NULL DEFAULT 'active',
+            `created_by` VARCHAR(150) DEFAULT NULL,
+            `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            PRIMARY KEY (`id`),
+            KEY `idx_qp_inst` (`institution_id`),
+            KEY `idx_qp_class` (`class_id`),
+            KEY `idx_qp_subject` (`subject_id`),
+            KEY `idx_qp_exam` (`exam_id`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    }
+
+    public function syllabus() {
+        $this->_handle_syllabus_question_paper('syllabus');
+    }
+
+    public function syllabus_print($id = 0) {
+        $this->_render_syllabus_question_paper_print('syllabus', $id);
+    }
+
+    public function question_paper() {
+        $this->_handle_syllabus_question_paper('question_paper');
+    }
+
+    public function question_paper_print($id = 0) {
+        $this->_render_syllabus_question_paper_print('question_paper', $id);
+    }
+
+    private function _handle_syllabus_question_paper($doc_type) {
+        $institution = $this->_check_auth();
+        if (!$institution) {
+            redirect('institution/login');
+            return;
+        }
+        $main_inst = $this->_get_main_institution($institution);
+        $cfg = $this->_get_sq_doc_config($doc_type);
+        $this->_ensure_sq_doc_tables();
+
+        $table = $cfg['table'];
+        $route = $cfg['route'];
+        $is_qp = ($doc_type === 'question_paper');
+
+        // Catch PHP post_max_size overflow (where $_POST is emptied)
+        if ($_SERVER['REQUEST_METHOD'] === 'POST' && empty($_POST) && !empty($_SERVER['CONTENT_LENGTH']) && intval($_SERVER['CONTENT_LENGTH']) > 0) {
+            $this->session->set_flashdata('error', 'Uploaded file is too large for the server limit. Please upload a smaller PDF.');
+            redirect('institution/' . $route . '?add=1&type=pdf');
+            return;
+        }
+
+        if ($this->input->post('action')) {
+            $action = (string)$this->input->post('action');
+
+            // Resolve exam_id / exam_name
+            $exam_name = trim((string)$this->input->post('exam_name'));
+            $exam_id = intval($this->input->post('exam_id'));
+            if ($this->db->table_exists('exam_masters')) {
+                if ($exam_name !== '' && $exam_id <= 0) {
+                    $ex_row = $this->db->where('institution_id', $institution->id)->where('name', $exam_name)->get('exam_masters')->row();
+                    if (!$ex_row) {
+                        $ex_row = $this->db->where('institution_id', $main_inst->id)->where('name', $exam_name)->get('exam_masters')->row();
+                    }
+                    if ($ex_row) $exam_id = intval($ex_row->id);
+                } elseif ($exam_name === '' && $exam_id > 0) {
+                    $ex_row = $this->db->where('id', $exam_id)->get('exam_masters')->row();
+                    if ($ex_row) $exam_name = (string)$ex_row->name;
+                }
+            }
+
+            $common = array(
+                'class_id'      => intval($this->input->post('class_id')) ?: null,
+                'section_id'    => intval($this->input->post('section_id')) ?: null,
+                'subject_id'    => intval($this->input->post('subject_id')) ?: null,
+                'exam_id'       => $exam_id ?: null,
+                'exam_name'     => $exam_name !== '' ? $exam_name : null,
+                'title'         => trim((string)$this->input->post('title')),
+                'academic_year' => trim((string)$this->input->post('academic_year')) ?: null,
+                'description'   => trim((string)$this->input->post('description')) ?: null,
+                'status'        => ($this->input->post('status') === 'draft') ? 'draft' : 'active'
+            );
+            if ($is_qp) {
+                $common['full_marks'] = trim((string)$this->input->post('full_marks')) ?: null;
+                $common['duration']   = trim((string)$this->input->post('duration')) ?: null;
+            }
+
+            $old_input_snapshot = array(
+                'title'         => (string)$this->input->post('title'),
+                'class_id'      => intval($this->input->post('class_id')),
+                'section_id'    => intval($this->input->post('section_id')),
+                'subject_id'    => intval($this->input->post('subject_id')),
+                'exam_name'     => $exam_name,
+                'academic_year' => (string)$this->input->post('academic_year'),
+                'description'   => (string)$this->input->post('description'),
+                'full_marks'    => (string)$this->input->post('full_marks'),
+                'duration'      => (string)$this->input->post('duration'),
+                'content_html'  => (string)$this->input->post('content_html')
+            );
+
+            $created_by = trim((string)($this->session->userdata('name') ?: $this->session->userdata('employee_name') ?: 'Admin'));
+
+            if ($action === 'add_editor') {
+                $raw_html = (string)$this->input->post('content_html');
+                $clean_html = $this->_sanitize_rich_html($raw_html);
+                $plain_text = trim(strip_tags(str_replace(array('&nbsp;', '&#160;'), ' ', $clean_html)));
+                if ($common['title'] === '') {
+                    $old_input_snapshot['content_type'] = 'editor';
+                    $this->session->set_flashdata('sq_old_input', $old_input_snapshot);
+                    $this->session->set_flashdata('error', $cfg['label'] . ' title is required.');
+                    redirect('institution/' . $route . '?add=1&type=editor');
+                    return;
+                }
+                if ($plain_text === '' && stripos($clean_html, '<img') === false && stripos($clean_html, '<table') === false) {
+                    $old_input_snapshot['content_type'] = 'editor';
+                    $this->session->set_flashdata('sq_old_input', $old_input_snapshot);
+                    $this->session->set_flashdata('error', 'Please write some content in the editor before saving.');
+                    redirect('institution/' . $route . '?add=1&type=editor');
+                    return;
+                }
+                $insert = array_merge($common, array(
+                    'institution_id' => intval($institution->id),
+                    'content_type'   => 'editor',
+                    'content_html'   => $clean_html,
+                    'created_by'     => $created_by
+                ));
+                $this->db->insert($table, $insert);
+                $new_id = intval($this->db->insert_id());
+                $this->session->set_flashdata('success', $cfg['label'] . ' saved successfully!');
+                if ($this->input->post('print_after') === '1' && $new_id > 0) {
+                    redirect('institution/' . $cfg['print_route'] . '/' . $new_id . '?autoprint=1');
+                    return;
+                }
+                redirect('institution/' . $route);
+                return;
+            }
+
+            if ($action === 'add_pdf') {
+                if ($common['title'] === '') {
+                    $old_input_snapshot['content_type'] = 'pdf';
+                    $this->session->set_flashdata('sq_old_input', $old_input_snapshot);
+                    $this->session->set_flashdata('error', $cfg['label'] . ' title is required.');
+                    redirect('institution/' . $route . '?add=1&type=pdf');
+                    return;
+                }
+                $up = $this->_handle_sq_pdf_upload($cfg['upload_subdir'], 'pdf_file');
+                if (!$up['ok']) {
+                    $old_input_snapshot['content_type'] = 'pdf';
+                    $this->session->set_flashdata('sq_old_input', $old_input_snapshot);
+                    $this->session->set_flashdata('error', 'PDF upload failed: ' . $up['error']);
+                    redirect('institution/' . $route . '?add=1&type=pdf');
+                    return;
+                }
+                $insert = array_merge($common, array(
+                    'institution_id' => intval($institution->id),
+                    'content_type'   => 'pdf',
+                    'file_path'      => $up['path'],
+                    'file_name'      => $up['orig'],
+                    'file_size'      => $up['size_lbl'],
+                    'created_by'     => $created_by
+                ));
+                $this->db->insert($table, $insert);
+                $this->session->set_flashdata('success', $cfg['label'] . ' PDF uploaded successfully!');
+                redirect('institution/' . $route);
+                return;
+            }
+
+            if ($action === 'edit_document') {
+                $id = intval($this->input->post('doc_id'));
+                $row = $this->db->where('id', $id)->where('institution_id', $institution->id)->get($table)->row();
+                if (!$row) {
+                    $this->session->set_flashdata('error', $cfg['label'] . ' not found.');
+                    redirect('institution/' . $route);
+                    return;
+                }
+                if ($common['title'] === '') {
+                    $this->session->set_flashdata('error', $cfg['label'] . ' title is required.');
+                    redirect('institution/' . $route . '?edit=' . $id);
+                    return;
+                }
+                $update = $common;
+                $ctype = ($row->content_type === 'pdf') ? 'pdf' : 'editor';
+                if ($ctype === 'editor') {
+                    $raw_html = (string)$this->input->post('content_html');
+                    $clean_html = $this->_sanitize_rich_html($raw_html);
+                    $plain_text = trim(strip_tags(str_replace(array('&nbsp;', '&#160;'), ' ', $clean_html)));
+                    if ($plain_text === '' && stripos($clean_html, '<img') === false && stripos($clean_html, '<table') === false) {
+                        $this->session->set_flashdata('error', 'Please write some content in the editor before saving.');
+                        redirect('institution/' . $route . '?edit=' . $id);
+                        return;
+                    }
+                    $update['content_html'] = $clean_html;
+                } else {
+                    if (!empty($_FILES['pdf_file']['name'])) {
+                        $up = $this->_handle_sq_pdf_upload($cfg['upload_subdir'], 'pdf_file');
+                        if (!$up['ok']) {
+                            $this->session->set_flashdata('error', 'PDF upload failed: ' . $up['error']);
+                            redirect('institution/' . $route . '?edit=' . $id);
+                            return;
+                        }
+                        $old_path = (string)($row->file_path ?? '');
+                        if ($old_path !== '' && strpos($old_path, 'uploads/') === 0 && is_file(FCPATH . $old_path)) {
+                            @unlink(FCPATH . $old_path);
+                        }
+                        $update['file_path'] = $up['path'];
+                        $update['file_name'] = $up['orig'];
+                        $update['file_size'] = $up['size_lbl'];
+                    }
+                }
+                $this->db->where('id', $id)->where('institution_id', $institution->id)->update($table, $update);
+                $this->session->set_flashdata('success', $cfg['label'] . ' updated successfully!');
+                if ($ctype === 'editor' && $this->input->post('print_after') === '1') {
+                    redirect('institution/' . $cfg['print_route'] . '/' . $id . '?autoprint=1');
+                    return;
+                }
+                redirect('institution/' . $route);
+                return;
+            }
+
+            if ($action === 'delete') {
+                $id = intval($this->input->post('id'));
+                $row = $this->db->where('id', $id)->where('institution_id', $institution->id)->get($table)->row();
+                if ($row) {
+                    $old_path = (string)($row->file_path ?? '');
+                    if ($old_path !== '' && strpos($old_path, 'uploads/') === 0 && is_file(FCPATH . $old_path)) {
+                        @unlink(FCPATH . $old_path);
+                    }
+                    $this->db->where('id', $id)->where('institution_id', $institution->id)->delete($table);
+                    $this->session->set_flashdata('success', $cfg['label'] . ' deleted successfully!');
+                } else {
+                    $this->session->set_flashdata('error', $cfg['label'] . ' not found.');
+                }
+                redirect('institution/' . $route);
+                return;
+            }
+
+            redirect('institution/' . $route);
+            return;
+        }
+
+        $class_filter   = intval($this->input->get('class_id'));
+        $subject_filter = intval($this->input->get('subject_id'));
+        $type_filter    = (string)$this->input->get('content_type');
+        if (!in_array($type_filter, array('editor', 'pdf'), true)) {
+            $type_filter = '';
+        }
+
+        $this->db->select('d.*, c.name AS class_name, sec.name AS section_name, sub.name AS subject_name');
+        $this->db->from($table . ' d');
+        $this->db->join('academic_classes c', 'c.id = d.class_id', 'left');
+        $this->db->join('academic_sections sec', 'sec.id = d.section_id', 'left');
+        $this->db->join('academic_subjects sub', 'sub.id = d.subject_id', 'left');
+        $this->db->where('d.institution_id', $institution->id);
+        if ($class_filter > 0) $this->db->where('d.class_id', $class_filter);
+        if ($subject_filter > 0) $this->db->where('d.subject_id', $subject_filter);
+        if ($type_filter !== '') $this->db->where('d.content_type', $type_filter);
+        $this->db->order_by('d.updated_at', 'DESC');
+        $this->db->order_by('d.id', 'DESC');
+        $docs = $this->db->get()->result();
+
+        $classes = $this->db->where('institution_id', $institution->id)->order_by('numeric_name', 'ASC')->get('academic_classes')->result();
+        if (empty($classes)) {
+            $classes = $this->db->where('institution_id', $main_inst->id)->order_by('numeric_name', 'ASC')->get('academic_classes')->result();
+        }
+
+        $sections = $this->db->where('institution_id', $institution->id)->order_by('name', 'ASC')->get('academic_sections')->result();
+        if (empty($sections)) {
+            $sections = $this->db->where('institution_id', $main_inst->id)->order_by('name', 'ASC')->get('academic_sections')->result();
+        }
+
+        $subjects = $this->db->where('institution_id', $institution->id)->order_by('name', 'ASC')->get('academic_subjects')->result();
+        if (empty($subjects)) {
+            $subjects = $this->db->where('institution_id', $main_inst->id)->order_by('name', 'ASC')->get('academic_subjects')->result();
+        }
+
+        $exams = array();
+        if ($this->db->table_exists('exam_masters')) {
+            $exams = $this->db->where('institution_id', $institution->id)->order_by('id', 'DESC')->get('exam_masters')->result();
+            if (empty($exams)) {
+                $exams = $this->db->where('institution_id', $main_inst->id)->order_by('id', 'DESC')->get('exam_masters')->result();
+            }
+        }
+
+        $sessions = array();
+        if ($this->db->table_exists('academic_sessions')) {
+            $sessions = $this->db->where('institution_id', $institution->id)->order_by('id', 'DESC')->get('academic_sessions')->result();
+            if (empty($sessions)) {
+                $sessions = $this->db->where('institution_id', $main_inst->id)->order_by('id', 'DESC')->get('academic_sessions')->result();
+            }
+        }
+        $default_session = '';
+        foreach ($sessions as $s) {
+            if (!empty($s->is_current)) {
+                $default_session = (string)$s->session_name;
+                break;
+            }
+        }
+        if ($default_session === '' && !empty($sessions)) {
+            $default_session = (string)$sessions[0]->session_name;
+        }
+        if ($default_session === '') {
+            $default_session = date('Y');
+        }
+
+        $auto_open = '';
+        $auto_edit_id = 0;
+        if ($this->input->get('add') === '1') {
+            $t = (string)$this->input->get('type');
+            $auto_open = in_array($t, array('editor', 'pdf'), true) ? $t : 'choice';
+        } elseif ($this->input->get('edit')) {
+            $auto_edit_id = intval($this->input->get('edit'));
+            if ($auto_edit_id > 0) {
+                $auto_open = 'edit';
+            }
+        }
+
+        $data = array(
+            'institution'     => $institution,
+            'doc_type'        => $doc_type,
+            'config'          => $cfg,
+            'docs'            => $docs,
+            'classes'         => $classes,
+            'sections'        => $sections,
+            'subjects'        => $subjects,
+            'exams'           => $exams,
+            'sessions'        => $sessions,
+            'default_session' => $default_session,
+            'class_filter'    => $class_filter,
+            'subject_filter'  => $subject_filter,
+            'type_filter'     => $type_filter,
+            'auto_open'       => $auto_open,
+            'auto_edit_id'    => $auto_edit_id,
+            'old_input'       => $this->session->flashdata('sq_old_input'),
+            'success'         => $this->session->flashdata('success') ?? '',
+            'error'           => $this->session->flashdata('error') ?? ''
+        );
+        $sq_view = ($doc_type === 'question_paper') ? 'institution/question_paper' : 'institution/syllabus';
+        $this->load->view($sq_view, $data);
+    }
+
+    private function _render_syllabus_question_paper_print($doc_type, $id = 0) {
+        $institution = $this->_check_auth();
+        if (!$institution) {
+            redirect('institution/login');
+            return;
+        }
+        $cfg = $this->_get_sq_doc_config($doc_type);
+        $this->_ensure_sq_doc_tables();
+        $id = intval($id);
+        if ($id <= 0) {
+            show_404();
+            return;
+        }
+
+        $this->db->select('d.*, c.name AS class_name, sec.name AS section_name, sub.name AS subject_name');
+        $this->db->from($cfg['table'] . ' d');
+        $this->db->join('academic_classes c', 'c.id = d.class_id', 'left');
+        $this->db->join('academic_sections sec', 'sec.id = d.section_id', 'left');
+        $this->db->join('academic_subjects sub', 'sub.id = d.subject_id', 'left');
+        $this->db->where('d.id', $id);
+        $this->db->where('d.institution_id', $institution->id);
+        $doc = $this->db->get()->row();
+        if (!$doc) {
+            $this->session->set_flashdata('error', $cfg['label'] . ' not found.');
+            redirect('institution/' . $cfg['route']);
+            return;
+        }
+
+        $autoprint = ($this->input->get('autoprint') === '1');
+        $data = array(
+            'institution' => $institution,
+            'doc'         => $doc,
+            'doc_type'    => $doc_type,
+            'config'      => $cfg,
+            'autoprint'   => $autoprint
+        );
+        $sq_print_view = ($doc_type === 'question_paper') ? 'institution/question_paper_print' : 'institution/syllabus_print';
+        $this->load->view($sq_print_view, $data);
+    }
+
+    private function _handle_sq_pdf_upload($subdir, $field = 'pdf_file') {
+        if (empty($_FILES[$field]) || !isset($_FILES[$field]['error']) || intval($_FILES[$field]['error']) === UPLOAD_ERR_NO_FILE) {
+            return array('ok' => false, 'error' => 'Please select a PDF file to upload.');
+        }
+        $err = intval($_FILES[$field]['error']);
+        if ($err !== UPLOAD_ERR_OK) {
+            $msg_map = array(
+                UPLOAD_ERR_INI_SIZE   => 'File exceeds the PHP server upload limit.',
+                UPLOAD_ERR_FORM_SIZE  => 'File exceeds the allowed size limit.',
+                UPLOAD_ERR_PARTIAL    => 'The file was only partially uploaded. Please try again.',
+                UPLOAD_ERR_NO_FILE    => 'No file was uploaded.',
+                UPLOAD_ERR_NO_TMP_DIR => 'Server temporary folder is missing.',
+                UPLOAD_ERR_CANT_WRITE => 'Server failed to write the uploaded file.',
+                UPLOAD_ERR_EXTENSION  => 'Upload stopped by a PHP extension.'
+            );
+            return array('ok' => false, 'error' => isset($msg_map[$err]) ? $msg_map[$err] : ('Upload error code: ' . $err));
+        }
+
+        $tmp_name = (string)$_FILES[$field]['tmp_name'];
+        $orig_name = (string)$_FILES[$field]['name'];
+        $ext = strtolower(pathinfo($orig_name, PATHINFO_EXTENSION));
+        if ($ext !== 'pdf') {
+            return array('ok' => false, 'error' => 'Only PDF files (.pdf) are allowed.');
+        }
+        $size_bytes = @filesize($tmp_name);
+        if ($size_bytes !== false && $size_bytes > 20 * 1024 * 1024) {
+            return array('ok' => false, 'error' => 'PDF file is too large. Maximum allowed size is 20 MB.');
+        }
+        if (!is_uploaded_file($tmp_name)) {
+            return array('ok' => false, 'error' => 'Invalid upload request.');
+        }
+
+        // Verify PDF signature magic bytes (%PDF-)
+        $fh = @fopen($tmp_name, 'rb');
+        $sig = $fh ? fread($fh, 5) : '';
+        if ($fh) fclose($fh);
+        if ($sig !== '%PDF-') {
+            return array('ok' => false, 'error' => 'Uploaded file is not a valid PDF document.');
+        }
+
+        $dir = FCPATH . 'uploads/' . $subdir . '/';
+        if (!is_dir($dir)) {
+            @mkdir($dir, 0755, true);
+        }
+        $idx = $dir . 'index.html';
+        if (!file_exists($idx)) {
+            @file_put_contents($idx, '<!DOCTYPE html><html><head><title>403 Forbidden</title></head><body><h1>Directory access is forbidden.</h1></body></html>');
+        }
+
+        $new_name = 'doc_' . date('Ymd_His') . '_' . bin2hex(random_bytes(4)) . '.pdf';
+        $dest = $dir . $new_name;
+        if (!@move_uploaded_file($tmp_name, $dest)) {
+            return array('ok' => false, 'error' => 'Failed to save the uploaded PDF. Please check folder permissions.');
+        }
+
+        $size_kb = floatval(@filesize($dest) ?: ($size_bytes ?: 0)) / 1024;
+        $size_lbl = ($size_kb >= 1024) ? round($size_kb / 1024, 2) . ' MB' : round($size_kb, 1) . ' KB';
+        $safe_orig = preg_replace('/[^\w\s\.\-\(\)]+/u', '_', basename($orig_name));
+        if ($safe_orig === '') $safe_orig = 'document.pdf';
+
+        return array(
+            'ok'       => true,
+            'path'     => 'uploads/' . $subdir . '/' . $new_name,
+            'orig'     => $safe_orig,
+            'size_lbl' => $size_lbl
+        );
+    }
+
+    private function _sanitize_rich_html($html) {
+        $html = (string)$html;
+        $html = str_replace("\0", '', $html);
+        // Remove dangerous block elements with content
+        $html = preg_replace('#<(script|iframe|object|embed|applet|form|style|textarea|title|svg|math)\b[^>]*>.*?</\1>#is', '', $html);
+        // Remove self-closing / unclosed dangerous tags
+        $html = preg_replace('#<(script|iframe|object|embed|applet|form|style|textarea|title|svg|math|meta|link|base)\b[^>]*/?>#is', '', $html);
+        // Strip on* event handlers
+        $html = preg_replace('#\s+on[a-z0-9_-]+\s*=\s*("[^"]*"|\'[^\']*\'|[^\s>]+)#is', '', $html);
+        // Strip javascript:/vbscript:/data:text/html URLs in href/src
+        $html = preg_replace('#(href|src|xlink:href)\s*=\s*("\s*(?:javascript|vbscript|data\s*:\s*text/html)[^"]*"|\'\s*(?:javascript|vbscript|data\s*:\s*text/html)[^\']*\')#is', '$1="#"', $html);
+        // Strip style expression()/javascript
+        $html = preg_replace('#style\s*=\s*("[^"]*(?:expression|javascript:)[^"]*"|\'[^\']*(?:expression|javascript:)[^\']*\')#is', '', $html);
+        return trim($html);
     }
 }

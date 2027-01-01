@@ -230,6 +230,8 @@ $perm_to_plan_module_map = array(
     'academic_class_timetable'        => 'Academic',
     'academic_teacher_timetable'      => 'Academic',
     'student_promotion'               => 'Academic',
+    'syllabus'                        => 'Academic',
+    'question_paper'                  => 'Academic',
 
     // Admission
     'student_online_admission'        => 'Admission',
@@ -567,9 +569,9 @@ $can_view_module = function($module_keys) use ($is_super_or_inst_admin, $user_em
 
         <!-- Academic Management Dropdown Menu -->
         <?php 
-        $academic_perms = array('academic_classes', 'academic_section', 'academic_assign_class_teacher', 'academic_subject', 'academic_class_timetable', 'academic_teacher_timetable', 'student_promotion');
+        $academic_perms = array('academic_classes', 'academic_section', 'academic_assign_class_teacher', 'academic_subject', 'syllabus', 'academic_class_timetable', 'academic_teacher_timetable', 'student_promotion');
         if ($can_view_module($academic_perms)):
-            $academic_pages = array('academic_classes', 'academic_class', 'academic_assign_class_teacher', 'assign_class_teacher', 'academic_subjects', 'academic_subject', 'class_schedule', 'bulk_class_schedule', 'teacher_schedule', 'academic_promotion');
+            $academic_pages = array('academic_classes', 'academic_class', 'academic_assign_class_teacher', 'assign_class_teacher', 'academic_subjects', 'academic_subject', 'syllabus', 'syllabus_print', 'class_schedule', 'bulk_class_schedule', 'teacher_schedule', 'academic_promotion');
             $is_academic_active = in_array($current_page, $academic_pages);
         ?>
         <li class="menu-item <?php echo $is_academic_active ? 'open active' : ''; ?>">
@@ -611,6 +613,16 @@ $can_view_module = function($module_keys) use ($is_super_or_inst_admin, $user_em
                     </a>
                 </li>
                 <?php endif; ?>
+                <?php if ($can_view_module(array('syllabus', 'academic_subject'))): ?>
+                <li>
+                    <a href="<?php echo site_url('institution/syllabus'); ?>" class="submenu-link <?php echo in_array($current_page, array('syllabus', 'syllabus_print')) ? 'active' : ''; ?>" style="display: flex; align-items: center; justify-content: space-between; font-weight: 600; padding: 7px 10px;">
+                        <span style="display: flex; align-items: center; gap: 8px;">
+                            <i class="fa-solid fa-book-open-reader" style="font-size: 11px; color: #f59e0b;"></i> Syllabus
+                        </span>
+                        <i class="fa-solid fa-plus" style="font-size: 9px; opacity: 0.6;"></i>
+                    </a>
+                </li>
+                <?php endif; ?>
                 <?php if ($can_view_module('academic_class_timetable')): ?>
                 <li>
                     <a href="<?php echo site_url('institution/class_schedule'); ?>" class="submenu-link <?php echo ($current_page == 'class_schedule') ? 'active' : ''; ?>" style="display: flex; align-items: center; gap: 8px; font-weight: 600; padding: 7px 10px;">
@@ -640,7 +652,6 @@ $can_view_module = function($module_keys) use ($is_super_or_inst_admin, $user_em
             </ul>
         </li>
         <?php endif; ?>
-
 
         <!-- Attendance Dropdown Menu (Matches User Screenshot) -->
         <?php if ($can_view_module(array('att_student', 'att_employee', 'att_exam', 'att_report_student', 'att_report_employee', 'att_report_exam'))): ?>
@@ -845,9 +856,9 @@ $can_view_module = function($module_keys) use ($is_super_or_inst_admin, $user_em
         <div class="menu-category-title">Examinations &amp; Records</div>
 
         <!-- Exam Master Dropdown Menu (Matches User Screenshot) -->
-        <?php if ($can_view_module(array('exam_list', 'exam_timetable', 'exam_mark', 'exam_term', 'exam_hall', 'exam_grade', 'exam_distribution', 'exam_report_card', 'exam_tabulation_sheet', 'exam_progress_reports', 'exam_generate_position', 'exam_marksheet_template'))): ?>
+        <?php if ($can_view_module(array('exam_list', 'exam_timetable', 'exam_mark', 'exam_term', 'exam_hall', 'exam_grade', 'exam_distribution', 'exam_report_card', 'exam_tabulation_sheet', 'exam_progress_reports', 'exam_generate_position', 'exam_marksheet_template', 'question_paper'))): ?>
         <?php 
-        $exam_pages = array('exam_list', 'exam_schedule', 'exam_marks');
+        $exam_pages = array('exam_list', 'exam_schedule', 'exam_marks', 'question_paper', 'question_paper_print');
         $is_exam_active = in_array($current_page, $exam_pages);
         ?>
         <li class="menu-item <?php echo $is_exam_active ? 'open active' : ''; ?>">
@@ -884,6 +895,16 @@ $can_view_module = function($module_keys) use ($is_super_or_inst_admin, $user_em
                     <a href="<?php echo site_url('institution/exam_marks'); ?>" class="submenu-link <?php echo ($current_page == 'exam_marks') ? 'active' : ''; ?>" style="display: flex; align-items: center; justify-content: space-between; font-weight: 600; padding: 7px 10px;">
                         <span style="display: flex; align-items: center; gap: 8px;">
                             <i class="fa-solid fa-pen" style="font-size: 12px; color: #f59e0b;"></i> Marks
+                        </span>
+                        <i class="fa-solid fa-plus" style="font-size: 10px; color: #94a3b8;"></i>
+                    </a>
+                </li>
+                <?php endif; ?>
+                <?php if ($can_view_module(array('question_paper', 'exam_list'))): ?>
+                <li>
+                    <a href="<?php echo site_url('institution/question_paper'); ?>" class="submenu-link <?php echo in_array($current_page, array('question_paper', 'question_paper_print')) ? 'active' : ''; ?>" style="display: flex; align-items: center; justify-content: space-between; font-weight: 600; padding: 7px 10px;">
+                        <span style="display: flex; align-items: center; gap: 8px;">
+                            <i class="fa-solid fa-file-pen" style="font-size: 12px; color: #f59e0b;"></i> Question Paper
                         </span>
                         <i class="fa-solid fa-plus" style="font-size: 10px; color: #94a3b8;"></i>
                     </a>
