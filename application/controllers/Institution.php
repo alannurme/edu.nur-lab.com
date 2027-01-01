@@ -7513,12 +7513,15 @@ class Institution extends CI_Controller {
                 // Build exam marks totals map for merit ordering
                 $marks_map = array();
                 if ($roll_mode === 'merit' && $this->db->table_exists('exam_marks')) {
-                    $m_rows = $this->db->select('student_id, SUM(marks_obtained) as total_marks')
-                        ->where('institution_id', $institution->id)
-                        ->group_by('student_id')
-                        ->get('exam_marks')->result();
-                    foreach ($m_rows as $mr) {
-                        $marks_map[intval($mr->student_id)] = floatval($mr->total_marks);
+                    $m_col = $this->db->field_exists('obtained_marks', 'exam_marks') ? 'obtained_marks' : ($this->db->field_exists('marks_obtained', 'exam_marks') ? 'marks_obtained' : '');
+                    if ($m_col !== '') {
+                        $m_rows = $this->db->select("student_id, SUM({$m_col}) as total_marks")
+                            ->where('institution_id', $institution->id)
+                            ->group_by('student_id')
+                            ->get('exam_marks')->result();
+                        foreach ($m_rows as $mr) {
+                            $marks_map[intval($mr->student_id)] = floatval($mr->total_marks);
+                        }
                     }
                 }
 
@@ -7907,12 +7910,15 @@ class Institution extends CI_Controller {
 
         $marks_map = array();
         if ($this->db->table_exists('exam_marks')) {
-            $m_rows = $this->db->select('student_id, SUM(marks_obtained) as total_marks')
-                ->where('institution_id', $institution->id)
-                ->group_by('student_id')
-                ->get('exam_marks')->result();
-            foreach ($m_rows as $mr) {
-                $marks_map[intval($mr->student_id)] = floatval($mr->total_marks);
+            $m_col = $this->db->field_exists('obtained_marks', 'exam_marks') ? 'obtained_marks' : ($this->db->field_exists('marks_obtained', 'exam_marks') ? 'marks_obtained' : '');
+            if ($m_col !== '') {
+                $m_rows = $this->db->select("student_id, SUM({$m_col}) as total_marks")
+                    ->where('institution_id', $institution->id)
+                    ->group_by('student_id')
+                    ->get('exam_marks')->result();
+                foreach ($m_rows as $mr) {
+                    $marks_map[intval($mr->student_id)] = floatval($mr->total_marks);
+                }
             }
         }
 
