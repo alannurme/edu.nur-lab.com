@@ -571,7 +571,82 @@
                 </div>
 
                 <!-- Assignments Table -->
-                <div class="content-card">
+                <!-- Matrix Grid: Class x Section Teacher Assignment (Save All) -->
+            <?php
+                $matrix_assign = array();
+                foreach (($assignments ?? []) as $asg) {
+                    $matrix_assign[intval($asg->class_id)][intval($asg->section_id)] = intval($asg->teacher_id);
+                }
+                $secs_by_cls_m = array();
+                foreach (($sections ?? []) as $sc_m) {
+                    $secs_by_cls_m[intval($sc_m->class_id)][] = $sc_m;
+                }
+            ?>
+            <?php if (!empty($classes)): ?>
+                <div class="content-card" style="margin-bottom:20px;">
+                    <form method="POST" action="<?php echo site_url('institution/academic_assign_class_teacher'); ?>">
+                        <input type="hidden" name="action" value="save_all_matrix">
+                        <div style="padding:14px 20px; border-bottom:1px solid #e2e8f0; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; background:#fffbeb;">
+                            <div>
+                                <h3 style="margin:0; font-size:15px; font-weight:800; color:#92400e;"><i class="fa-solid fa-table-cells"></i> Bulk Class Teacher Matrix (Save All)</h3>
+                                <p style="margin:2px 0 0; font-size:12px; color:#78350f;">Assign teachers per Class &times; Section in one screen. Use "Apply to All" to set the same teacher across A, B, C in one click.</p>
+                            </div>
+                            <button type="submit" style="padding:9px 20px; border:none; border-radius:9px; background:#f59e0b; color:#fff; font-size:13px; font-weight:700; cursor:pointer;"><i class="fa-solid fa-floppy-disk"></i> Save All</button>
+                        </div>
+                        <div style="padding:16px 20px; overflow-x:auto;">
+                            <table style="width:100%; border-collapse:collapse; font-size:13px;" class="no-auto-enhance">
+                                <thead>
+                                    <tr style="background:#f8fafc; border-bottom:1px solid #e2e8f0;">
+                                        <th style="padding:10px 12px; text-align:left; width:170px;">Class</th>
+                                        <th style="padding:10px 12px; text-align:left;">Sections &amp; Assigned Teachers</th>
+                                        <th style="padding:10px 12px; text-align:right; width:210px;">1-Click Apply to All</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <?php foreach ($classes as $mc): $c_secs = $secs_by_cls_m[intval($mc->id)] ?? array(); ?>
+                                        <tr style="border-bottom:1px solid #f1f5f9;">
+                                            <td style="padding:10px 12px; font-weight:800; color:#0f172a; vertical-align:middle;"><?php echo htmlspecialchars((string)($mc->name ?? '')); ?></td>
+                                            <td style="padding:10px 12px;">
+                                                <div style="display:flex; flex-wrap:wrap; gap:10px;">
+                                                    <?php if (!empty($c_secs)): foreach ($c_secs as $ms): $cur_tid = $matrix_assign[intval($mc->id)][intval($ms->id)] ?? 0; ?>
+                                                        <label style="display:flex; flex-direction:column; gap:3px; min-width:170px; background:#f8fafc; border:1px solid #e2e8f0; padding:7px 9px; border-radius:8px;">
+                                                            <span style="font-size:11px; font-weight:800; color:#475569;">Section: <?php echo htmlspecialchars((string)($ms->name ?? '')); ?></span>
+                                                            <select name="matrix[<?php echo intval($mc->id); ?>][<?php echo intval($ms->id); ?>]" class="matrix-sel-<?php echo intval($mc->id); ?>" style="padding:5px 7px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px; background:#fff;">
+                                                                <option value="0">-- None --</option>
+                                                                <?php foreach (($teachers ?? []) as $mt): $mtn = trim(($mt->first_name ?? '') . ' ' . ($mt->last_name ?? '')); ?>
+                                                                    <option value="<?php echo intval($mt->id); ?>" <?php echo ($cur_tid === intval($mt->id)) ? 'selected' : ''; ?>><?php echo htmlspecialchars($mtn); ?></option>
+                                                                <?php endforeach; ?>
+                                                            </select>
+                                                        </label>
+                                                    <?php endforeach; else: $cur_tid = $matrix_assign[intval($mc->id)][0] ?? 0; ?>
+                                                        <select name="matrix[<?php echo intval($mc->id); ?>][0]" class="matrix-sel-<?php echo intval($mc->id); ?>" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px; background:#fff;">
+                                                            <option value="0">-- None --</option>
+                                                            <?php foreach (($teachers ?? []) as $mt): $mtn = trim(($mt->first_name ?? '') . ' ' . ($mt->last_name ?? '')); ?>
+                                                                <option value="<?php echo intval($mt->id); ?>" <?php echo ($cur_tid === intval($mt->id)) ? 'selected' : ''; ?>><?php echo htmlspecialchars($mtn); ?></option>
+                                                            <?php endforeach; ?>
+                                                        </select>
+                                                    <?php endif; ?>
+                                                </div>
+                                            </td>
+                                            <td style="padding:10px 12px; text-align:right; vertical-align:middle;">
+                                                <?php if (count($c_secs) > 1): ?>
+                                                    <button type="button" onclick="(function(){var list=document.querySelectorAll('.matrix-sel-<?php echo intval($mc->id); ?>'); if(!list.length) return; var v=list[0].value; list.forEach(function(s){s.value=v;});})()" style="padding:6px 10px; border:1px solid #fde68a; background:#fffbeb; color:#b45309; border-radius:7px; font-size:11.5px; font-weight:700; cursor:pointer; white-space:nowrap;">
+                                                        <i class="fa-solid fa-clone"></i> Copy 1st to All
+                                                    </button>
+                                                <?php else: ?>
+                                                    <span style="font-size:11px; color:#94a3b8;">—</span>
+                                                <?php endif; ?>
+                                            </td>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                        </div>
+                    </form>
+                </div>
+            <?php endif; ?>
+
+            <div class="content-card">
                     <div class="card-header-bar">
                         <h2 class="card-title-text">
                             <i class="fa-solid fa-list-check" style="color: #f59e0b;"></i>

@@ -673,6 +673,89 @@
                 </div>
             </div>
 
+            <?php if (!empty($grid_students) && !empty($exam_id) && !empty($class_id) && !empty($subject_id)): ?>
+                <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:14px; margin-bottom:20px; overflow:hidden; box-shadow:0 4px 16px -4px rgba(15,23,42,0.06);">
+                    <div style="padding:14px 20px; background:<?php echo !empty($active_exam_locked) ? '#fef2f2' : '#fffbeb'; ?>; border-bottom:1px solid <?php echo !empty($active_exam_locked) ? '#fecaca' : '#fde68a'; ?>; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+                        <div>
+                            <h3 style="margin:0; font-size:15px; font-weight:800; color:<?php echo !empty($active_exam_locked) ? '#991b1b' : '#92400e'; ?>;">
+                                <i class="fa-solid <?php echo !empty($active_exam_locked) ? 'fa-lock' : 'fa-keyboard'; ?>"></i>
+                                Fast Bulk Marks Entry (Max: <?php echo floatval($active_subject_max ?? 100); ?>)
+                                <?php if (!empty($active_exam_locked)): ?> — LOCKED (Published)<?php endif; ?>
+                            </h3>
+                            <div style="font-size:12px; color:#475569; margin-top:3px; font-weight:700;">
+                                Progress: <?php echo intval($grid_entered ?? 0); ?> / <?php echo intval($grid_total ?? 0); ?> students entered (<strong><?php echo floatval($grid_pct ?? 0); ?>%</strong>)
+                                <span style="display:inline-block; width:120px; height:7px; background:#e2e8f0; border-radius:999px; margin-left:8px; vertical-align:middle; overflow:hidden;">
+                                    <span style="display:block; height:100%; width:<?php echo min(100, floatval($grid_pct ?? 0)); ?>%; background:#10b981;"></span>
+                                </span>
+                            </div>
+                        </div>
+                        <?php if (empty($active_exam_locked)): ?>
+                            <form method="POST" action="<?php echo site_url('institution/exam_marks'); ?>" enctype="multipart/form-data" style="display:flex; align-items:center; gap:6px; margin:0;">
+                                <input type="hidden" name="action" value="import_marks_csv">
+                                <input type="hidden" name="exam_id" value="<?php echo intval($exam_id); ?>">
+                                <input type="hidden" name="class_id" value="<?php echo intval($class_id); ?>">
+                                <input type="hidden" name="section_id" value="<?php echo intval($section_id ?? 0); ?>">
+                                <input type="hidden" name="subject_id" value="<?php echo intval($subject_id); ?>">
+                                <input type="file" name="csv_file" accept=".csv" required style="font-size:11.5px; max-width:170px;">
+                                <button type="submit" style="padding:6px 11px; border:1px solid #bfdbfe; background:#eff6ff; color:#1d4ed8; border-radius:7px; font-size:12px; font-weight:700; cursor:pointer;"><i class="fa-solid fa-file-import"></i> Import CSV</button>
+                            </form>
+                        <?php endif; ?>
+                    </div>
+                    <form method="POST" action="<?php echo site_url('institution/exam_marks'); ?>">
+                        <input type="hidden" name="action" value="bulk_save_marks">
+                        <input type="hidden" name="exam_id" value="<?php echo intval($exam_id); ?>">
+                        <input type="hidden" name="class_id" value="<?php echo intval($class_id); ?>">
+                        <input type="hidden" name="section_id" value="<?php echo intval($section_id ?? 0); ?>">
+                        <input type="hidden" name="subject_id" value="<?php echo intval($subject_id); ?>">
+                        <div style="overflow-x:auto;">
+                            <table class="no-auto-enhance" style="width:100%; border-collapse:collapse; font-size:12.5px;">
+                                <thead>
+                                    <tr style="background:#f8fafc; border-bottom:1px solid #e2e8f0;">
+                                        <th style="padding:9px 12px; width:70px;">Roll</th>
+                                        <th style="padding:9px 12px; text-align:left;">Student</th>
+                                        <th style="padding:9px 12px; width:130px;">Marks (0–<?php echo floatval($active_subject_max ?? 100); ?>)</th>
+                                        <th style="padding:9px 12px; width:90px;">Absent</th>
+                                        <th style="padding:9px 12px; width:120px;">Grade / GPA</th>
+                                        <th style="padding:9px 12px; text-align:left;">Remarks</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <?php foreach ($grid_students as $gi => $gs):
+                                        $gm = $grid_marks[intval($gs->id)] ?? null;
+                                        $gm_val = $gm ? floatval($gm->obtained_marks) : '';
+                                        $gm_abs = ($gm && !empty($gm->is_absent));
+                                        $gm_rem = $gm ? (string)($gm->remarks ?? '') : '';
+                                    ?>
+                                        <tr style="border-bottom:1px solid #f1f5f9;">
+                                            <td style="padding:7px 12px; text-align:center; font-weight:700;"><?php echo htmlspecialchars((string)($gs->roll_no ?: '-')); ?></td>
+                                            <td style="padding:7px 12px; font-weight:700; color:#0f172a;"><?php echo htmlspecialchars(trim(($gs->first_name ?? '') . ' ' . ($gs->last_name ?? ''))); ?></td>
+                                            <td style="padding:7px 12px; text-align:center;">
+                                                <input type="number" step="0.5" min="0" max="<?php echo floatval($active_subject_max ?? 100); ?>" name="rows[<?php echo intval($gs->id); ?>][obtained_marks]" id="bm_<?php echo intval($gs->id); ?>" class="bulk-mark-inp" data-idx="<?php echo $gi; ?>" data-sid="<?php echo intval($gs->id); ?>" value="<?php echo $gm_abs ? '' : htmlspecialchars((string)$gm_val); ?>" <?php echo ($gm_abs || !empty($active_exam_locked)) ? 'disabled' : ''; ?> style="width:92px; padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px; font-weight:700; text-align:center;" oninput="calcBulkMarkGrade(<?php echo intval($gs->id); ?>)" onkeydown="bulkMarkKeyNav(event, <?php echo $gi; ?>)">
+                                            </td>
+                                            <td style="padding:7px 12px; text-align:center;">
+                                                <input type="checkbox" name="rows[<?php echo intval($gs->id); ?>][is_absent]" id="ba_<?php echo intval($gs->id); ?>" value="1" <?php echo $gm_abs ? 'checked' : ''; ?> <?php echo !empty($active_exam_locked) ? 'disabled' : ''; ?> onchange="toggleBulkMarkAbsent(<?php echo intval($gs->id); ?>)" style="width:16px; height:16px; cursor:pointer;">
+                                            </td>
+                                            <td style="padding:7px 12px; text-align:center; font-weight:800;" id="bg_<?php echo intval($gs->id); ?>">
+                                                <?php echo $gm ? htmlspecialchars(($gm->grade ?? '') . ' (' . number_format(floatval($gm->gpa ?? 0), 2) . ')') : '—'; ?>
+                                            </td>
+                                            <td style="padding:7px 12px;">
+                                                <input type="text" name="rows[<?php echo intval($gs->id); ?>][remarks]" value="<?php echo htmlspecialchars($gm_rem); ?>" <?php echo !empty($active_exam_locked) ? 'disabled' : ''; ?> placeholder="Optional" style="width:100%; max-width:200px; padding:5px 8px; border:1px solid #e2e8f0; border-radius:6px; font-size:12px;">
+                                            </td>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                        </div>
+                        <?php if (empty($active_exam_locked)): ?>
+                            <div style="padding:12px 20px; border-top:1px solid #e2e8f0; background:#f8fafc; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                                <span style="font-size:12px; color:#64748b; font-weight:600;">Tip: Press <strong>Enter</strong> or <strong>Tab</strong> to move to the next student row. CSV format: <code>roll_no, marks, absent(0/1), remarks</code></span>
+                                <button type="submit" style="padding:9px 22px; border:none; border-radius:9px; background:#f59e0b; color:#fff; font-size:13px; font-weight:700; cursor:pointer;"><i class="fa-solid fa-floppy-disk"></i> Save All Marks</button>
+                            </div>
+                        <?php endif; ?>
+                    </form>
+                </div>
+            <?php endif; ?>
+
             <!-- KPI Metric Summary Cards -->
             <?php 
                 $total_entries = count($marks_list);
@@ -1083,6 +1166,53 @@
             }
         }
     </script>
+<script>
+var BM_MAX = <?php echo floatval($active_subject_max ?? 100); ?>;
+function calcBulkMarkGrade(sid) {
+    var inp = document.getElementById('bm_' + sid);
+    var out = document.getElementById('bg_' + sid);
+    if (!inp || !out) return;
+    if (inp.value === '') { out.textContent = '—'; inp.style.borderColor = '#cbd5e1'; return; }
+    var v = parseFloat(inp.value);
+    if (isNaN(v) || v < 0 || v > BM_MAX) {
+        inp.style.borderColor = '#dc2626';
+        out.innerHTML = '<span style="color:#dc2626;">Max ' + BM_MAX + '!</span>';
+        return;
+    }
+    inp.style.borderColor = '#cbd5e1';
+    var pct = BM_MAX > 0 ? (v / BM_MAX) * 100 : 0;
+    var g = 'F', gpa = '0.00';
+    if (pct >= 80) { g = 'A+'; gpa = '5.00'; }
+    else if (pct >= 70) { g = 'A'; gpa = '4.00'; }
+    else if (pct >= 60) { g = 'A-'; gpa = '3.50'; }
+    else if (pct >= 50) { g = 'B'; gpa = '3.00'; }
+    else if (pct >= 40) { g = 'C'; gpa = '2.00'; }
+    else if (pct >= 33) { g = 'D'; gpa = '1.00'; }
+    out.textContent = g + ' (' + gpa + ')';
+}
+function toggleBulkMarkAbsent(sid) {
+    var cb = document.getElementById('ba_' + sid);
+    var inp = document.getElementById('bm_' + sid);
+    var out = document.getElementById('bg_' + sid);
+    if (!cb || !inp || !out) return;
+    if (cb.checked) {
+        inp.value = '';
+        inp.disabled = true;
+        out.innerHTML = '<span style="color:#dc2626;">AB (0.00)</span>';
+    } else {
+        inp.disabled = false;
+        out.textContent = '—';
+        inp.focus();
+    }
+}
+function bulkMarkKeyNav(e, idx) {
+    if (e.key === 'Enter') {
+        e.preventDefault();
+        var next = document.querySelector('.bulk-mark-inp[data-idx="' + (idx + 1) + '"]:not(:disabled)');
+        if (next) { next.focus(); next.select(); }
+    }
+}
+</script>
 <?php $this->load->view('institution/includes/footer'); ?>
 </body>
 </html>

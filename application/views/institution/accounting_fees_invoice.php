@@ -745,6 +745,87 @@
                 </div>
             </div>
 
+            <!-- Quick Collect Panel (Roll / Name / Phone Search -> Multi-Fee & Partial Pay) -->
+            <div class="content-card" style="margin-bottom: 22px; border: 1.5px solid #a7f3d0; background: linear-gradient(135deg, #f0fdf4 0%, #ffffff 60%);">
+                <div class="card-header-bar" style="background: transparent; border-bottom: 1px solid #d1fae5;">
+                    <div>
+                        <h2 class="card-header-title" style="color: #065f46;">
+                            <i class="fa-solid fa-bolt" style="color: #10b981;"></i>
+                            Quick Collect (Search by Roll / Name / Phone)
+                        </h2>
+                        <div style="font-size: 12px; color: #047857; margin-top: 2px;">Select a student to pay multiple months/fees together, apply partial payment or waiver, print receipt &amp; send SMS receipt.</div>
+                    </div>
+                    <div style="position: relative; min-width: 300px; flex: 1; max-width: 440px;">
+                        <i class="fa-solid fa-magnifying-glass" style="position:absolute; left:12px; top:50%; transform:translateY(-50%); color:#059669; font-size:13px;"></i>
+                        <input type="text" id="qcSearchInput" class="search-input-box" style="padding-left:36px; border-color:#6ee7b7; background:#fff;" placeholder="Type Roll No, Student Name, or Phone..." oninput="qcFilterStudents()" onfocus="qcFilterStudents()" autocomplete="off">
+                        <div id="qcDropdown" style="display:none; position:absolute; left:0; right:0; top:100%; margin-top:4px; background:#fff; border:1px solid #cbd5e1; border-radius:10px; box-shadow:0 12px 28px rgba(15,23,42,0.16); max-height:280px; overflow-y:auto; z-index:200;"></div>
+                    </div>
+                </div>
+                <div id="qcBody" style="display:none; padding: 16px 22px;">
+                    <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-bottom:12px; background:#ecfdf5; border:1px solid #a7f3d0; padding:10px 14px; border-radius:10px;">
+                        <div id="qcStudentInfo" style="font-size:13.5px; color:#064e3b; font-weight:700;"></div>
+                        <button type="button" class="btn-action-outline" style="padding:5px 12px; font-size:12px;" onclick="qcClearStudent()"><i class="fa-solid fa-xmark"></i> Close</button>
+                    </div>
+                    <form method="POST" action="<?php echo site_url('institution/accounting_fees_invoice'); ?>" id="qcPayForm">
+                        <input type="hidden" name="action" value="bulk_pay">
+                        <input type="hidden" name="print_after" id="qcPrintAfter" value="0">
+                        <div class="table-responsive-box" style="border:1px solid #e2e8f0; border-radius:10px; overflow:hidden; background:#fff;">
+                            <table class="custom-tbl" style="margin:0;">
+                                <thead>
+                                    <tr>
+                                        <th style="width:40px;"><input type="checkbox" id="qcCheckAll" checked onchange="qcToggleAll(this.checked)"></th>
+                                        <th>Invoice / Fee Item</th>
+                                        <th style="width:110px;">Due Date</th>
+                                        <th style="width:110px;">Due (৳)</th>
+                                        <th style="width:120px;">Discount (৳)</th>
+                                        <th style="width:180px;">Discount Reason</th>
+                                        <th style="width:130px;">Pay Now (৳)</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="qcDueRows"></tbody>
+                            </table>
+                        </div>
+                        <div style="display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end; justify-content:space-between; margin-top:14px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:12px 14px;">
+                            <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:flex-end;">
+                                <div>
+                                    <label style="display:block; font-size:11px; font-weight:700; color:#475569; margin-bottom:3px;">Payment Method</label>
+                                    <select name="payment_method" class="filter-select-input" style="min-width:140px;">
+                                        <option value="Cash">Cash</option>
+                                        <option value="bKash">bKash</option>
+                                        <option value="Nagad">Nagad</option>
+                                        <option value="Rocket">Rocket</option>
+                                        <option value="Bank Transfer">Bank Transfer</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label style="display:block; font-size:11px; font-weight:700; color:#475569; margin-bottom:3px;">Waiver Reason (Global)</label>
+                                    <input type="text" name="global_discount_reason" class="search-input-box" style="width:180px; padding-left:10px;" placeholder="e.g. Scholarship / Sibling">
+                                </div>
+                                <div>
+                                    <label style="display:block; font-size:11px; font-weight:700; color:#475569; margin-bottom:3px;">Remarks / Ref</label>
+                                    <input type="text" name="remarks" class="search-input-box" style="width:180px; padding-left:10px;" placeholder="Optional note">
+                                </div>
+                                <label style="display:inline-flex; align-items:center; gap:6px; font-size:12.5px; font-weight:700; color:#0f172a; padding-bottom:6px; cursor:pointer;">
+                                    <input type="checkbox" name="send_sms_receipt" value="1" checked> Send SMS Receipt
+                                </label>
+                            </div>
+                            <div style="display:flex; flex-wrap:wrap; gap:12px; align-items:center;">
+                                <div style="text-align:right; font-size:12px; color:#475569;">
+                                    <div>Selected: <strong id="qcSelCnt">0</strong> | Discount: <strong style="color:#dc2626;">৳<span id="qcTotDisc">0.00</span></strong></div>
+                                    <div style="font-size:15px; font-weight:800; color:#059669;">Total Paying: ৳<span id="qcTotPay">0.00</span></div>
+                                </div>
+                                <button type="submit" class="btn-pay-action" style="padding:9px 16px;" onclick="document.getElementById('qcPrintAfter').value='0'">
+                                    <i class="fa-solid fa-check"></i> Collect Payment
+                                </button>
+                                <button type="submit" class="btn-compose-primary" style="padding:9px 16px; background:linear-gradient(135deg,#2563eb,#1d4ed8);" onclick="document.getElementById('qcPrintAfter').value='1'">
+                                    <i class="fa-solid fa-print"></i> Collect &amp; Print Receipt
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
             <!-- Content Card -->
             <div class="content-card">
                 <div class="card-header-bar">
@@ -880,6 +961,15 @@
                                                         <i class="fa-solid fa-cash-register"></i> Collect
                                                     </button>
                                                 <?php endif; ?>
+                                                <?php if (floatval($inv->paid_amount ?? 0) > 0): ?>
+                                                    <form method="POST" action="<?php echo site_url('institution/accounting_fees_invoice'); ?>" style="display:inline; margin:0;" onsubmit="return confirm('Send SMS receipt to guardian for invoice <?php echo htmlspecialchars((string)($inv->invoice_no ?? '')); ?>?');">
+                                                        <input type="hidden" name="action" value="send_sms_receipt">
+                                                        <input type="hidden" name="invoice_id" value="<?php echo $inv->id; ?>">
+                                                        <button type="submit" class="btn-action-outline" style="padding:6px 10px; font-size:11.5px;" title="Send SMS Receipt">
+                                                            <i class="fa-solid fa-comment-sms" style="color:#059669;"></i> SMS
+                                                        </button>
+                                                    </form>
+                                                <?php endif; ?>
                                                 <form method="POST" action="<?php echo site_url('institution/accounting_fees_invoice'); ?>" style="display: inline; margin: 0;" onsubmit="return confirm('Are you sure you want to delete invoice <?php echo htmlspecialchars((string)($inv->invoice_no ?? '')); ?>? This will permanently delete the invoice record.');">
                                                     <input type="hidden" name="action" value="delete_invoice">
                                                     <input type="hidden" name="invoice_id" value="<?php echo $inv->id; ?>">
@@ -942,9 +1032,20 @@
                     <div style="font-size: 12.5px; color: #64748b; margin-top: 4px;" id="displayInvStudent">Student info & due balance</div>
                 </div>
 
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                    <div class="form-group-modal">
+                        <label for="modalPayAmount">Payment Amount (৳) <span style="color: #ef4444;">*</span></label>
+                        <input type="number" step="0.01" min="0" name="pay_amount" id="modalPayAmount" class="form-control-modal" required>
+                    </div>
+                    <div class="form-group-modal">
+                        <label for="modalPayDiscount">Discount / Waiver (৳)</label>
+                        <input type="number" step="0.01" min="0" name="discount" id="modalPayDiscount" class="form-control-modal" value="0" placeholder="0.00">
+                    </div>
+                </div>
+
                 <div class="form-group-modal">
-                    <label for="modalPayAmount">Payment Amount to Collect (৳) <span style="color: #ef4444;">*</span></label>
-                    <input type="number" step="0.01" name="pay_amount" id="modalPayAmount" class="form-control-modal" required>
+                    <label for="modalPayDiscountReason">Discount / Waiver Reason (Optional — actor is recorded)</label>
+                    <input type="text" name="discount_reason" id="modalPayDiscountReason" class="form-control-modal" placeholder="e.g. Merit Scholarship / Financial Aid / Sibling">
                 </div>
 
                 <div class="form-group-modal">
@@ -961,6 +1062,15 @@
                 <div class="form-group-modal">
                     <label for="receiptRemarks">Receipt Reference / Remarks</label>
                     <input type="text" name="remarks" id="receiptRemarks" class="form-control-modal" placeholder="e.g. Counter Money Receipt #MR-409">
+                </div>
+
+                <div style="display:flex; gap:18px; flex-wrap:wrap; margin-top:8px;">
+                    <label style="display:inline-flex; align-items:center; gap:6px; font-size:12.5px; font-weight:700; color:#0f172a; cursor:pointer;">
+                        <input type="checkbox" name="send_sms_receipt" value="1" checked> Send SMS Receipt
+                    </label>
+                    <label style="display:inline-flex; align-items:center; gap:6px; font-size:12.5px; font-weight:700; color:#1d4ed8; cursor:pointer;">
+                        <input type="checkbox" name="print_after" value="1"> Print Receipt after Save
+                    </label>
                 </div>
             </div>
 
@@ -1088,10 +1198,16 @@
                     </div>
                 </div>
 
-                <!-- Remarks -->
-                <div class="form-group-modal" style="margin-top: 10px;">
-                    <label class="form-label-modal">Remarks / Note</label>
-                    <input type="text" name="remarks" class="form-control-modal" placeholder="e.g. Monthly tuition fee for October">
+                <!-- Remarks & Discount Reason -->
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 10px;">
+                    <div class="form-group-modal">
+                        <label class="form-label-modal">Discount / Waiver Reason</label>
+                        <input type="text" name="discount_reason" class="form-control-modal" placeholder="e.g. Scholarship / Sibling">
+                    </div>
+                    <div class="form-group-modal">
+                        <label class="form-label-modal">Remarks / Note</label>
+                        <input type="text" name="remarks" class="form-control-modal" placeholder="e.g. Monthly tuition fee">
+                    </div>
                 </div>
             </div>
 
@@ -1106,6 +1222,116 @@
 </div>
 
 <script>
+const QC_STUDENTS = <?php echo json_encode($quick_students ?? [], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>;
+const QC_DUES = <?php echo json_encode($due_by_student ?? [], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>;
+
+function qcEsc(s) {
+    return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function qcFilterStudents() {
+    const q = (document.getElementById('qcSearchInput').value || '').trim().toLowerCase();
+    const dd = document.getElementById('qcDropdown');
+    const matches = QC_STUDENTS.filter(s => {
+        if (!q) return s.due_cnt > 0;
+        return (s.roll || '').toLowerCase().includes(q)
+            || (s.name || '').toLowerCase().includes(q)
+            || (s.phone || '').toLowerCase().includes(q)
+            || (s.class || '').toLowerCase().includes(q);
+    }).slice(0, 25);
+
+    if (!matches.length) {
+        dd.innerHTML = '<div style="padding:12px 14px; font-size:12.5px; color:#64748b;">No matching student found.</div>';
+        dd.style.display = 'block';
+        return;
+    }
+    dd.innerHTML = matches.map(s => `
+        <div onclick="qcSelectStudent(${s.id})" style="padding:10px 14px; cursor:pointer; border-bottom:1px solid #f1f5f9; display:flex; justify-content:space-between; align-items:center;" onmouseover="this.style.background='#f0fdf4'" onmouseout="this.style.background='#fff'">
+            <div>
+                <div style="font-weight:700; font-size:13px; color:#0f172a;">${qcEsc(s.name)} <span style="color:#059669;">(Roll: ${qcEsc(s.roll || '-')})</span></div>
+                <div style="font-size:11.5px; color:#64748b;">${qcEsc(s.class)}${s.section ? ' - ' + qcEsc(s.section) : ''} &bull; ${qcEsc(s.phone || 'No phone')}</div>
+            </div>
+            <div style="text-align:right; font-size:12px;">
+                <strong style="color:${s.due_sum > 0 ? '#dc2626' : '#16a34a'};">৳${Number(s.due_sum).toFixed(2)}</strong>
+                <div style="font-size:10.5px; color:#64748b;">${s.due_cnt} due</div>
+            </div>
+        </div>
+    `).join('');
+    dd.style.display = 'block';
+}
+
+function qcSelectStudent(id) {
+    document.getElementById('qcDropdown').style.display = 'none';
+    const st = QC_STUDENTS.find(x => x.id === id);
+    if (!st) return;
+    const dues = QC_DUES[id] || [];
+    document.getElementById('qcSearchInput').value = st.name + ' (Roll: ' + (st.roll || '-') + ')';
+    document.getElementById('qcStudentInfo').innerHTML = `${qcEsc(st.name)} &bull; Roll: #${qcEsc(st.roll || '-')} &bull; ${qcEsc(st.class)}${st.section ? ' (' + qcEsc(st.section) + ')' : ''} &bull; Guardian: ${qcEsc(st.guardian || 'Guardian')} (${qcEsc(st.phone || 'No phone')})`;
+    const tbody = document.getElementById('qcDueRows');
+    if (!dues.length) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:18px; color:#16a34a; font-weight:700;">Zero due invoices for this student!</td></tr>';
+    } else {
+        tbody.innerHTML = dues.map(d => `
+            <tr>
+                <td><input type="checkbox" name="invoice_ids[]" value="${d.id}" class="qc-inv-chk" data-due="${d.due_amount}" checked onchange="qcRecalc()"></td>
+                <td>
+                    <div style="font-weight:700; color:#0f172a; font-size:13px;">${qcEsc(d.title)}</div>
+                    <div style="font-size:11px; color:#64748b;">${qcEsc(d.invoice_no)}</div>
+                </td>
+                <td style="font-size:12px;">${qcEsc(d.due_date || '-')}</td>
+                <td style="font-weight:800; color:#dc2626;">৳${Number(d.due_amount).toFixed(2)}</td>
+                <td><input type="number" step="0.01" min="0" max="${d.due_amount}" name="discounts[${d.id}]" class="search-input-box qc-disc" data-id="${d.id}" data-due="${d.due_amount}" value="0" style="padding-left:8px; width:100px;" oninput="qcOnDisc(this)"></td>
+                <td><input type="text" name="discount_reasons[${d.id}]" class="search-input-box" placeholder="Reason..." style="padding-left:8px;"></td>
+                <td><input type="number" step="0.01" min="0" max="${d.due_amount}" name="pay_amounts[${d.id}]" id="qcPay_${d.id}" class="search-input-box qc-pay" value="${Number(d.due_amount).toFixed(2)}" style="padding-left:8px; width:110px; font-weight:700;" oninput="qcRecalc()"></td>
+            </tr>
+        `).join('');
+    }
+    document.getElementById('qcBody').style.display = 'block';
+    document.getElementById('qcCheckAll').checked = true;
+    qcRecalc();
+}
+
+function qcOnDisc(el) {
+    const id = el.dataset.id;
+    const due = parseFloat(el.dataset.due || 0);
+    const disc = Math.max(0, Math.min(due, parseFloat(el.value || 0)));
+    const payEl = document.getElementById('qcPay_' + id);
+    if (payEl) payEl.value = Math.max(0, due - disc).toFixed(2);
+    qcRecalc();
+}
+
+function qcToggleAll(checked) {
+    document.querySelectorAll('.qc-inv-chk').forEach(cb => cb.checked = checked);
+    qcRecalc();
+}
+
+function qcRecalc() {
+    let cnt = 0, totDisc = 0, totPay = 0;
+    document.querySelectorAll('.qc-inv-chk').forEach(cb => {
+        if (!cb.checked) return;
+        cnt++;
+        const id = cb.value;
+        const dEl = document.querySelector('.qc-disc[data-id="' + id + '"]');
+        const pEl = document.getElementById('qcPay_' + id);
+        totDisc += Math.max(0, parseFloat(dEl ? dEl.value : 0) || 0);
+        totPay  += Math.max(0, parseFloat(pEl ? pEl.value : 0) || 0);
+    });
+    document.getElementById('qcSelCnt').textContent = cnt;
+    document.getElementById('qcTotDisc').textContent = totDisc.toFixed(2);
+    document.getElementById('qcTotPay').textContent = totPay.toFixed(2);
+}
+
+function qcClearStudent() {
+    document.getElementById('qcBody').style.display = 'none';
+    document.getElementById('qcSearchInput').value = '';
+}
+
+document.addEventListener('click', function(e) {
+    const dd = document.getElementById('qcDropdown');
+    const inp = document.getElementById('qcSearchInput');
+    if (dd && inp && !dd.contains(e.target) && e.target !== inp) dd.style.display = 'none';
+});
+
 function openCreateInvoiceModal() {
     document.getElementById('createInvoiceModal').style.display = 'flex';
 }

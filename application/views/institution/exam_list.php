@@ -820,9 +820,25 @@
                                                 <i class="fa-solid <?php echo $icon_cls; ?>"></i>
                                                 <?php echo ucfirst($st); ?>
                                             </span>
+                                            <?php if (!empty($ex->is_locked)): ?>
+                                                <span class="badge-status" style="background:#fef2f2; color:#dc2626; margin-left:4px;">
+                                                    <i class="fa-solid fa-lock"></i> Locked
+                                                </span>
+                                            <?php endif; ?>
                                         </td>
                                         <td style="text-align: right;">
                                             <div class="action-btn-group">
+                                                <button type="button" class="action-btn" style="background:#eff6ff; color:#1d4ed8;" title="Clone Exam" onclick="openCloneExamModal(<?php echo intval($ex->id); ?>, '<?php echo htmlspecialchars(addslashes($ex->name ?? 'Exam')); ?>')">
+                                                    <i class="fa-solid fa-copy"></i>
+                                                </button>
+                                                <form method="POST" action="<?php echo site_url('institution/exam_list'); ?>" style="display:inline-block; margin:0;" onsubmit="return confirm('<?php echo !empty($ex->is_locked) ? 'Unlock this exam for marks editing?' : 'Publish & Lock this exam? Marks entry will be locked.'; ?>');">
+                                                    <input type="hidden" name="action" value="toggle_lock">
+                                                    <input type="hidden" name="id" value="<?php echo intval($ex->id); ?>">
+                                                    <input type="hidden" name="is_locked" value="<?php echo !empty($ex->is_locked) ? '0' : '1'; ?>">
+                                                    <button type="submit" class="action-btn" style="background:<?php echo !empty($ex->is_locked) ? '#dcfce7; color:#15803d;' : '#fef3c7; color:#b45309;'; ?>" title="<?php echo !empty($ex->is_locked) ? 'Unlock Exam' : 'Publish &amp; Lock Exam'; ?>">
+                                                        <i class="fa-solid <?php echo !empty($ex->is_locked) ? 'fa-lock-open' : 'fa-lock'; ?>"></i>
+                                                    </button>
+                                                </form>
                                                 <button type="button" class="action-btn edit-btn" title="Edit Exam" onclick='openEditModal(<?php echo json_encode($ex, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP); ?>)'>
                                                     <i class="fa-solid fa-pen-to-square"></i>
                                                 </button>
@@ -969,5 +985,53 @@
             }
         }
     </script>
+<!-- Clone Exam Modal (with Term Presets: First / Second / Final) -->
+<div id="cloneExamModal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.65); z-index:99999; align-items:center; justify-content:center; padding:20px;">
+    <div style="background:#fff; width:100%; max-width:460px; border-radius:14px; overflow:hidden; box-shadow:0 25px 50px -12px rgba(15,23,42,0.25);">
+        <div style="padding:16px 20px; border-bottom:1px solid #e2e8f0; display:flex; align-items:center; justify-content:space-between; background:#f8fafc;">
+            <h3 style="margin:0; font-size:15.5px; font-weight:800; color:#0f172a;"><i class="fa-solid fa-copy" style="color:#2563eb;"></i> Clone Exam</h3>
+            <button type="button" onclick="document.getElementById('cloneExamModal').style.display='none'" style="background:none; border:none; font-size:20px; color:#64748b; cursor:pointer;">&times;</button>
+        </div>
+        <form method="POST" action="<?php echo site_url('institution/exam_list'); ?>" style="padding:20px;">
+            <input type="hidden" name="action" value="clone_exam">
+            <input type="hidden" name="source_exam_id" id="cloneExamSrcId" value="">
+            <div id="cloneExamSrcLabel" style="font-size:12.5px; font-weight:700; color:#1e40af; background:#eff6ff; padding:8px 12px; border-radius:8px; margin-bottom:12px;"></div>
+            <div style="margin-bottom:12px;">
+                <label style="display:block; font-size:12px; font-weight:700; margin-bottom:4px;">New Exam Name *</label>
+                <input type="text" name="new_name" id="cloneExamNewName" required style="width:100%; padding:9px 12px; border:1px solid #cbd5e1; border-radius:8px; box-sizing:border-box;">
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px;">
+                <div>
+                    <label style="display:block; font-size:12px; font-weight:700; margin-bottom:4px;">Term Preset</label>
+                    <select name="new_term" style="width:100%; padding:9px 10px; border:1px solid #cbd5e1; border-radius:8px;">
+                        <option value="First Term">First Term</option>
+                        <option value="Second Term">Second Term</option>
+                        <option value="Final Term">Final Term</option>
+                    </select>
+                </div>
+                <div>
+                    <label style="display:block; font-size:12px; font-weight:700; margin-bottom:4px;">Session</label>
+                    <input type="text" name="new_session" value="<?php echo date('Y'); ?>" style="width:100%; padding:9px 12px; border:1px solid #cbd5e1; border-radius:8px; box-sizing:border-box;">
+                </div>
+            </div>
+            <label style="display:inline-flex; align-items:center; gap:7px; font-size:12.5px; font-weight:700; color:#334155; margin-bottom:16px; cursor:pointer;">
+                <input type="checkbox" name="copy_schedules" value="1" checked style="width:15px; height:15px;">
+                Also copy all Exam Schedules
+            </label>
+            <div style="display:flex; justify-content:flex-end; gap:8px;">
+                <button type="button" onclick="document.getElementById('cloneExamModal').style.display='none'" style="padding:8px 16px; border:1px solid #cbd5e1; background:#fff; border-radius:8px; font-weight:600; cursor:pointer;">Cancel</button>
+                <button type="submit" style="padding:8px 18px; border:none; background:#f59e0b; color:#fff; border-radius:8px; font-weight:700; cursor:pointer;">Clone Exam</button>
+            </div>
+        </form>
+    </div>
+</div>
+<script>
+function openCloneExamModal(id, name) {
+    document.getElementById('cloneExamSrcId').value = id;
+    document.getElementById('cloneExamSrcLabel').textContent = 'Cloning from: ' + name;
+    document.getElementById('cloneExamNewName').value = name + ' (Copy)';
+    document.getElementById('cloneExamModal').style.display = 'flex';
+}
+</script>
 </body>
 </html>

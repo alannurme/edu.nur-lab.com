@@ -666,15 +666,29 @@
                                     Date: <?php echo date('d M, Y', strtotime($attendance_date)); ?>
                                 </span>
                             </h2>
-                            <div style="display: flex; align-items: center; gap: 8px;">
-                                <label style="font-size: 12px; font-weight: 700; color: #475569;">Period:</label>
-                                <select name="period_no" class="form-control" style="width: 120px; padding: 6px 10px; font-size: 12px;">
-                                    <option value="Period 1">Period 1</option>
-                                    <option value="Period 2">Period 2</option>
-                                    <option value="Period 3">Period 3</option>
-                                    <option value="Period 4">Period 4</option>
-                                    <option value="Period 5">Period 5</option>
+                            <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                                <label style="font-size: 12px; font-weight: 700; color: #475569;">Period (<?php echo htmlspecialchars($day_name ?? date('l', strtotime($attendance_date))); ?>):</label>
+                                <select name="period_no" id="routinePeriodSelect" class="form-control" style="width: auto; min-width: 190px; padding: 6px 10px; font-size: 12px;" onchange="applyRoutinePeriod(this)">
+                                    <?php if (!empty($routine_periods)): ?>
+                                        <option value="">-- Choose from Routine --</option>
+                                        <?php foreach ($routine_periods as $pi => $rp):
+                                            $p_lbl = 'Period ' . ($pi + 1) . ' (' . substr((string)$rp->start_time, 0, 5) . '-' . substr((string)$rp->end_time, 0, 5) . ') — ' . ($rp->subject_name ?: 'Subject');
+                                        ?>
+                                            <option value="Period <?php echo $pi + 1; ?>" data-subject-id="<?php echo intval($rp->subject_id); ?>" data-teacher="<?php echo htmlspecialchars((string)($rp->teacher_name ?? '')); ?>" <?php echo (intval($subject_id) === intval($rp->subject_id)) ? 'selected' : ''; ?>>
+                                                <?php echo htmlspecialchars($p_lbl); ?>
+                                            </option>
+                                        <?php endforeach; ?>
+                                    <?php else: ?>
+                                        <option value="Period 1">Period 1</option>
+                                        <option value="Period 2">Period 2</option>
+                                        <option value="Period 3">Period 3</option>
+                                        <option value="Period 4">Period 4</option>
+                                        <option value="Period 5">Period 5</option>
+                                    <?php endif; ?>
                                 </select>
+                                <span id="routineTeacherBadge" style="display:none; font-size:12px; font-weight:700; color:#1d4ed8; background:#eff6ff; border:1px solid #bfdbfe; padding:4px 10px; border-radius:999px;">
+                                    <i class="fa-solid fa-chalkboard-user"></i> <span id="routineTeacherName"></span>
+                                </span>
                             </div>
                         </div>
                         
@@ -815,6 +829,36 @@
             }
         }
     </script>
+<script>
+function applyRoutinePeriod(sel) {
+    if (!sel) return;
+    var opt = sel.options[sel.selectedIndex];
+    var badge = document.getElementById('routineTeacherBadge');
+    var nameEl = document.getElementById('routineTeacherName');
+    if (!opt) return;
+    var teacher = opt.getAttribute('data-teacher') || '';
+    var subId = opt.getAttribute('data-subject-id') || '';
+    if (teacher && badge && nameEl) {
+        nameEl.textContent = teacher;
+        badge.style.display = 'inline-flex';
+    } else if (badge) {
+        badge.style.display = 'none';
+    }
+    // Sync hidden subject_id inside POST form and filter form if changed
+    if (subId) {
+        var postSub = document.querySelector('form input[name="action"][value="mark_subject_attendance"]')?.form?.querySelector('input[name="subject_id"]');
+        var filterSub = document.querySelector('select[name="subject_id"]');
+        if (filterSub && String(filterSub.value) !== String(subId)) {
+            if (postSub) postSub.value = subId;
+            filterSub.value = subId;
+        }
+    }
+}
+document.addEventListener('DOMContentLoaded', function() {
+    var sel = document.getElementById('routinePeriodSelect');
+    if (sel) applyRoutinePeriod(sel);
+});
+</script>
 <?php $this->load->view('institution/includes/footer'); ?>
 </body>
 </html>

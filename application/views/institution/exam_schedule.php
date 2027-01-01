@@ -667,6 +667,12 @@
                     <p class="page-subtitle">Manage examination timetables, room allocation, and marks distribution for <strong><?php echo htmlspecialchars(!empty($institution->school_name) ? $institution->school_name : ($institution->branch_name ?: 'Branch')); ?></strong></p>
                 </div>
                 <div class="header-actions">
+                    <button type="button" class="btn-action-outline" style="background:#fffbeb; border-color:#fde68a; color:#92400e;" onclick="document.getElementById('bulkExamSchedModal').style.display='flex'; buildBulkExamRows();">
+                        <i class="fa-solid fa-table-cells"></i> Bulk Schedule Grid
+                    </button>
+                    <button type="button" class="btn-action-outline" onclick="document.getElementById('copyExamSchedModal').style.display='flex'">
+                        <i class="fa-solid fa-copy"></i> Copy to Class
+                    </button>
                     <a href="<?php echo site_url('institution/exam_list'); ?>" class="btn-action-outline">
                         <i class="fa-solid fa-file-signature text-amber-500"></i> Exam Masters
                     </a>
@@ -1055,6 +1061,158 @@
             }
         }
     </script>
+<!-- Bulk Exam Schedule Grid Modal (auto consecutive dates skipping Friday + Invigilator conflict warning) -->
+<div id="bulkExamSchedModal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.65); z-index:99999; align-items:center; justify-content:center; padding:16px;">
+    <div style="background:#fff; width:100%; max-width:1060px; max-height:92vh; overflow:hidden; display:flex; flex-direction:column; border-radius:14px; box-shadow:0 25px 50px -12px rgba(15,23,42,0.3);">
+        <div style="padding:14px 20px; border-bottom:1px solid #e2e8f0; display:flex; align-items:center; justify-content:space-between; background:#fffbeb;">
+            <h3 style="margin:0; font-size:15.5px; font-weight:800; color:#92400e;"><i class="fa-solid fa-table-cells"></i> Bulk Exam Schedule Builder (Auto Dates, Skip Friday)</h3>
+            <button type="button" onclick="document.getElementById('bulkExamSchedModal').style.display='none'" style="background:none; border:none; font-size:22px; color:#64748b; cursor:pointer;">&times;</button>
+        </div>
+        <form method="POST" action="<?php echo site_url('institution/exam_schedule'); ?>" style="display:flex; flex-direction:column; overflow:hidden; flex:1;">
+            <input type="hidden" name="action" value="bulk_save_schedule">
+            <div style="padding:14px 20px; border-bottom:1px solid #e2e8f0; display:flex; flex-wrap:wrap; gap:10px; align-items:end; background:#f8fafc;">
+                <div>
+                    <label style="display:block; font-size:11px; font-weight:700; color:#475569;">Exam *</label>
+                    <select name="exam_id" required style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:7px; font-size:12.5px;">
+                        <?php foreach (($exams ?? []) as $ex): ?>
+                            <option value="<?php echo intval($ex->id); ?>" <?php echo (intval($exam_id ?? 0) === intval($ex->id)) ? 'selected' : ''; ?>><?php echo htmlspecialchars((string)($ex->name ?? '')); ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <div>
+                    <label style="display:block; font-size:11px; font-weight:700; color:#475569;">Class *</label>
+                    <select name="class_id" id="bulkSchedClass" required onchange="buildBulkExamRows()" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:7px; font-size:12.5px;">
+                        <?php foreach (($classes ?? []) as $cl): ?>
+                            <option value="<?php echo intval($cl->id); ?>" <?php echo (intval($class_id ?? 0) === intval($cl->id)) ? 'selected' : ''; ?>><?php echo htmlspecialchars((string)($cl->name ?? '')); ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <div>
+                    <label style="display:block; font-size:11px; font-weight:700; color:#475569;">Start Date (auto skips Friday)</label>
+                    <input type="date" id="bulkSchedStart" value="<?php echo date('Y-m-d'); ?>" onchange="applyBulkExamDates()" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:7px; font-size:12.5px;">
+                </div>
+                <div>
+                    <label style="display:block; font-size:11px; font-weight:700; color:#475569;">Default Time</label>
+                    <input type="time" id="bulkSchedSt" value="10:00" style="padding:5px 8px; border:1px solid #cbd5e1; border-radius:7px; font-size:12px;"> –
+                    <input type="time" id="bulkSchedEn" value="13:00" style="padding:5px 8px; border:1px solid #cbd5e1; border-radius:7px; font-size:12px;">
+                </div>
+                <button type="button" onclick="applyBulkExamDates()" style="padding:7px 12px; border:1px solid #fde68a; background:#fffbeb; color:#b45309; border-radius:7px; font-size:12px; font-weight:700; cursor:pointer;"><i class="fa-solid fa-wand-magic-sparkles"></i> Auto Dates</button>
+            </div>
+            <div style="overflow:auto; padding:12px 20px; flex:1;">
+                <table class="no-auto-enhance" style="width:100%; border-collapse:collapse; font-size:12.5px;">
+                    <thead>
+                        <tr style="background:#f8fafc; border-bottom:1px solid #e2e8f0;">
+                            <th style="padding:8px; text-align:left;">Subject</th>
+                            <th style="padding:8px;">Date</th>
+                            <th style="padding:8px;">Start</th>
+                            <th style="padding:8px;">End</th>
+                            <th style="padding:8px;">Room</th>
+                            <th style="padding:8px;">Full</th>
+                            <th style="padding:8px;">Pass</th>
+                            <th style="padding:8px;">Invigilator</th>
+                        </tr>
+                    </thead>
+                    <tbody id="bulkExamRowsBody"></tbody>
+                </table>
+            </div>
+            <div style="padding:12px 20px; border-top:1px solid #e2e8f0; display:flex; justify-content:flex-end; gap:10px; background:#f8fafc;">
+                <button type="button" onclick="document.getElementById('bulkExamSchedModal').style.display='none'" style="padding:8px 16px; border:1px solid #cbd5e1; background:#fff; border-radius:8px; font-weight:700; cursor:pointer;">Cancel</button>
+                <button type="submit" style="padding:8px 20px; border:none; background:#f59e0b; color:#fff; border-radius:8px; font-weight:700; cursor:pointer;"><i class="fa-solid fa-floppy-disk"></i> Save All Schedules</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Copy Schedule to Another Class Modal -->
+<div id="copyExamSchedModal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.65); z-index:99999; align-items:center; justify-content:center; padding:20px;">
+    <div style="background:#fff; width:100%; max-width:440px; border-radius:14px; overflow:hidden; box-shadow:0 25px 50px -12px rgba(15,23,42,0.25);">
+        <div style="padding:16px 20px; border-bottom:1px solid #e2e8f0; display:flex; align-items:center; justify-content:space-between; background:#f8fafc;">
+            <h3 style="margin:0; font-size:15px; font-weight:800; color:#0f172a;"><i class="fa-solid fa-copy" style="color:#2563eb;"></i> Copy Exam Schedule to Class</h3>
+            <button type="button" onclick="document.getElementById('copyExamSchedModal').style.display='none'" style="background:none; border:none; font-size:20px; color:#64748b; cursor:pointer;">&times;</button>
+        </div>
+        <form method="POST" action="<?php echo site_url('institution/exam_schedule'); ?>" style="padding:20px;">
+            <input type="hidden" name="action" value="copy_schedule">
+            <div style="margin-bottom:12px;">
+                <label style="display:block; font-size:12px; font-weight:700; margin-bottom:4px;">Exam *</label>
+                <select name="exam_id" required style="width:100%; padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px;">
+                    <?php foreach (($exams ?? []) as $ex): ?>
+                        <option value="<?php echo intval($ex->id); ?>"><?php echo htmlspecialchars((string)($ex->name ?? '')); ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div style="margin-bottom:12px;">
+                <label style="display:block; font-size:12px; font-weight:700; margin-bottom:4px;">From Class *</label>
+                <select name="from_class_id" required style="width:100%; padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px;">
+                    <?php foreach (($classes ?? []) as $cl): ?>
+                        <option value="<?php echo intval($cl->id); ?>"><?php echo htmlspecialchars((string)($cl->name ?? '')); ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div style="margin-bottom:16px;">
+                <label style="display:block; font-size:12px; font-weight:700; margin-bottom:4px;">To Class *</label>
+                <select name="to_class_id" required style="width:100%; padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px;">
+                    <?php foreach (($classes ?? []) as $cl): ?>
+                        <option value="<?php echo intval($cl->id); ?>"><?php echo htmlspecialchars((string)($cl->name ?? '')); ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div style="display:flex; justify-content:flex-end; gap:8px;">
+                <button type="button" onclick="document.getElementById('copyExamSchedModal').style.display='none'" style="padding:8px 16px; border:1px solid #cbd5e1; background:#fff; border-radius:8px; font-weight:600; cursor:pointer;">Cancel</button>
+                <button type="submit" style="padding:8px 18px; border:none; background:#f59e0b; color:#fff; border-radius:8px; font-weight:700; cursor:pointer;">Copy Schedule</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+var EX_SUBS = <?php echo json_encode(array_map(function($s) { return array('id' => intval($s->id), 'class_id' => intval($s->class_id), 'name' => (string)$s->name, 'full_mark' => floatval($s->full_mark ?? 100), 'pass_mark' => floatval($s->pass_mark ?? 33)); }, $subjects ?? array())); ?>;
+var EX_TEACHERS = <?php echo json_encode(array_map(function($t) { return trim(($t->first_name ?? '') . ' ' . ($t->last_name ?? '')); }, $teachers ?? array())); ?>;
+
+function nextNonFriday(d) {
+    while (d.getDay() === 5) { d.setDate(d.getDate() + 1); } // skip Friday
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+
+function buildBulkExamRows() {
+    var cid = document.getElementById('bulkSchedClass').value;
+    var body = document.getElementById('bulkExamRowsBody');
+    var list = EX_SUBS.filter(function(s) { return String(s.class_id) === String(cid); });
+    if (!list.length) {
+        body.innerHTML = '<tr><td colspan="8" style="padding:18px; text-align:center; color:#64748b;">No subjects found for this class.</td></tr>';
+        return;
+    }
+    var stDef = document.getElementById('bulkSchedSt').value || '10:00';
+    var enDef = document.getElementById('bulkSchedEn').value || '13:00';
+    var tOpts = '<option value="">-- Optional --</option>' + EX_TEACHERS.filter(Boolean).map(function(n) {
+        var e = n.replace(/</g, '&lt;').replace(/"/g, '&quot;');
+        return '<option value="' + e + '">' + e + '</option>';
+    }).join('');
+    body.innerHTML = list.map(function(s, i) {
+        return '<tr style="border-bottom:1px solid #f1f5f9;">' +
+            '<td style="padding:6px 8px; font-weight:700;">' + s.name.replace(/</g, '&lt;') + '<input type="hidden" name="rows[' + i + '][subject_id]" value="' + s.id + '"></td>' +
+            '<td style="padding:6px 4px;"><input type="date" name="rows[' + i + '][exam_date]" class="bk-ex-date" style="padding:4px 6px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px;"></td>' +
+            '<td style="padding:6px 4px;"><input type="time" name="rows[' + i + '][start_time]" value="' + stDef + '" style="padding:4px 6px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px;"></td>' +
+            '<td style="padding:6px 4px;"><input type="time" name="rows[' + i + '][end_time]" value="' + enDef + '" style="padding:4px 6px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px;"></td>' +
+            '<td style="padding:6px 4px;"><input type="text" name="rows[' + i + '][room_no]" value="Room 101" style="width:90px; padding:4px 6px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px;"></td>' +
+            '<td style="padding:6px 4px;"><input type="number" name="rows[' + i + '][full_marks]" value="' + (s.full_mark || 100) + '" style="width:62px; padding:4px 6px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px;"></td>' +
+            '<td style="padding:6px 4px;"><input type="number" name="rows[' + i + '][pass_marks]" value="' + (s.pass_mark || 33) + '" style="width:62px; padding:4px 6px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px;"></td>' +
+            '<td style="padding:6px 4px;"><select name="rows[' + i + '][invigilator]" style="max-width:140px; padding:4px 6px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px;">' + tOpts + '</select></td>' +
+            '</tr>';
+    }).join('');
+    applyBulkExamDates();
+}
+
+function applyBulkExamDates() {
+    var startStr = document.getElementById('bulkSchedStart').value;
+    if (!startStr) return;
+    var parts = startStr.split('-');
+    var cur = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+    document.querySelectorAll('.bk-ex-date').forEach(function(inp) {
+        inp.value = nextNonFriday(cur);
+        cur.setDate(cur.getDate() + 1);
+    });
+}
+</script>
 <?php $this->load->view('institution/includes/footer'); ?>
 </body>
 </html>

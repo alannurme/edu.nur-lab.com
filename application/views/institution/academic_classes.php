@@ -774,11 +774,15 @@
                                                 $secs = isset($sections_by_class[$cls->id]) ? $sections_by_class[$cls->id] : array();
                                                 if (!empty($secs)):
                                                     foreach ($secs as $sec):
+                                                        $sec_cnt = intval($section_student_counts[$sec->id] ?? 0);
+                                                        $sec_cap = max(1, intval($sec->capacity ?? 50));
+                                                        $sec_pct = round(($sec_cnt / $sec_cap) * 100);
+                                                        $cap_style = ($sec_pct >= 100) ? 'background:#fef2f2; color:#dc2626; border:1px solid #fecaca;' : (($sec_pct >= 80) ? 'background:#fffbeb; color:#b45309; border:1px solid #fde68a;' : '');
                                                 ?>
-                                                    <div class="section-pill-card" title="Capacity: <?php echo $sec->capacity; ?> students">
+                                                    <div class="section-pill-card" title="Enrolled: <?php echo $sec_cnt; ?> / Capacity: <?php echo $sec_cap; ?> (<?php echo $sec_pct; ?>%)">
                                                         <i class="fa-solid fa-tag" style="font-size: 11px; opacity: 0.8;"></i>
                                                         <span><?php echo html_escape((string)($sec->name ?? '')); ?></span>
-                                                        <span class="capacity-pill"><?php echo $sec->capacity; ?> seats</span>
+                                                        <span class="capacity-pill" style="<?php echo $cap_style; ?>"><?php echo $sec_cnt; ?>/<?php echo $sec_cap; ?> seats<?php echo ($sec_pct >= 100) ? ' ⚠ Full' : (($sec_pct >= 80) ? ' ⚠' : ''); ?></span>
                                                         <form action="<?php echo site_url('institution/academic_classes'); ?>" method="POST" style="display:inline; margin:0;" onsubmit='return confirm(<?php echo htmlspecialchars(json_encode("Are you sure you want to delete section '" . ($sec->name ?? '') . "'?"), ENT_QUOTES, "UTF-8"); ?>);'>
                                                             <input type="hidden" name="action" value="delete_section">
                                                             <input type="hidden" name="id" value="<?php echo $sec->id; ?>">
@@ -801,7 +805,10 @@
                                             </div>
                                         </td>
                                         <td style="text-align: right;">
-                                            <div style="display: inline-flex; align-items: center; gap: 8px;">
+                                            <div style="display: inline-flex; align-items: center; gap: 6px; flex-wrap: nowrap;">
+                                                <button type="button" onclick="openCloneClassModal(<?php echo intval($cls->id); ?>, '<?php echo html_escape(addslashes($cls->name)); ?>')" title="Clone Class (with sections &amp; subjects)" style="background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; padding:7px 10px; border-radius:var(--radius-md); font-size:12px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:4px;">
+                                                    <i class="fa-solid fa-copy"></i> Clone
+                                                </button>
                                                 <button type="button" class="btn-class-edit" onclick='openEditClassModal(<?php echo json_encode($cls, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP); ?>)' style="background: #f8fafc; color: #475569; border: 1px solid #cbd5e1; padding: 7px 12px; border-radius: var(--radius-md); font-size: 12.5px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; transition: all 0.2s;">
                                                     <i class="fa-solid fa-pen-to-square" style="color: #f59e0b;"></i> Edit
                                                 </button>
@@ -907,8 +914,8 @@
                     </div>
                     <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 14px; margin-bottom: 6px;">
                         <div>
-                            <label class="form-label">Section Name *</label>
-                            <input type="text" name="name" class="form-control-custom" required placeholder="e.g. Section A, Section B, Rose">
+                            <label class="form-label">Section Name(s) * <span style="font-weight:500; color:#64748b;">(comma-separated for bulk, e.g. A, B, C)</span></label>
+                            <input type="text" name="name" class="form-control-custom" required placeholder="e.g. A, B, C">
                         </div>
                         <div>
                             <label class="form-label">Capacity (Seats)</label>
@@ -1059,6 +1066,41 @@
             });
             cnt.textContent = checks.length + ' selected';
             form.style.display = checks.length > 0 ? 'inline-flex' : 'none';
+        }
+    </script>
+    <!-- Modal: Clone Class (with Sections & Subjects) -->
+    <div class="modal-overlay" id="modalCloneClass">
+        <div class="modal-box">
+            <div class="modal-header-custom">
+                <h3 class="modal-title-custom"><i class="fa-solid fa-copy" style="color:#2563eb;"></i> Clone Class (with Sections &amp; Subjects)</h3>
+                <button type="button" class="modal-close-btn" onclick="document.getElementById('modalCloneClass').classList.remove('active')"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form action="<?php echo site_url('institution/academic_classes'); ?>" method="POST">
+                <input type="hidden" name="action" value="clone_class">
+                <input type="hidden" name="source_class_id" id="clone_source_id" value="">
+                <div class="modal-body-custom">
+                    <div id="cloneSourceLabel" style="margin-bottom:14px; font-size:13px; font-weight:700; color:#1e40af; background:#eff6ff; padding:9px 12px; border-radius:8px;"></div>
+                    <div style="margin-bottom:14px;">
+                        <label class="form-label">New Class Name *</label>
+                        <input type="text" name="new_name" required class="form-control-custom" placeholder="e.g. Class Six">
+                    </div>
+                    <div>
+                        <label class="form-label">Numeric Code</label>
+                        <input type="number" name="new_numeric_name" class="form-control-custom" placeholder="e.g. 6">
+                    </div>
+                </div>
+                <div class="modal-footer-custom">
+                    <button type="button" class="btn-cancel-modal" onclick="document.getElementById('modalCloneClass').classList.remove('active')">Cancel</button>
+                    <button type="submit" class="btn-add-class"><i class="fa-solid fa-copy"></i> Clone Now</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <script>
+        function openCloneClassModal(id, name) {
+            document.getElementById('clone_source_id').value = id;
+            document.getElementById('cloneSourceLabel').textContent = 'Cloning sections & subjects from: ' + name;
+            document.getElementById('modalCloneClass').classList.add('active');
         }
     </script>
 </body>

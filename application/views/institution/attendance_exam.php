@@ -563,6 +563,20 @@
                     </p>
                 </div>
                 <div class="header-actions">
+                    <?php if (!empty($exam_schedules)): ?>
+                        <select onchange="if(this.value) window.location.href=this.value;" class="btn-action-outline" style="max-width:260px;">
+                            <option value="">Load from Exam Schedule…</option>
+                            <?php foreach ($exam_schedules as $es):
+                                $es_url = site_url('institution/attendance_exam?exam_id=' . intval($es->exam_id) . '&class_id=' . intval($es->class_id) . '&subject_id=' . intval($es->subject_id));
+                                $es_lbl = trim(($es->exam_name ?: 'Exam') . ' • ' . ($es->class_name ?: '') . ' • ' . ($es->subject_name ?: '') . (!empty($es->exam_date) ? ' (' . date('d M', strtotime($es->exam_date)) . ')' : ''));
+                            ?>
+                                <option value="<?php echo htmlspecialchars($es_url); ?>"><?php echo htmlspecialchars($es_lbl); ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    <?php endif; ?>
+                    <button type="button" onclick="printExamAbsentList()" class="btn-action-outline" style="background:#fef2f2; color:#dc2626; border-color:#fecaca;">
+                        <i class="fa-solid fa-print"></i> Print Absent List
+                    </button>
                     <button type="button" onclick="window.print()" class="btn-action-outline">
                         <i class="fa-solid fa-print"></i> Print Exam Sheet
                     </button>
@@ -871,6 +885,31 @@
             });
         }
     </script>
+<style>
+@media print {
+    body.printing-exam-absent tr.exam-row-present { display: none !important; }
+}
+</style>
+<script>
+function printExamAbsentList() {
+    var rows = document.querySelectorAll('table tbody tr');
+    rows.forEach(function(r) {
+        var abs = r.querySelector('input[type="radio"][value="absent"]');
+        if (!abs) return;
+        if (abs.checked) {
+            r.classList.remove('exam-row-present');
+        } else {
+            r.classList.add('exam-row-present');
+        }
+    });
+    document.body.classList.add('printing-exam-absent');
+    window.print();
+    setTimeout(function() {
+        document.body.classList.remove('printing-exam-absent');
+        rows.forEach(function(r) { r.classList.remove('exam-row-present'); });
+    }, 300);
+}
+</script>
 <?php $this->load->view('institution/includes/footer'); ?>
 </body>
 </html>

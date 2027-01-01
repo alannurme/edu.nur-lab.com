@@ -662,7 +662,11 @@
                             </span>
                         </h2>
 
-                        <div style="display: flex; align-items: center; gap: 12px;">
+                        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                            <label style="display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:700; color:#475569; background:#f8fafc; border:1px solid #cbd5e1; padding:5px 9px; border-radius:8px;">
+                                Late after:
+                                <input type="time" name="late_after" id="lateAfterTime" value="09:00" style="border:none; background:transparent; font-weight:700; font-size:12px; color:#0f172a; outline:none;">
+                            </label>
                             <div class="search-box-wrap">
                                 <i class="fa-solid fa-search"></i>
                                 <input type="text" id="employeeSearchInput" class="search-box-input" placeholder="Search staff name, ID, role..." onkeyup="filterEmployeeTable()">
@@ -707,7 +711,8 @@
                                 <tr>
                                     <th style="width: 100px;">Staff ID</th>
                                     <th>Staff Member</th>
-                                    <th>Designation / Role</th>
+                                    <th>Designation &amp; Department</th>
+                                    <th style="width: 170px;">In / Out Time</th>
                                     <th>Attendance Status</th>
                                     <th>Admin Remarks / Note</th>
                                 </tr>
@@ -715,7 +720,7 @@
                             <tbody>
                                 <?php if (empty($employees)): ?>
                                     <tr>
-                                        <td colspan="5">
+                                        <td colspan="6">
                                             <div class="empty-state">
                                                 <i class="fa-solid fa-user-xmark"></i>
                                                 <h4>No Employees Found in this Branch</h4>
@@ -732,8 +737,10 @@
                                         if (empty($full_name)) $full_name = 'Staff Member #' . $emp->id;
 
                                         $emp_code = !empty($emp->employee_id) ? $emp->employee_id : ('EMP-' . str_pad($emp->id, 4, '0', STR_PAD_LEFT));
-                                        $designation = !empty($emp->designation_name) ? $emp->designation_name : (!empty($emp->designation) ? $emp->designation : 'Staff / Faculty');
-                                        $department = !empty($emp->department_name) ? $emp->department_name : 'General';
+                                        $designation = !empty($emp->designation_name) ? $emp->designation_name : '—';
+                                        $department = !empty($emp->department_name) ? $emp->department_name : '—';
+                                        $log_in = (isset($attendance_logs[$emp->id]) && !empty($attendance_logs[$emp->id]->check_in)) ? substr((string)$attendance_logs[$emp->id]->check_in, 0, 5) : '08:50';
+                                        $log_out = (isset($attendance_logs[$emp->id]) && !empty($attendance_logs[$emp->id]->check_out)) ? substr((string)$attendance_logs[$emp->id]->check_out, 0, 5) : '16:00';
                                     ?>
                                         <tr class="emp-row">
                                             <td style="font-weight: 800; color: #0f172a;">
@@ -769,6 +776,13 @@
                                                 </div>
                                                 <div style="font-size: 11.5px; color: #64748b; margin-top: 2px;">
                                                     <i class="fa-solid fa-building text-slate-400" style="font-size: 10px;"></i> <?php echo htmlspecialchars($department); ?>
+                                                </div>
+                                            </td>
+                                            <td>
+                                                <div style="display:flex; gap:5px; align-items:center;">
+                                                    <input type="time" name="check_in[<?php echo $emp->id; ?>]" value="<?php echo htmlspecialchars($log_in); ?>" onchange="autoCalcEmpLate(<?php echo $emp->id; ?>, this.value)" style="padding:4px 6px; border:1px solid #cbd5e1; border-radius:6px; font-size:11.5px; width:82px;" title="Check-in time">
+                                                    <span style="color:#94a3b8; font-size:11px;">–</span>
+                                                    <input type="time" name="check_out[<?php echo $emp->id; ?>]" value="<?php echo htmlspecialchars($log_out); ?>" style="padding:4px 6px; border:1px solid #cbd5e1; border-radius:6px; font-size:11.5px; width:82px;" title="Check-out time">
                                                 </div>
                                             </td>
                                             <td>
@@ -841,5 +855,21 @@
             });
         }
     </script>
+<script>
+function autoCalcEmpLate(empId, inTime) {
+    var cutoff = (document.getElementById('lateAfterTime') && document.getElementById('lateAfterTime').value) || '09:00';
+    if (!inTime) return;
+    var presentRb = document.querySelector('input[name="attendance[' + empId + ']"][value="present"]');
+    var lateRb = document.querySelector('input[name="attendance[' + empId + ']"][value="late"]');
+    var absentRb = document.querySelector('input[name="attendance[' + empId + ']"][value="absent"]');
+    var leaveRb = document.querySelector('input[name="attendance[' + empId + ']"][value="on_leave"]');
+    if ((absentRb && absentRb.checked) || (leaveRb && leaveRb.checked)) return;
+    if (inTime > cutoff) {
+        if (lateRb) lateRb.checked = true;
+    } else if (presentRb && lateRb && lateRb.checked) {
+        presentRb.checked = true;
+    }
+}
+</script>
 </body>
 </html>

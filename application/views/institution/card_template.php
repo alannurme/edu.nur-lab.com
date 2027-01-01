@@ -1409,15 +1409,27 @@
                                 </div>
 
                                 <!-- Body -->
+                                <?php
+                                    $pv_name = !empty($sample_student) ? strtoupper(trim(($sample_student->first_name ?? '') . ' ' . ($sample_student->last_name ?? ''))) : 'SAMPLE STUDENT';
+                                    $pv_cls  = !empty($sample_student->class_name) ? $sample_student->class_name : 'Class';
+                                    $pv_roll = !empty($sample_student->roll_no) ? $sample_student->roll_no : '-';
+                                    $pv_id   = !empty($sample_student->admission_no) ? $sample_student->admission_no : (!empty($sample_student->id) ? ('STD-' . $sample_student->id) : 'ID-0001');
+                                    $pv_bg   = !empty($sample_student->blood_group) ? $sample_student->blood_group : 'N/A';
+                                    $pv_photo = (!empty($sample_student->photo) && file_exists(FCPATH . ltrim($sample_student->photo, '/'))) ? base_url($sample_student->photo) : '';
+                                ?>
                                 <div id="liveCr80Body" class="live-cr80-body">
                                     <div class="live-cr80-photo-wrap" id="liveCr80PhotoWrap">
-                                        <i class="fa-solid fa-user"></i>
+                                        <?php if ($pv_photo): ?>
+                                            <img src="<?php echo $pv_photo; ?>" alt="Student" style="width:100%; height:100%; object-fit:cover;">
+                                        <?php else: ?>
+                                            <i class="fa-solid fa-user"></i>
+                                        <?php endif; ?>
                                     </div>
-                                    <div class="live-cr80-name" id="liveCr80Name">ARIFUR RAHMAN</div>
+                                    <div class="live-cr80-name" id="liveCr80Name"><?php echo htmlspecialchars($pv_name); ?></div>
                                     <div class="live-cr80-details" id="liveCr80Details">
-                                        <div>Class: 10 | Roll: 01</div>
-                                        <div>ID: STD-2026-0042</div>
-                                        <div>Blood: B+ | Valid: Dec 2026</div>
+                                        <div>Class: <?php echo htmlspecialchars($pv_cls); ?> | Roll: <?php echo htmlspecialchars($pv_roll); ?></div>
+                                        <div>ID: <?php echo htmlspecialchars($pv_id); ?></div>
+                                        <div>Blood: <?php echo htmlspecialchars($pv_bg); ?> | Valid: Dec <?php echo date('Y'); ?></div>
                                     </div>
 
                                     <!-- Bottom elements -->

@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
     <?php $this->load->view('institution/includes/head', array('page_title' => 'Generate Student Certificate', 'institution' => $institution)); ?>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <style>
         :root {
             --brand-primary: #f59e0b;
@@ -987,20 +988,33 @@
                                         </div>
 
                                         <!-- Signatures Section -->
+                                        <?php
+                                            $cert_serial = 'CERT-' . date('Y') . '-' . intval($active_template->id ?? 1) . '-' . str_pad(intval($stu->id), 4, '0', STR_PAD_LEFT);
+                                            $cert_qr_data = $cert_serial . ' | ' . trim(($stu->first_name ?? '') . ' ' . ($stu->last_name ?? '')) . ' | Class: ' . ($stu->class_name ?: 'General') . ' | Roll: ' . ($stu->roll_no ?: '-') . ' | ' . date('Y-m-d');
+                                        ?>
+                                        <div style="display:flex; justify-content:space-between; align-items:center; font-size:11px; color:#475569; margin-top:8px; margin-bottom:6px; padding:0 6px;">
+                                            <span style="font-family:monospace; font-weight:800; color:#0f172a;">Serial No: <?php echo htmlspecialchars($cert_serial); ?></span>
+                                            <span>Issued: <?php echo date('d M, Y'); ?></span>
+                                        </div>
                                         <div class="cert-signatures">
                                             <div class="cert-sig-block">
                                                 <div class="cert-sig-line"></div>
                                                 <div class="cert-sig-title"><?php echo htmlspecialchars($active_template->left_signature_title ?? 'Class Teacher'); ?></div>
                                             </div>
 
-                                            <div style="text-align: center;">
-                                                <div style="display: inline-flex; align-items: center; justify-content: center; width: 62px; height: 62px; border-radius: 50%; border: 2px dashed #d97706; color: #d97706; font-size: 11px; font-weight: 800; text-transform: uppercase;">
-                                                    <?php echo htmlspecialchars(!empty($active_template->seal_text) ? $active_template->seal_text : 'OFFICIAL SEAL'); ?>
+                                            <div style="text-align: center; display:flex; align-items:center; gap:14px;">
+                                                <div>
+                                                    <div style="display: inline-flex; align-items: center; justify-content: center; width: 62px; height: 62px; border-radius: 50%; border: 2px dashed #d97706; color: #d97706; font-size: 11px; font-weight: 800; text-transform: uppercase;">
+                                                        <?php echo htmlspecialchars(!empty($active_template->seal_text) ? $active_template->seal_text : 'OFFICIAL SEAL'); ?>
+                                                    </div>
+                                                    <?php if (!empty($active_template->seal_subtext)): ?>
+                                                        <div style="font-size: 9px; font-weight: 700; color: #b45309; text-transform: uppercase; margin-top: 2px; letter-spacing: 0.5px;"><?php echo htmlspecialchars((string)($active_template->seal_subtext ?? '')); ?></div>
+                                                    <?php endif; ?>
                                                 </div>
-                                                <?php if (!empty($active_template->seal_subtext)): ?>
-                                                    <div style="font-size: 9px; font-weight: 700; color: #b45309; text-transform: uppercase; margin-top: 2px; letter-spacing: 0.5px;"><?php echo htmlspecialchars((string)($active_template->seal_subtext ?? '')); ?></div>
-                                                <?php endif; ?>
-                                                <div style="font-size: 11px; color: #94a3b8; margin-top: 4px;"><?php echo htmlspecialchars(!empty($active_template->date_label) ? $active_template->date_label : 'Date:'); ?> <?php echo date('d M, Y'); ?></div>
+                                                <div style="text-align:center;">
+                                                    <div class="cert-qr-box" data-qr="<?php echo htmlspecialchars($cert_qr_data, ENT_QUOTES); ?>" style="width:58px; height:58px; background:#fff; padding:2px; border:1px solid #cbd5e1; border-radius:4px;"></div>
+                                                    <div style="font-size:8px; color:#64748b; font-weight:700; margin-top:2px;">VERIFY QR</div>
+                                                </div>
                                             </div>
 
                                             <div class="cert-sig-block">
@@ -1022,6 +1036,16 @@
     </div>
 
     <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            if (typeof QRCode !== 'undefined') {
+                document.querySelectorAll('.cert-qr-box').forEach(el => {
+                    const txt = el.getAttribute('data-qr') || '';
+                    if (txt) {
+                        new QRCode(el, { text: txt, width: 54, height: 54, correctLevel: QRCode.CorrectLevel.M });
+                    }
+                });
+            }
+        });
         // Print Single Certificate
         function printSingleCard(btn) {
             const certItem = btn.closest('.certificate-sheet');

@@ -462,6 +462,81 @@
                     </div>
                 <?php endif; ?>
 
+                <?php if (!empty($dry_run_result)): ?>
+                    <div class="import-card" style="margin-bottom: 26px; border: 2px solid #93c5fd;">
+                        <div class="import-card-header header-accent-blue" style="background:#eff6ff;">
+                            <h3 class="import-card-title" style="color:#1e3a8a;">
+                                <div class="import-card-icon icon-blue"><i class="fa-solid fa-magnifying-glass-chart"></i></div>
+                                <span>Dry-Run Preview: <?php echo htmlspecialchars($dry_run_result['filename']); ?></span>
+                            </h3>
+                            <div style="display:flex; gap:8px; flex-wrap:wrap; font-size:12px; font-weight:800;">
+                                <span style="background:#dcfce7; color:#166534; padding:4px 10px; border-radius:20px;">✓ OK: <?php echo intval($dry_run_result['ok']); ?></span>
+                                <span style="background:#fef3c7; color:#92400e; padding:4px 10px; border-radius:20px;">⚠ Duplicate: <?php echo intval($dry_run_result['dup']); ?></span>
+                                <span style="background:#fee2e2; color:#991b1b; padding:4px 10px; border-radius:20px;">✕ Error: <?php echo intval($dry_run_result['err']); ?></span>
+                            </div>
+                        </div>
+                        <div class="import-card-body">
+                            <div style="overflow-x:auto; max-height:360px; overflow-y:auto; border:1px solid #e2e8f0; border-radius:10px;">
+                                <table class="recent-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Row</th>
+                                            <th>Status</th>
+                                            <th>Student Name</th>
+                                            <th>Gender</th>
+                                            <th>Phone</th>
+                                            <th>Guardian</th>
+                                            <th>Class</th>
+                                            <th>Reason / Note</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <?php foreach ($dry_run_result['rows'] as $dr):
+                                            $bg = ($dr['status'] === 'error') ? '#fef2f2' : (($dr['status'] === 'duplicate') ? '#fffbeb' : '#ffffff');
+                                            $badge = ($dr['status'] === 'error')
+                                                ? '<span style="background:#fee2e2; color:#991b1b; padding:2px 8px; border-radius:10px; font-size:11px; font-weight:800;">ERROR</span>'
+                                                : (($dr['status'] === 'duplicate')
+                                                    ? '<span style="background:#fef3c7; color:#92400e; padding:2px 8px; border-radius:10px; font-size:11px; font-weight:800;">DUPLICATE</span>'
+                                                    : '<span style="background:#dcfce7; color:#166534; padding:2px 8px; border-radius:10px; font-size:11px; font-weight:800;">OK</span>');
+                                        ?>
+                                            <tr style="background:<?php echo $bg; ?>;">
+                                                <td><strong>#<?php echo intval($dr['row_num']); ?></strong></td>
+                                                <td><?php echo $badge; ?></td>
+                                                <td><strong><?php echo htmlspecialchars($dr['name'] ?: '-'); ?></strong></td>
+                                                <td><?php echo htmlspecialchars($dr['gender']); ?></td>
+                                                <td><?php echo htmlspecialchars($dr['phone'] ?: '-'); ?></td>
+                                                <td><?php echo htmlspecialchars($dr['guardian'] ?: '-'); ?></td>
+                                                <td><?php echo htmlspecialchars($dr['class']); ?></td>
+                                                <td style="font-size:12px; color:<?php echo ($dr['status'] === 'error') ? '#b91c1c' : (($dr['status'] === 'duplicate') ? '#92400e' : '#166534'); ?>;"><?php echo htmlspecialchars($dr['reason']); ?></td>
+                                            </tr>
+                                        <?php endforeach; ?>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-top:16px;">
+                                <div style="font-size:13px; color:#334155;">
+                                    Ready to import <strong><?php echo intval($dry_run_result['will_imp']); ?></strong> row(s) out of <?php echo intval($dry_run_result['total']); ?>.
+                                    <?php if ($dry_run_result['skip_dups'] && $dry_run_result['dup'] > 0): ?>
+                                        <span style="color:#92400e;">(<?php echo intval($dry_run_result['dup']); ?> duplicate(s) will be skipped)</span>
+                                    <?php endif; ?>
+                                </div>
+                                <div style="display:flex; gap:10px;">
+                                    <a href="<?php echo site_url('institution/admission_import'); ?>" class="btn-sample-download" style="border-color:#cbd5e1; color:#475569;">Cancel</a>
+                                    <?php if (intval($dry_run_result['will_imp']) > 0): ?>
+                                        <form method="POST" action="<?php echo site_url('institution/admission_import'); ?>" style="margin:0;">
+                                            <input type="hidden" name="action" value="csv_confirm_import">
+                                            <input type="hidden" name="staging_token" value="<?php echo htmlspecialchars($dry_run_result['token']); ?>">
+                                            <button type="submit" class="btn-action-blue" style="width:auto; background:linear-gradient(135deg,#059669,#047857);">
+                                                <i class="fa-solid fa-check-double"></i> Confirm &amp; Import <?php echo intval($dry_run_result['will_imp']); ?> Student(s)
+                                            </button>
+                                        </form>
+                                    <?php endif; ?>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                <?php endif; ?>
+
                 <!-- Grid Layout with Modern Cards -->
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start" style="margin-bottom: 30px;">
                     
@@ -481,7 +556,7 @@
 
                         <div class="import-card-body">
                             <form method="POST" action="<?php echo site_url('institution/admission_import'); ?>" enctype="multipart/form-data" id="csvImportForm">
-                                <input type="hidden" name="action" value="csv_import">
+                                <input type="hidden" name="action" value="csv_dry_run">
 
                                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                                     <div class="form-group-custom">
@@ -577,8 +652,22 @@
                                     </div>
                                 </div>
 
+                                <!-- Dynamic Column Mapping Box -->
+                                <div id="csvMappingBox" style="display:none; background:#f8fafc; border:1px solid #cbd5e1; border-radius:10px; padding:12px 14px; margin-top:14px;">
+                                    <div style="font-size:12.5px; font-weight:800; color:#0f172a; margin-bottom:8px;">
+                                        <i class="fa-solid fa-arrows-left-right text-blue-600"></i> Column Mapping (Match CSV columns to student fields)
+                                    </div>
+                                    <div id="csvMappingGrid" style="display:grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap:8px;"></div>
+                                </div>
+
+                                <!-- Duplicate Option -->
+                                <label style="display:inline-flex; align-items:center; gap:8px; font-size:12.5px; font-weight:700; color:#0f172a; margin:12px 0 4px; cursor:pointer;">
+                                    <input type="checkbox" name="skip_duplicates" value="1" checked>
+                                    Skip duplicate students automatically (show warning in preview)
+                                </label>
+
                                 <button type="submit" class="btn-action-blue">
-                                    <i class="fa-solid fa-file-import"></i> Upload & Import Students
+                                    <i class="fa-solid fa-magnifying-glass-chart"></i> Run Dry-Run Preview (Safe Check)
                                 </button>
                             </form>
                         </div>
@@ -672,6 +761,64 @@
                         </div>
                     </div>
 
+                </div>
+
+                <!-- Import History & Undo Table -->
+                <div class="import-card" style="margin-bottom: 26px;">
+                    <div class="import-card-header">
+                        <h3 class="import-card-title">
+                            <i class="fa-solid fa-clock-rotate-left text-blue-600"></i>
+                            <span>Import History &amp; Undo</span>
+                        </h3>
+                        <span style="font-size:12px; color:#64748b; font-weight:600;">Undo any faulty CSV import batch safely</span>
+                    </div>
+                    <div style="overflow-x:auto;">
+                        <table class="recent-table">
+                            <thead>
+                                <tr>
+                                    <th>Batch Code</th>
+                                    <th>File</th>
+                                    <th>Rows</th>
+                                    <th>Imported</th>
+                                    <th>Skipped Dup</th>
+                                    <th>Errors</th>
+                                    <th>By / Date</th>
+                                    <th style="text-align:right;">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php if (empty($import_logs)): ?>
+                                    <tr><td colspan="8" style="text-align:center; padding:18px; color:#64748b;">No CSV import batches logged yet.</td></tr>
+                                <?php else: foreach ($import_logs as $lg): ?>
+                                    <tr style="<?php echo !empty($lg->is_undone) ? 'opacity:0.55;' : ''; ?>">
+                                        <td><span class="badge-reg"><?php echo htmlspecialchars($lg->batch_code); ?></span></td>
+                                        <td><?php echo htmlspecialchars($lg->filename ?: '-'); ?></td>
+                                        <td><?php echo intval($lg->total_rows); ?></td>
+                                        <td><strong style="color:#059669;"><?php echo intval($lg->imported_count); ?></strong></td>
+                                        <td style="color:#b45309;"><?php echo intval($lg->skipped_duplicates); ?></td>
+                                        <td style="color:#dc2626;"><?php echo intval($lg->error_count); ?></td>
+                                        <td style="font-size:11.5px; color:#64748b;">
+                                            <?php echo htmlspecialchars($lg->imported_by ?: 'Admin'); ?><br>
+                                            <?php echo !empty($lg->created_at) ? date('d M, Y h:i A', strtotime($lg->created_at)) : ''; ?>
+                                        </td>
+                                        <td style="text-align:right;">
+                                            <?php if (!empty($lg->is_undone)): ?>
+                                                <span style="background:#fee2e2; color:#991b1b; padding:3px 8px; border-radius:10px; font-size:11px; font-weight:800;">Undone</span>
+                                            <?php else: ?>
+                                                <form method="POST" action="<?php echo site_url('institution/admission_import'); ?>" style="margin:0;" onsubmit="return confirm('Undo import batch <?php echo htmlspecialchars($lg->batch_code); ?>? This will delete all <?php echo intval($lg->imported_count); ?> imported student(s).');">
+                                                    <input type="hidden" name="action" value="undo_import">
+                                                    <input type="hidden" name="log_id" value="<?php echo $lg->id; ?>">
+                                                    <button type="submit" style="background:#fff; color:#dc2626; border:1px solid #fecaca; border-radius:6px; padding:4px 10px; font-size:11.5px; font-weight:700; cursor:pointer;">
+                                                        <i class="fa-solid fa-rotate-left"></i> Undo Import
+                                                    </button>
+                                                </form>
+                                            <?php endif; ?>
+                                        </td>
+                                    </tr>
+                                <?php endforeach; endif; ?>
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
 
                 <!-- Recent Imports / Enrolled Students Table -->
@@ -808,44 +955,71 @@
             }
         }
 
+        const CSV_TARGET_FIELDS = [
+            {v: 'ignore', l: '-- Ignore --'},
+            {v: 'first_name', l: 'First Name *'},
+            {v: 'last_name', l: 'Last Name'},
+            {v: 'gender', l: 'Gender'},
+            {v: 'phone', l: 'Student Phone'},
+            {v: 'dob', l: 'Date of Birth (DOB)'},
+            {v: 'class_name', l: 'Class Name'},
+            {v: 'section_name', l: 'Section Name'},
+            {v: 'category_name', l: 'Category Name'},
+            {v: 'guardian_name', l: 'Guardian Name'},
+            {v: 'guardian_phone', l: 'Guardian Phone'},
+            {v: 'guardian_relation', l: 'Guardian Relation'},
+            {v: 'guardian_email', l: 'Guardian Email'},
+            {v: 'current_address', l: 'Current Address'}
+        ];
+
         function clearSelectedFile() {
             const input = document.getElementById('csvFileInput');
             input.value = '';
             document.getElementById('dropzone_text').innerHTML = 'Click to Browse or Drag & Drop CSV File Here';
             document.getElementById('csvPreviewBox').style.display = 'none';
+            const mb = document.getElementById('csvMappingBox');
+            if (mb) mb.style.display = 'none';
+        }
+
+        function escCsvHtml(s) {
+            return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
         }
 
         function parseAndPreviewCsv(text) {
-            const lines = text.split(/\r\n|\n/).filter(l => l.trim() !== '');
-            if (lines.length < 2) return;
+            const lines = text.replace(/^\uFEFF/, '').split(/\r\n|\n/).filter(l => l.trim() !== '');
+            if (lines.length < 1) return;
 
             const headers = lines[0].split(',').map(h => h.trim().replace(/^"|"$/g, ''));
+            // Build Column Mapping UI
+            const mapBox = document.getElementById('csvMappingBox');
+            const mapGrid = document.getElementById('csvMappingGrid');
+            if (mapBox && mapGrid) {
+                mapGrid.innerHTML = headers.map((h, idx) => {
+                    const norm = h.toLowerCase().replace(/[^a-z0-9_]/g, '_');
+                    const opts = CSV_TARGET_FIELDS.map(f => {
+                        const sel = (norm === f.v || (f.v === 'first_name' && norm === 'name') || (f.v === 'current_address' && norm === 'address')) ? 'selected' : '';
+                        return `<option value="${f.v}" ${sel}>${f.l}</option>`;
+                    }).join('');
+                    return `<div style="background:#fff; border:1px solid #e2e8f0; border-radius:6px; padding:6px 8px;">
+                        <div style="font-size:10.5px; font-weight:700; color:#64748b; margin-bottom:3px;">CSV: ${escCsvHtml(h)}</div>
+                        <select name="col_map[${idx}]" style="width:100%; border:1px solid #cbd5e1; border-radius:4px; padding:4px; font-size:11.5px; font-weight:600;">${opts}</select>
+                    </div>`;
+                }).join('');
+                mapBox.style.display = 'block';
+            }
+
+            if (lines.length < 2) return;
             const previewBox = document.getElementById('csvPreviewBox');
             const previewHead = document.getElementById('previewHead');
             const previewBody = document.getElementById('previewBody');
             const previewCount = document.getElementById('previewCount');
 
-            previewHead.innerHTML = '';
+            previewHead.innerHTML = '<tr>' + headers.map(h => `<th>${escCsvHtml(h)}</th>`).join('') + '</tr>';
             previewBody.innerHTML = '';
 
-            // Head
-            let headHtml = '<tr>';
-            headers.forEach(h => {
-                headHtml += `<th>${h}</th>`;
-            });
-            headHtml += '</tr>';
-            previewHead.innerHTML = headHtml;
-
-            // Rows (preview up to 5)
-            const rowsToPreview = lines.slice(1, 6);
-            rowsToPreview.forEach(line => {
+            lines.slice(1, 6).forEach(line => {
                 const cols = line.split(',').map(c => c.trim().replace(/^"|"$/g, ''));
-                let rowHtml = '<tr>';
-                headers.forEach((_, idx) => {
-                    rowHtml += `<td>${cols[idx] || '-'}</td>`;
-                });
-                rowHtml += '</tr>';
-                previewBody.innerHTML += rowHtml;
+                previewBody.innerHTML += '<tr>' + headers.map((_, idx) => `<td>${escCsvHtml(cols[idx] || '-')}</td>`).join('') + '</tr>';
             });
 
             previewCount.innerText = (lines.length - 1);

@@ -337,9 +337,21 @@
         <a href="<?php echo $invoice_back_url; ?>" class="btn-action btn-back">
             <i class="fa-solid fa-arrow-left"></i> Back to Invoices
         </a>
-        <button type="button" class="btn-action btn-print" onclick="window.print()">
-            <i class="fa-solid fa-print"></i> Print / Download PDF
-        </button>
+        <div style="display:flex; gap:10px; align-items:center;">
+            <?php if (floatval($invoice->paid_amount ?? 0) > 0 && !$this->session->userdata('student_logged_in') && !$this->session->userdata('parent_logged_in')): ?>
+                <form method="POST" action="<?php echo site_url('institution/accounting_fees_invoice'); ?>" style="margin:0;" onsubmit="return confirm('Send SMS payment receipt to guardian phone?');">
+                    <input type="hidden" name="action" value="send_sms_receipt">
+                    <input type="hidden" name="invoice_id" value="<?php echo $invoice->id; ?>">
+                    <input type="hidden" name="return_to" value="<?php echo 'institution/accounting_invoice_print/' . $invoice->id . (!empty($receipt_no) ? ('?receipt=' . urlencode($receipt_no)) : ''); ?>">
+                    <button type="submit" class="btn-action" style="background:#059669; color:#fff;">
+                        <i class="fa-solid fa-comment-sms"></i> Send SMS Receipt
+                    </button>
+                </form>
+            <?php endif; ?>
+            <button type="button" class="btn-action btn-print" onclick="window.print()">
+                <i class="fa-solid fa-print"></i> Print / Download PDF
+            </button>
+        </div>
     </div>
 
     <!-- Official Invoice Sheet -->
@@ -363,8 +375,11 @@
             </div>
 
             <div class="invoice-title-block">
-                <h2 class="inv-badge-title">STUDENT BILL</h2>
+                <h2 class="inv-badge-title"><?php echo (count($receipt_invoices ?? []) > 1) ? 'COMBINED PAYMENT RECEIPT' : 'STUDENT BILL'; ?></h2>
                 <div class="inv-number">Invoice #: <strong><?php echo htmlspecialchars((string)($invoice->invoice_no ?? '')); ?></strong></div>
+                <?php if (!empty($receipt_no)): ?>
+                    <div class="inv-number" style="color:#059669;">Receipt #: <strong><?php echo htmlspecialchars($receipt_no); ?></strong></div>
+                <?php endif; ?>
                 <div style="font-size: 12px; color: #64748b; margin-top: 3px;">Date: <?php echo date('d M, Y', strtotime($invoice->created_at ?: 'now')); ?></div>
                 <div>
                     <?php if ($invoice->status === 'paid'): ?>
@@ -425,18 +440,39 @@
                 </tr>
             </thead>
             <tbody>
-                <tr>
-                    <td>1</td>
-                    <td>
-                        <strong style="font-size: 14px; color: #0f172a;"><?php echo htmlspecialchars((string)($invoice->title ?? '')); ?></strong>
-                        <?php if (!empty($invoice->fee_type_name) && $invoice->fee_type_name !== $invoice->title): ?>
-                            <div style="font-size: 12px; color: #64748b; margin-top: 2px;">Fee Category: <?php echo htmlspecialchars((string)($invoice->fee_type_name ?? '')); ?></div>
-                        <?php endif; ?>
-                    </td>
-                    <td style="text-align: right; font-weight: 700;">
-                        ৳ <?php echo number_format(floatval($invoice->amount ?? 0), 2); ?>
-                    </td>
-                </tr>
+                <?php
+                    $items = !empty($receipt_invoices) ? $receipt_invoices : array($invoice);
+                    $sum_amount = 0; $sum_disc = 0; $sum_fine = 0; $sum_paid = 0; $sum_due = 0;
+                    $disc_notes = array();
+                    foreach ($items as $idx => $it):
+                        $sum_amount += floatval($it->amount ?? 0);
+                        $sum_disc   += floatval($it->discount ?? 0);
+                        $sum_fine   += floatval($it->fine ?? 0);
+                        $sum_paid   += floatval($it->paid_amount ?? 0);
+                        $sum_due    += floatval($it->due_amount ?? 0);
+                        if (!empty($it->discount_reason) || !empty($it->discount_by)) {
+                            $disc_notes[] = ($it->title ?? '') . ': ' . ($it->discount_reason ?: 'Waiver') . (!empty($it->discount_by) ? (' — by ' . $it->discount_by) : '');
+                        }
+                ?>
+                    <tr>
+                        <td><?php echo $idx + 1; ?></td>
+                        <td>
+                            <strong style="font-size: 14px; color: #0f172a;"><?php echo htmlspecialchars((string)($it->title ?? '')); ?></strong>
+                            <div style="font-size: 11.5px; color: #64748b; margin-top: 2px;">
+                                Inv: <?php echo htmlspecialchars((string)($it->invoice_no ?? '')); ?>
+                                <?php if (!empty($it->fee_type_name) && $it->fee_type_name !== $it->title): ?>
+                                    &bull; <?php echo htmlspecialchars((string)($it->fee_type_name ?? '')); ?>
+                                <?php endif; ?>
+                                <?php if (floatval($it->discount ?? 0) > 0): ?>
+                                    &bull; <span style="color:#dc2626;">Discount: ৳<?php echo number_format(floatval($it->discount), 2); ?></span>
+                                <?php endif; ?>
+                            </div>
+                        </td>
+                        <td style="text-align: right; font-weight: 700;">
+                            ৳ <?php echo number_format(floatval($it->amount ?? 0), 2); ?>
+                        </td>
+                    </tr>
+                <?php endforeach; ?>
             </tbody>
         </table>
 
@@ -445,26 +481,24 @@
             <div class="summary-box">
                 <div class="summary-row">
                     <span>Subtotal Bill:</span>
-                    <strong>৳ <?php echo number_format(floatval($invoice->amount ?? 0), 2); ?></strong>
+                    <strong>৳ <?php echo number_format($sum_amount, 2); ?></strong>
                 </div>
 
-                <?php if (floatval($invoice->discount) > 0): ?>
+                <?php if ($sum_disc > 0): ?>
                     <div class="summary-row" style="color: #dc2626;">
                         <span>Discount / Waiver:</span>
-                        <strong>- ৳ <?php echo number_format(floatval($invoice->discount ?? 0), 2); ?></strong>
+                        <strong>- ৳ <?php echo number_format($sum_disc, 2); ?></strong>
                     </div>
                 <?php endif; ?>
 
-                <?php if (floatval($invoice->fine) > 0): ?>
+                <?php if ($sum_fine > 0): ?>
                     <div class="summary-row">
                         <span>Late Fine:</span>
-                        <strong>+ ৳ <?php echo number_format(floatval($invoice->fine ?? 0), 2); ?></strong>
+                        <strong>+ ৳ <?php echo number_format($sum_fine, 2); ?></strong>
                     </div>
                 <?php endif; ?>
 
-                <?php 
-                    $net_payable = max(0, floatval($invoice->amount) - floatval($invoice->discount) + floatval($invoice->fine));
-                ?>
+                <?php $net_payable = max(0, $sum_amount - $sum_disc + $sum_fine); ?>
                 <div class="summary-row total-row">
                     <span>Net Payable:</span>
                     <span style="color: #2563eb;">৳ <?php echo number_format($net_payable, 2); ?></span>
@@ -472,15 +506,20 @@
 
                 <div class="summary-row paid-row">
                     <span>Paid Amount:</span>
-                    <span>৳ <?php echo number_format(floatval($invoice->paid_amount ?? 0), 2); ?></span>
+                    <span>৳ <?php echo number_format($sum_paid, 2); ?></span>
                 </div>
 
                 <div class="summary-row due-row">
                     <span>Balance Due:</span>
-                    <span>৳ <?php echo number_format(floatval($invoice->due_amount ?? 0), 2); ?></span>
+                    <span>৳ <?php echo number_format($sum_due, 2); ?></span>
                 </div>
             </div>
         </div>
+        <?php if (!empty($disc_notes)): ?>
+            <div style="margin-top:-24px; margin-bottom:24px; font-size:12px; color:#991b1b; background:#fef2f2; border:1px solid #fecaca; padding:10px 14px; border-radius:8px;">
+                <strong>Discount / Waiver Audit:</strong> <?php echo htmlspecialchars(implode(' | ', $disc_notes)); ?>
+            </div>
+        <?php endif; ?>
 
         <!-- Signature Section -->
         <div class="signatures-wrap">

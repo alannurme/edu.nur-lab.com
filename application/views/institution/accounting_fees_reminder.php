@@ -571,82 +571,107 @@
                     </div>
                 </div>
 
-                <div class="table-responsive-box">
-                    <table class="custom-tbl" id="remTable">
-                        <thead>
-                            <tr>
-                                <th style="width: 15%;">Invoice #</th>
-                                <th style="width: 25%;">Student Details</th>
-                                <th style="width: 20%;">Invoice Title</th>
-                                <th style="width: 15%;">Due Balance (৳)</th>
-                                <th style="width: 12%;">Due Date</th>
-                                <th style="width: 13%; text-align: right;">Action</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <?php if (empty($reminders)): ?>
+                <!-- Pre-Send SMS Cost & Balance Preview + Bulk Send (Deduplicated) -->
+                <form method="POST" action="<?php echo site_url('institution/accounting_fees_reminder'); ?>" id="remBulkForm">
+                    <input type="hidden" name="action" value="bulk_send">
+                    <div style="padding:12px 22px; background:#fffbeb; border-bottom:1px solid #fde68a; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+                        <div style="font-size:12.5px; color:#78350f; font-weight:600;">
+                            Selected: <strong id="remSelCnt">0</strong> &bull;
+                            Unique Phones (SMS Needed): <strong id="remUniqCnt" style="color:#059669;">0</strong>
+                            (<span id="remDupCnt">0</span> duplicate skipped) &bull;
+                            Rate: <strong>৳<?php echo number_format(floatval($sms_rate ?? 0.5), 2); ?>/SMS</strong> &bull;
+                            Est. Cost: <strong>৳<span id="remEstCost">0.00</span></strong> &bull;
+                            Balance: <strong style="color:<?php echo (($sms_balance ?? 0) > 0) ? '#166534' : '#dc2626'; ?>;"><?php echo intval($sms_balance ?? 0); ?> SMS</strong>
+                            <span id="remBalWarn" style="display:none; color:#dc2626; font-weight:800; margin-left:6px;">(Insufficient Balance!)</span>
+                        </div>
+                        <button type="submit" class="btn-remind-sms" onclick="return confirm('Send ' + document.getElementById('remUniqCnt').textContent + ' unique SMS reminder(s)? Estimated cost: ৳' + document.getElementById('remEstCost').textContent);">
+                            <i class="fa-solid fa-paper-plane"></i> Send Bulk Reminders
+                        </button>
+                    </div>
+
+                    <div class="table-responsive-box">
+                        <table class="custom-tbl" id="remTable">
+                            <thead>
                                 <tr>
-                                    <td colspan="6">
-                                        <div class="empty-placeholder">
-                                            <i class="fa-solid fa-circle-check"></i>
-                                            <h4 style="margin: 0 0 6px 0; font-size: 16px; color: #166534;">No Fee Reminders Needed!</h4>
-                                            <p style="margin: 0; font-size: 13px;">All invoices across your institution branch have zero due balances.</p>
-                                        </div>
-                                    </td>
+                                    <th style="width: 38px;"><input type="checkbox" onchange="remToggleAll(this.checked)"></th>
+                                    <th style="width: 14%;">Invoice #</th>
+                                    <th style="width: 24%;">Student &amp; Phone</th>
+                                    <th style="width: 19%;">Invoice Title</th>
+                                    <th style="width: 14%;">Due Balance (৳)</th>
+                                    <th style="width: 12%;">Due Date</th>
+                                    <th style="width: 13%; text-align: right;">Action</th>
                                 </tr>
-                            <?php else: ?>
-                                <?php foreach ($reminders as $r): 
-                                    $sname = trim(($r->first_name ?? '') . ' ' . ($r->last_name ?? ''));
-                                    if (empty($sname)) { $sname = 'Student #' . $r->student_id; }
-                                    $initial = strtoupper(substr($sname, 0, 1));
-                                ?>
-                                    <tr class="rem-row-item">
-                                        <td>
-                                            <span class="inv-badge-mono"><?php echo htmlspecialchars((string)($r->invoice_no ?? '')); ?></span>
-                                        </td>
-                                        <td>
-                                            <div class="student-meta-block">
-                                                <div class="student-avatar"><?php echo $initial; ?></div>
-                                                <div>
-                                                    <div class="student-name-text"><?php echo htmlspecialchars($sname); ?></div>
-                                                    <div style="font-size: 11px; color: var(--text-muted);">
-                                                        Roll: <strong><?php echo htmlspecialchars($r->roll_no ?: 'N/A'); ?></strong> &bull; ID: #<?php echo $r->student_id; ?>
-                                                    </div>
-                                                </div>
+                            </thead>
+                            <tbody>
+                                <?php if (empty($reminders)): ?>
+                                    <tr>
+                                        <td colspan="7">
+                                            <div class="empty-placeholder">
+                                                <i class="fa-solid fa-circle-check"></i>
+                                                <h4 style="margin: 0 0 6px 0; font-size: 16px; color: #166534;">No Fee Reminders Needed!</h4>
+                                                <p style="margin: 0; font-size: 13px;">All invoices across your institution branch have zero due balances.</p>
                                             </div>
-                                        </td>
-                                        <td>
-                                            <div style="font-weight: 700; color: var(--brand-dark); font-size: 13px;">
-                                                <?php echo htmlspecialchars($r->title ?: 'Monthly Tuition Fee'); ?>
-                                            </div>
-                                        </td>
-                                        <td>
-                                            <strong style="color: #dc2626; font-size: 14.5px;">
-                                                ৳<?php echo number_format(floatval($r->due_amount ?? 0), 2); ?>
-                                            </strong>
-                                        </td>
-                                        <td>
-                                            <div style="font-size: 12.5px; font-weight: 600; color: #334155;">
-                                                <?php echo !empty($r->due_date) ? date('d M, Y', strtotime($r->due_date)) : 'N/A'; ?>
-                                            </div>
-                                        </td>
-                                        <td style="text-align: right; white-space: nowrap;">
-                                            <button type="button" class="btn-remind-sms"
-                                                onclick='openReminderModal(<?php echo json_encode(array(
-                                                    "student_id"   => $r->student_id,
-                                                    "student_name" => $sname,
-                                                    "invoice_no"   => $r->invoice_no,
-                                                    "due_amount"   => $r->due_amount
-                                                ), JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP); ?>)'>
-                                                <i class="fa-solid fa-comment-sms"></i> Send SMS
-                                            </button>
                                         </td>
                                     </tr>
-                                <?php endforeach; ?>
-                            <?php endif; ?>
-                        </tbody>
-                    </table>
-                </div>
+                                <?php else: ?>
+                                    <?php foreach ($reminders as $r): 
+                                        $sname = trim(($r->first_name ?? '') . ' ' . ($r->last_name ?? ''));
+                                        if (empty($sname)) { $sname = 'Student #' . $r->student_id; }
+                                        $initial = strtoupper(substr($sname, 0, 1));
+                                        $g_phone = $r->guardian_phone ?: ($r->father_phone ?: ($r->phone ?? ''));
+                                        $clean_p = preg_replace('/[^0-9]/', '', (string)$g_phone);
+                                        $pkey = (strlen($clean_p) >= 10) ? substr($clean_p, -10) : '';
+                                    ?>
+                                        <tr class="rem-row-item">
+                                            <td><input type="checkbox" name="student_ids[]" value="<?php echo $r->student_id; ?>" class="rem-chk" data-phone="<?php echo htmlspecialchars($pkey); ?>" onchange="remUpdatePreview()"></td>
+                                            <td>
+                                                <span class="inv-badge-mono"><?php echo htmlspecialchars((string)($r->invoice_no ?? '')); ?></span>
+                                            </td>
+                                            <td>
+                                                <div class="student-meta-block">
+                                                    <div class="student-avatar"><?php echo $initial; ?></div>
+                                                    <div>
+                                                        <div class="student-name-text"><?php echo htmlspecialchars($sname); ?></div>
+                                                        <div style="font-size: 11px; color: var(--text-muted);">
+                                                            Roll: <strong><?php echo htmlspecialchars($r->roll_no ?: 'N/A'); ?></strong> &bull; <?php echo htmlspecialchars($g_phone ?: 'No phone'); ?>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td>
+                                                <div style="font-weight: 700; color: var(--brand-dark); font-size: 13px;">
+                                                    <?php echo htmlspecialchars($r->title ?: 'Monthly Tuition Fee'); ?>
+                                                </div>
+                                            </td>
+                                            <td>
+                                                <strong style="color: #dc2626; font-size: 14.5px;">
+                                                    ৳<?php echo number_format(floatval($r->due_amount ?? 0), 2); ?>
+                                                </strong>
+                                            </td>
+                                            <td>
+                                                <div style="font-size: 12.5px; font-weight: 600; color: #334155;">
+                                                    <?php echo !empty($r->due_date) ? date('d M, Y', strtotime($r->due_date)) : 'N/A'; ?>
+                                                </div>
+                                            </td>
+                                            <td style="text-align: right; white-space: nowrap;">
+                                                <button type="button" class="btn-remind-sms"
+                                                    onclick='openReminderModal(<?php echo json_encode(array(
+                                                        "student_id"   => $r->student_id,
+                                                        "student_name" => $sname,
+                                                        "invoice_no"   => $r->invoice_no,
+                                                        "due_amount"   => $r->due_amount,
+                                                        "phone"        => $g_phone
+                                                    ), JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP); ?>)'>
+                                                    <i class="fa-solid fa-comment-sms"></i> Send SMS
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                <?php endif; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                </form>
             </div>
 
         </div>
@@ -699,11 +724,39 @@
 </div>
 
 <script>
+const REM_SMS_RATE = <?php echo json_encode(floatval($sms_rate ?? 0.5)); ?>;
+const REM_SMS_BAL = <?php echo json_encode(intval($sms_balance ?? 0)); ?>;
+
+function remToggleAll(checked) {
+    document.querySelectorAll('.rem-chk').forEach(cb => cb.checked = checked);
+    remUpdatePreview();
+}
+
+function remUpdatePreview() {
+    let sel = 0, dup = 0;
+    const phones = new Set();
+    document.querySelectorAll('.rem-chk:checked').forEach(cb => {
+        sel++;
+        const p = cb.dataset.phone || '';
+        if (p) {
+            if (phones.has(p)) dup++;
+            else phones.add(p);
+        }
+    });
+    const uniq = phones.size;
+    document.getElementById('remSelCnt').textContent = sel;
+    document.getElementById('remUniqCnt').textContent = uniq;
+    document.getElementById('remDupCnt').textContent = dup;
+    document.getElementById('remEstCost').textContent = (uniq * REM_SMS_RATE).toFixed(2);
+    document.getElementById('remBalWarn').style.display = (uniq > REM_SMS_BAL) ? 'inline' : 'none';
+}
+
 function openReminderModal(data) {
     document.getElementById('modalStudentId').value = data.student_id;
     document.getElementById('modalInvoiceNo').value = data.invoice_no;
     document.getElementById('modalDueAmount').value = data.due_amount;
     document.getElementById('modalStudentName').value = data.student_name;
+    document.getElementById('modalContact').value = data.phone || '';
 
     document.getElementById('modalDisplayStudent').value = data.student_name + ' (ID: ' + data.student_id + ')';
     document.getElementById('modalDisplayInfo').value = 'Invoice #' + data.invoice_no + ' | Due Balance: ৳' + parseFloat(data.due_amount).toFixed(2);

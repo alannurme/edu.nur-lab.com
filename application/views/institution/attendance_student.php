@@ -632,11 +632,110 @@
                                 <i class="fa-solid fa-magnifying-glass"></i> Manage Roll
                             </button>
                         </div>
+
+                        <div>
+                            <a href="<?php echo site_url('institution/attendance_student?view=monthly&class_id=' . intval($class_id) . '&section_id=' . intval($section_id ?? 0) . '&month=' . urlencode($month ?? date('Y-m'))); ?>" class="btn-filter" style="background:#0f172a; color:#fff; text-decoration:none; display:inline-flex; align-items:center; gap:6px; justify-content:center;">
+                                <i class="fa-solid fa-table-cells"></i> Monthly Register
+                            </a>
+                        </div>
                     </div>
                 </form>
             </div>
 
+            <?php if (($view_mode ?? 'daily') === 'monthly'): ?>
+                <?php
+                    $m_str = $month ?? date('Y-m');
+                    $m_days = (int)date('t', strtotime($m_str . '-01'));
+                    $m_label = date('F Y', strtotime($m_str . '-01'));
+                ?>
+                <style>
+                    @media print {
+                        @page { size: A4 landscape; margin: 8mm; }
+                        .filter-panel, .stats-grid, .page-header-wrap .header-actions, .monthly-ctrl-bar { display: none !important; }
+                    }
+                    .monthly-grid-tbl th, .monthly-grid-tbl td {
+                        border: 1px solid #e2e8f0;
+                        padding: 4px 5px;
+                        font-size: 11px;
+                        text-align: center;
+                        white-space: nowrap;
+                    }
+                    .monthly-grid-tbl thead th { background: #f8fafc; font-weight: 800; color: #334155; }
+                    .mg-p { background: #dcfce7; color: #166534; font-weight: 800; }
+                    .mg-a { background: #fee2e2; color: #991b1b; font-weight: 800; }
+                    .mg-l { background: #fef3c7; color: #92400e; font-weight: 800; }
+                    .mg-lv { background: #e0f2fe; color: #075985; font-weight: 800; }
+                </style>
+                <div class="card-main">
+                    <div class="card-header-bar monthly-ctrl-bar" style="flex-wrap:wrap; gap:10px;">
+                        <h2 class="card-header-title">
+                            <i class="fa-solid fa-table-cells text-amber-500"></i>
+                            Monthly Attendance Register — <?php echo htmlspecialchars($m_label); ?>
+                        </h2>
+                        <form method="GET" action="<?php echo site_url('institution/attendance_student'); ?>" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                            <input type="hidden" name="view" value="monthly">
+                            <input type="hidden" name="class_id" value="<?php echo intval($class_id); ?>">
+                            <input type="hidden" name="section_id" value="<?php echo intval($section_id ?? 0); ?>">
+                            <input type="month" name="month" value="<?php echo htmlspecialchars($m_str); ?>" class="form-control" style="padding:6px 10px; font-size:12.5px;" onchange="this.form.submit()">
+                            <button type="button" onclick="window.print()" class="btn-save-attendance" style="background:#0f172a; padding:7px 14px; font-size:12.5px;">
+                                <i class="fa-solid fa-print"></i> Print Register
+                            </button>
+                            <a href="<?php echo site_url('institution/attendance_student?class_id=' . intval($class_id) . '&section_id=' . intval($section_id ?? 0)); ?>" class="btn-bulk-chip" style="text-decoration:none;">
+                                &larr; Daily View
+                            </a>
+                        </form>
+                    </div>
+                    <div style="overflow-x:auto; padding:14px;">
+                        <table class="monthly-grid-tbl no-auto-enhance" style="width:100%; border-collapse:collapse;">
+                            <thead>
+                                <tr>
+                                    <th style="width:44px;">Roll</th>
+                                    <th style="text-align:left; min-width:150px;">Student</th>
+                                    <?php for ($d = 1; $d <= $m_days; $d++): ?>
+                                        <th style="min-width:22px;"><?php echo $d; ?></th>
+                                    <?php endfor; ?>
+                                    <th>P</th>
+                                    <th>A</th>
+                                    <th>L</th>
+                                    <th>%</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php if (empty($students)): ?>
+                                    <tr><td colspan="<?php echo $m_days + 6; ?>" style="padding:20px; color:#64748b;">No students found.</td></tr>
+                                <?php else: foreach ($students as $ms):
+                                    $ml = $monthly_logs[intval($ms->id)] ?? array();
+                                    $p_cnt = 0; $a_cnt = 0; $l_cnt = 0; $tot_m = 0;
+                                    $m_name = trim(($ms->first_name ?? '') . ' ' . ($ms->last_name ?? ''));
+                                ?>
+                                    <tr>
+                                        <td style="font-weight:700;"><?php echo htmlspecialchars((string)($ms->roll_no ?: '-')); ?></td>
+                                        <td style="text-align:left; font-weight:700; color:#0f172a;"><?php echo htmlspecialchars($m_name !== '' ? $m_name : ('#' . $ms->id)); ?></td>
+                                        <?php for ($d = 1; $d <= $m_days; $d++):
+                                            $st_d = $ml[$d] ?? '';
+                                            $cls_d = ''; $lbl_d = '·';
+                                            if ($st_d === 'present') { $cls_d = 'mg-p'; $lbl_d = 'P'; $p_cnt++; $tot_m++; }
+                                            elseif ($st_d === 'absent') { $cls_d = 'mg-a'; $lbl_d = 'A'; $a_cnt++; $tot_m++; }
+                                            elseif ($st_d === 'late') { $cls_d = 'mg-l'; $lbl_d = 'L'; $l_cnt++; $tot_m++; }
+                                            elseif ($st_d === 'leave') { $cls_d = 'mg-lv'; $lbl_d = 'Lv'; $tot_m++; }
+                                            elseif ($st_d === 'half_day') { $cls_d = 'mg-l'; $lbl_d = 'H'; $p_cnt++; $tot_m++; }
+                                        ?>
+                                            <td class="<?php echo $cls_d; ?>"><?php echo $lbl_d; ?></td>
+                                        <?php endfor; ?>
+                                        <td style="font-weight:800; color:#166534;"><?php echo $p_cnt; ?></td>
+                                        <td style="font-weight:800; color:#991b1b;"><?php echo $a_cnt; ?></td>
+                                        <td style="font-weight:800; color:#92400e;"><?php echo $l_cnt; ?></td>
+                                        <td style="font-weight:800;"><?php echo $tot_m > 0 ? round((($p_cnt + $l_cnt) / $tot_m) * 100) . '%' : '—'; ?></td>
+                                    </tr>
+                                <?php endforeach; endif; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            <?php endif; ?>
+
             <!-- Attendance Sheet Form & Table -->
+            <div style="<?php echo (($view_mode ?? 'daily') === 'monthly') ? 'display:none;' : ''; ?>">
             <form method="POST" action="<?php echo site_url('institution/attendance_student'); ?>">
                 <input type="hidden" name="action" value="mark_attendance">
                 <input type="hidden" name="class_id" value="<?php echo htmlspecialchars($class_id); ?>">
@@ -652,12 +751,16 @@
                             </span>
                         </h2>
                         
-                        <div style="display: flex; align-items: center; gap: 12px;">
+                        <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
                             <div class="search-box-wrap">
                                 <i class="fa-solid fa-search"></i>
                                 <input type="text" id="attendanceSearchInput" class="search-box-input" placeholder="Search student name, roll..." onkeyup="filterAttendanceTable()">
                             </div>
                             <?php if (!empty($students)): ?>
+                                <label style="display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:700; color:#92400e; background:#fffbeb; border:1px solid #fde68a; padding:7px 10px; border-radius:8px; cursor:pointer;" title="Send SMS notification to guardian of absent/late students when saving">
+                                    <input type="checkbox" name="send_absent_sms" value="1" style="width:14px; height:14px;">
+                                    <i class="fa-solid fa-comment-sms"></i> SMS Absent Guardian
+                                </label>
                                 <button type="submit" class="btn-save-attendance">
                                     <i class="fa-solid fa-check-double"></i> Save Attendance
                                 </button>
@@ -764,7 +867,7 @@
                     </div>
                 </div>
             </form>
-
+            </div>
         </main>
     </div>
 

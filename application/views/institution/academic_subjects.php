@@ -643,6 +643,28 @@
                 </div>
             </div>
 
+            <!-- Copy Subjects Between Classes Bar -->
+            <div style="background:#fffbeb; border:1px dashed #fcd34d; border-radius:12px; padding:12px 16px; margin-bottom:18px; display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                <span style="font-size:12.5px; font-weight:800; color:#b45309;"><i class="fa-solid fa-copy"></i> Copy Subjects:</span>
+                <form action="<?php echo site_url('institution/academic_subjects'); ?>" method="POST" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:0;" onsubmit="return confirm('Copy all subjects from the source class to the target class? Duplicates are skipped automatically.');">
+                    <input type="hidden" name="action" value="copy_subjects">
+                    <select name="from_class_id" required class="filter-select">
+                        <option value="">From Class</option>
+                        <?php foreach (($classes ?? []) as $c): ?>
+                            <option value="<?php echo intval($c->id); ?>"><?php echo html_escape((string)($c->name ?? '')); ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                    <span style="color:#94a3b8; font-weight:800;">&rarr;</span>
+                    <select name="to_class_id" required class="filter-select">
+                        <option value="">To Class</option>
+                        <?php foreach (($classes ?? []) as $c): ?>
+                            <option value="<?php echo intval($c->id); ?>"><?php echo html_escape((string)($c->name ?? '')); ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                    <button type="submit" style="padding:7px 14px; border:none; border-radius:8px; background:#f59e0b; color:#fff; font-size:12.5px; font-weight:700; cursor:pointer;">Copy All Subjects</button>
+                </form>
+            </div>
+
             <!-- Subject Overview Table Card -->
             <div class="content-card">
                 <div class="content-card-header">
@@ -797,15 +819,20 @@
                 <input type="hidden" name="action" value="add">
                 <div class="modal-body-custom">
                     <div style="margin-bottom: 16px;">
-                        <label class="form-label">Target Class *</label>
-                        <select name="class_id" class="form-control-custom" required>
-                            <option value="">-- Choose Class --</option>
+                        <label class="form-label" style="display:flex; justify-content:space-between; align-items:center;">
+                            <span>Target Class(es) * <span style="font-weight:500; color:#64748b;">(select one or multiple)</span></span>
+                            <label style="font-size:11.5px; font-weight:700; color:#b45309; cursor:pointer;"><input type="checkbox" onchange="document.querySelectorAll('.subj-multi-cls').forEach(cb => cb.checked = this.checked)"> Select All</label>
+                        </label>
+                        <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(130px, 1fr)); gap:7px; padding:10px; border:1px solid #e2e8f0; border-radius:9px; background:#f8fafc; max-height:150px; overflow-y:auto;">
                             <?php if (!empty($classes)): ?>
                                 <?php foreach ($classes as $c): ?>
-                                    <option value="<?php echo $c->id; ?>"><?php echo html_escape((string)($c->name ?? '')); ?></option>
+                                    <label style="display:flex; align-items:center; gap:6px; font-size:12.5px; font-weight:600; color:#1e293b; cursor:pointer;">
+                                        <input type="checkbox" name="class_ids[]" value="<?php echo intval($c->id); ?>" class="subj-multi-cls" style="width:15px; height:15px;">
+                                        <?php echo html_escape((string)($c->name ?? '')); ?>
+                                    </label>
                                 <?php endforeach; ?>
                             <?php endif; ?>
-                        </select>
+                        </div>
                     </div>
                     <div style="margin-bottom: 16px;">
                         <label class="form-label">Subject Name *</label>

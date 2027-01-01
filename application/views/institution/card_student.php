@@ -1159,6 +1159,19 @@
                 zoom: 1 !important;
                 transform: none !important;
             }
+            /* Crop marks on A4 print sheet */
+            .id-card-sheet.with-crop-marks .student-card-pair {
+                position: relative !important;
+                padding: 2mm !important;
+                border: 0.25mm dashed #94a3b8 !important;
+                box-sizing: border-box !important;
+            }
+            .id-card-sheet.sheet-per-page-8 .student-card-pair:nth-child(8n) {
+                page-break-after: always !important;
+            }
+            .id-card-sheet.sheet-per-page-10 .student-card-pair:nth-child(10n) {
+                page-break-after: always !important;
+            }
 
             .orientation-landscape.id-card-sheet,
             .orientation-landscape .id-card-sheet {
@@ -1491,7 +1504,14 @@
                             <i class="fa-solid fa-address-card" style="color: #f59e0b;"></i>
                             <span>জেনারেট হওয়া আইডি কার্ড (<span id="visible-cards-count"><?php echo $total_students_rendered; ?></span>)</span>
                         </h2>
-                        <div style="display: flex; align-items: center; gap: 10px;">
+                        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                            <select id="a4PerPageSel" class="filter-control" style="padding:5px 10px; font-size:12px; width:auto;" onchange="applyA4SheetSettings()">
+                                <option value="8">A4: 8 Cards / Page</option>
+                                <option value="10" selected>A4: 10 Cards / Page</option>
+                            </select>
+                            <label style="display:inline-flex; align-items:center; gap:5px; font-size:12px; font-weight:700; color:#334155; cursor:pointer;">
+                                <input type="checkbox" id="cropMarksChk" checked onchange="applyA4SheetSettings()"> Crop Marks
+                            </label>
                             <span class="active-template-badge">
                                 <i class="fa-solid fa-layer-group"></i>
                                 <?php echo htmlspecialchars($active_template->name ?? 'Standard Layout'); ?>
@@ -1501,6 +1521,26 @@
                             </button>
                         </div>
                     </div>
+                    <?php if (!empty($is_generated) && !empty($students)):
+                        $missing_photos = array();
+                        foreach ($students as $st_chk) {
+                            $has_ph = (!empty($st_chk->photo) && file_exists(FCPATH . ltrim($st_chk->photo, '/')));
+                            if (!$has_ph) {
+                                $missing_photos[] = trim(($st_chk->first_name ?? '') . ' ' . ($st_chk->last_name ?? '')) . ' (Roll: ' . ($st_chk->roll_no ?: '-') . ')';
+                            }
+                        }
+                        if (!empty($missing_photos)):
+                    ?>
+                        <div class="no-print" style="margin:12px 20px; background:#fffbeb; border:1px solid #fcd34d; border-radius:10px; padding:10px 14px; font-size:12.5px; color:#92400e;">
+                            <div style="font-weight:800; margin-bottom:4px;">
+                                <i class="fa-solid fa-triangle-exclamation"></i> Warning: <?php echo count($missing_photos); ?> student(s) missing photo!
+                            </div>
+                            <div style="font-size:11.5px; line-height:1.5;">
+                                <?php echo htmlspecialchars(implode(', ', array_slice($missing_photos, 0, 25))); ?>
+                                <?php if (count($missing_photos) > 25): ?> ... and <?php echo (count($missing_photos) - 25); ?> more<?php endif; ?>
+                            </div>
+                        </div>
+                    <?php endif; endif; ?>
 
                     <?php if (empty($is_generated)): ?>
                         <div class="empty-welcome-box">
@@ -1555,7 +1595,7 @@
                         }
                         ?>
                         <div class="id-card-sheet-wrapper scale-120 mode-side-front" id="idCardSheetWrapper">
-                            <div class="id-card-sheet orientation-portrait mode-side-front" id="idCardSheet">
+                            <div class="id-card-sheet orientation-portrait mode-side-front with-crop-marks sheet-per-page-10" id="idCardSheet">
                                 <?php foreach ($students as $stu): ?>
                                     <?php
                                     $student_name = trim(($stu->first_name ?? '') . ' ' . ($stu->last_name ?? ''));
@@ -1900,6 +1940,18 @@
                     box.innerHTML = `<i class="fa-solid fa-qrcode" style="font-size: 28px; color: #0f172a;"></i>`;
                 }
             });
+        }
+
+        // A4 Sheet Settings (8 vs 10 cards per page + crop marks)
+        function applyA4SheetSettings() {
+            const sheet = document.getElementById('idCardSheet');
+            if (!sheet) return;
+            const perPage = document.getElementById('a4PerPageSel')?.value || '10';
+            const crop = document.getElementById('cropMarksChk')?.checked !== false;
+            sheet.classList.remove('sheet-per-page-8', 'sheet-per-page-10');
+            sheet.classList.add(perPage === '8' ? 'sheet-per-page-8' : 'sheet-per-page-10');
+            if (crop) sheet.classList.add('with-crop-marks');
+            else sheet.classList.remove('with-crop-marks');
         }
 
         // Dynamic Print Page Geometry Controller

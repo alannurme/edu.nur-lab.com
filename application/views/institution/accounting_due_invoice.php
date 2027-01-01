@@ -493,20 +493,117 @@
                 </div>
             </div>
 
+            <?php if (!empty($wa_links)): $wa_arr = json_decode($wa_links, true) ?: []; if (!empty($wa_arr)): ?>
+                <div style="background:#f0fdf4; border:1px solid #86efac; border-radius:12px; padding:14px 18px; margin-bottom:20px;">
+                    <div style="font-weight:800; color:#166534; font-size:13.5px; margin-bottom:8px;">
+                        <i class="fa-brands fa-whatsapp"></i> Ready WhatsApp Reminder Links (<?php echo count($wa_arr); ?> unique phone(s), duplicates skipped):
+                    </div>
+                    <div style="display:flex; flex-wrap:wrap; gap:8px;">
+                        <?php foreach ($wa_arr as $wl): ?>
+                            <a href="<?php echo htmlspecialchars($wl['url']); ?>" target="_blank" style="background:#16a34a; color:#fff; padding:6px 12px; border-radius:8px; font-size:12px; font-weight:700; text-decoration:none; display:inline-flex; align-items:center; gap:6px;">
+                                <i class="fa-brands fa-whatsapp"></i> <?php echo htmlspecialchars($wl['guardian'] . ' (' . $wl['phone'] . ') - ৳' . $wl['due']); ?>
+                            </a>
+                        <?php endforeach; ?>
+                    </div>
+                </div>
+            <?php endif; endif; ?>
+
             <!-- Content Card -->
             <div class="content-card">
                 <div class="card-header-bar">
                     <h2 class="card-header-title">
                         <i class="fa-solid fa-list-check" style="color: #f59e0b;"></i>
-                        Outstanding Accounts Receivable (<?php echo count($due_invoices ?? []); ?>)
+                        Due Fees — Grouped by Student (<?php echo count($grouped_due ?? []); ?> students, <?php echo count($due_invoices ?? []); ?> invoices)
                     </h2>
-                    <div style="display: flex; gap: 8px;">
-                        <a href="<?php echo site_url('institution/accounting_fees_reminder'); ?>" class="btn-action-outline" style="padding: 7px 14px; font-size: 12.5px;">
-                            <i class="fa-solid fa-paper-plane"></i> Send Batch Reminders
-                        </a>
+                    <div style="display: flex; gap: 8px; flex-wrap:wrap;">
+                        <button type="button" id="btnViewGrouped" class="btn-compose-primary" style="padding:7px 14px; font-size:12.5px;" onclick="switchDueView('grouped')">
+                            <i class="fa-solid fa-users"></i> Grouped by Student
+                        </button>
+                        <button type="button" id="btnViewRaw" class="btn-action-outline" style="padding:7px 14px; font-size:12.5px;" onclick="switchDueView('raw')">
+                            <i class="fa-solid fa-list"></i> All Invoices
+                        </button>
                     </div>
                 </div>
 
+                <!-- Bulk Reminder Form + Cost Preview (Deduplicated by Phone) -->
+                <form method="POST" action="<?php echo site_url('institution/accounting_due_invoice'); ?>" id="dueBulkForm">
+                    <input type="hidden" name="action" value="bulk_remind">
+                    <input type="hidden" name="channel" id="dueBulkChannel" value="sms">
+
+                    <div id="dueBulkBar" style="padding:12px 22px; background:#fffbeb; border-bottom:1px solid #fde68a; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+                        <div style="font-size:12.5px; color:#78350f; font-weight:600;">
+                            Selected: <strong id="dueSelCnt">0</strong> student(s) &bull;
+                            Unique Phones: <strong id="dueUniqCnt" style="color:#059669;">0</strong>
+                            (<span id="dueDupCnt">0</span> duplicate skipped) &bull;
+                            Est. Cost: <strong>৳<span id="dueEstCost">0.00</span></strong> &bull;
+                            SMS Balance: <strong style="color:<?php echo (($sms_balance ?? 0) > 0) ? '#166534' : '#dc2626'; ?>;"><?php echo intval($sms_balance ?? 0); ?></strong>
+                        </div>
+                        <div style="display:flex; gap:8px;">
+                            <button type="submit" class="btn-compose-primary" style="padding:7px 14px; font-size:12px;" onclick="document.getElementById('dueBulkChannel').value='sms'; return confirm('Send bulk SMS reminder to ' + document.getElementById('dueUniqCnt').textContent + ' unique guardian phone(s)? Est. cost: ৳' + document.getElementById('dueEstCost').textContent);">
+                                <i class="fa-solid fa-comment-sms"></i> Send Bulk SMS
+                            </button>
+                            <button type="submit" class="btn-act-quick" style="background:#16a34a; color:#fff; border:none;" onclick="document.getElementById('dueBulkChannel').value='whatsapp';">
+                                <i class="fa-brands fa-whatsapp"></i> Bulk WhatsApp Links
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Grouped by Student Table (Default View) -->
+                    <div id="dueGroupedWrap" class="table-responsive-box">
+                        <table class="custom-tbl">
+                            <thead>
+                                <tr>
+                                    <th style="width:40px;"><input type="checkbox" id="dueChkAll" onchange="dueToggleAll(this.checked)"></th>
+                                    <th>Student / Class</th>
+                                    <th>Guardian &amp; Phone</th>
+                                    <th>Due Bills</th>
+                                    <th>Total Due (৳)</th>
+                                    <th>Earliest Due</th>
+                                    <th style="text-align:right;">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php if (empty($grouped_due)): ?>
+                                    <tr><td colspan="7"><div class="empty-placeholder"><i class="fa-solid fa-circle-check"></i><h4>Zero Outstanding Dues!</h4></div></td></tr>
+                                <?php else: foreach ($grouped_due as $g):
+                                    $shared_cnt = ($g['phone_key'] !== '') ? intval($phone_counts[$g['phone_key']] ?? 1) : 0;
+                                ?>
+                                    <tr>
+                                        <td><input type="checkbox" name="student_ids[]" value="<?php echo $g['student_id']; ?>" class="due-grp-chk" data-phone="<?php echo htmlspecialchars($g['phone_key']); ?>" onchange="dueUpdatePreview()"></td>
+                                        <td>
+                                            <div style="font-weight:700; color:var(--brand-dark);"><?php echo htmlspecialchars($g['student_name']); ?></div>
+                                            <div style="font-size:11px; color:var(--text-muted);"><?php echo htmlspecialchars($g['class_name'] ?: 'N/A'); ?><?php echo $g['section_name'] ? ' - ' . htmlspecialchars($g['section_name']) : ''; ?> &bull; Roll: #<?php echo htmlspecialchars($g['roll_no'] ?: '-'); ?></div>
+                                        </td>
+                                        <td>
+                                            <div style="font-weight:600; color:#334155;"><?php echo htmlspecialchars($g['guardian_name']); ?></div>
+                                            <div style="font-size:11.5px; color:#64748b;">
+                                                <?php echo htmlspecialchars($g['phone'] ?: 'No phone'); ?>
+                                                <?php if ($shared_cnt > 1): ?>
+                                                    <span style="background:#dbeafe; color:#1d4ed8; font-size:10px; font-weight:700; padding:1px 6px; border-radius:10px; margin-left:4px;">Shared (<?php echo $shared_cnt; ?>)</span>
+                                                <?php endif; ?>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <strong><?php echo $g['inv_count']; ?></strong> bill(s)
+                                            <?php if ($g['overdue_count'] > 0): ?>
+                                                <div class="overdue-tag"><?php echo $g['overdue_count']; ?> Overdue</div>
+                                            <?php endif; ?>
+                                        </td>
+                                        <td><strong style="color:#dc2626; font-size:15px;">৳<?php echo number_format($g['total_due'], 2); ?></strong></td>
+                                        <td style="font-size:12px;"><?php echo !empty($g['earliest_due']) ? date('d M, Y', strtotime($g['earliest_due'])) : '-'; ?></td>
+                                        <td style="text-align:right; white-space:nowrap;">
+                                            <a href="<?php echo site_url('institution/accounting_fees_invoice?q=' . urlencode($g['roll_no'] ?: $g['first_inv_no'])); ?>" class="btn-act-quick btn-collect-act"><i class="fa-solid fa-cash-register"></i> Collect All</a>
+                                            <a href="<?php echo site_url('institution/accounting_invoice_print/' . $g['first_inv_id']); ?>" target="_blank" class="btn-act-quick" style="background:#fff; color:#1e40af; border:1px solid #bfdbfe;"><i class="fa-solid fa-print"></i></a>
+                                        </td>
+                                    </tr>
+                                <?php endforeach; endif; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                </form>
+
+                <!-- Raw Invoices Wrap (Hidden by default) -->
+                <div id="dueRawWrap" style="display:none;">
                 <!-- Live Client Search Toolbar -->
                 <div class="table-search-bar">
                     <div class="search-box-wrap">
@@ -628,6 +725,7 @@
                         </tbody>
                     </table>
                 </div>
+                </div><!-- /dueRawWrap -->
             </div>
 
         </div>
@@ -635,6 +733,53 @@
 </div>
 
 <script>
+const DUE_SMS_RATE = <?php echo json_encode(floatval($sms_rate ?? 0.5)); ?>;
+
+function switchDueView(mode) {
+    const gWrap = document.getElementById('dueGroupedWrap');
+    const rWrap = document.getElementById('dueRawWrap');
+    const bBar  = document.getElementById('dueBulkBar');
+    const btnG  = document.getElementById('btnViewGrouped');
+    const btnR  = document.getElementById('btnViewRaw');
+    if (mode === 'raw') {
+        gWrap.style.display = 'none';
+        bBar.style.display = 'none';
+        rWrap.style.display = 'block';
+        btnG.className = 'btn-action-outline';
+        btnR.className = 'btn-compose-primary';
+    } else {
+        gWrap.style.display = 'block';
+        bBar.style.display = 'flex';
+        rWrap.style.display = 'none';
+        btnG.className = 'btn-compose-primary';
+        btnR.className = 'btn-action-outline';
+    }
+}
+
+function dueToggleAll(checked) {
+    document.querySelectorAll('.due-grp-chk').forEach(cb => cb.checked = checked);
+    dueUpdatePreview();
+}
+
+function dueUpdatePreview() {
+    let sel = 0;
+    const phones = new Set();
+    let dup = 0;
+    document.querySelectorAll('.due-grp-chk:checked').forEach(cb => {
+        sel++;
+        const p = cb.dataset.phone || '';
+        if (p) {
+            if (phones.has(p)) dup++;
+            else phones.add(p);
+        }
+    });
+    const uniq = phones.size;
+    document.getElementById('dueSelCnt').textContent = sel;
+    document.getElementById('dueUniqCnt').textContent = uniq;
+    document.getElementById('dueDupCnt').textContent = dup;
+    document.getElementById('dueEstCost').textContent = (uniq * DUE_SMS_RATE).toFixed(2);
+}
+
 function filterDueTable() {
     const q = document.getElementById('dueSearchBox').value.toLowerCase();
     const rows = document.querySelectorAll('.due-row-item');

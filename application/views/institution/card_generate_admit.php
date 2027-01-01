@@ -836,6 +836,37 @@
                                         <?php endif; ?>
                                     </div>
 
+                                    <?php
+                                        $stu_routine = $exam_routines[intval($stu->class_id)] ?? array();
+                                        if (!empty($stu_routine)):
+                                    ?>
+                                        <div style="padding: 0 24px 12px 24px;">
+                                            <div style="font-size: 11px; font-weight: 800; color: #0f172a; text-transform: uppercase; margin-bottom: 5px; letter-spacing: 0.4px;">
+                                                <i class="fa-solid fa-calendar-days" style="color: #f59e0b; margin-right: 4px;"></i> Examination Routine
+                                            </div>
+                                            <table style="width: 100%; border-collapse: collapse; font-size: 11px; border: 1px solid #cbd5e1;">
+                                                <thead>
+                                                    <tr style="background: #f1f5f9;">
+                                                        <th style="padding: 4px 8px; border: 1px solid #cbd5e1; text-align: left;">Date</th>
+                                                        <th style="padding: 4px 8px; border: 1px solid #cbd5e1; text-align: left;">Subject</th>
+                                                        <th style="padding: 4px 8px; border: 1px solid #cbd5e1; text-align: left;">Time</th>
+                                                        <th style="padding: 4px 8px; border: 1px solid #cbd5e1; text-align: left;">Room</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    <?php foreach ($stu_routine as $sr): ?>
+                                                        <tr>
+                                                            <td style="padding: 3px 8px; border: 1px solid #cbd5e1;"><?php echo !empty($sr->exam_date) ? date('d M, Y (D)', strtotime($sr->exam_date)) : '-'; ?></td>
+                                                            <td style="padding: 3px 8px; border: 1px solid #cbd5e1; font-weight: 700;"><?php echo htmlspecialchars($sr->subject_name ?: 'Subject'); ?></td>
+                                                            <td style="padding: 3px 8px; border: 1px solid #cbd5e1;"><?php echo htmlspecialchars(trim(($sr->start_time ?? '') . (!empty($sr->end_time) ? ' - ' . $sr->end_time : ''))); ?></td>
+                                                            <td style="padding: 3px 8px; border: 1px solid #cbd5e1;"><?php echo htmlspecialchars($sr->room_no ?: '-'); ?></td>
+                                                        </tr>
+                                                    <?php endforeach; ?>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    <?php endif; ?>
+
                                     <div class="admit-instructions">
                                         <div style="font-weight: 800; color: #0f172a; margin-bottom: 4px; text-transform: uppercase; font-size: 11.5px;">
                                             <i class="fa-solid fa-circle-exclamation" style="color: #f59e0b; margin-right: 4px;"></i> Examination Rules & Instructions:
