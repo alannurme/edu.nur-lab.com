@@ -565,6 +565,242 @@
 
         .print-header-only { display: none; }
 
+        /* ===== Bulk Routine Builder Modal ===== */
+        .modal-box.modal-box-wide {
+            max-width: 1120px;
+        }
+
+        .bulk-modal-body {
+            padding: 20px 24px;
+            max-height: calc(100vh - 210px);
+            overflow-y: auto;
+        }
+
+        .bulk-section-label {
+            font-size: 11.5px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: #94a3b8;
+            margin: 0 0 10px 0;
+            display: flex;
+            align-items: center;
+            gap: 7px;
+        }
+
+        .bulk-top-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+            gap: 16px;
+            margin-bottom: 18px;
+        }
+
+        .bulk-card {
+            border: 1px solid var(--border-soft);
+            border-radius: var(--radius-md);
+            padding: 14px 16px;
+            background: #ffffff;
+        }
+
+        .day-chip-wrap, .sec-chip-wrap {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 7px;
+        }
+
+        .chip-toggle {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            border-radius: 999px;
+            border: 1px solid var(--border-soft);
+            background: #ffffff;
+            font-size: 12.5px;
+            font-weight: 700;
+            color: #475569;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            user-select: none;
+        }
+
+        .chip-toggle input { display: none; }
+
+        .chip-toggle.on {
+            background: #fffbeb;
+            border-color: #f59e0b;
+            color: #b45309;
+            box-shadow: 0 2px 8px rgba(245, 158, 11, 0.18);
+        }
+
+        .bulk-toolbar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            padding: 12px 14px;
+            background: #f8fafc;
+            border: 1px solid var(--border-soft);
+            border-radius: var(--radius-md);
+            margin-bottom: 14px;
+        }
+
+        .bulk-toolbar .tb-label {
+            font-size: 12px;
+            font-weight: 800;
+            color: #475569;
+            margin-right: 2px;
+        }
+
+        .bulk-toolbar select, .bulk-toolbar input[type="time"] {
+            height: 34px;
+            padding: 4px 10px;
+            border: 1px solid var(--border-soft);
+            border-radius: 8px;
+            font-size: 12.5px;
+            background: #ffffff;
+            color: var(--brand-dark);
+            outline: none;
+        }
+
+        .btn-mini {
+            height: 34px;
+            padding: 0 12px;
+            border-radius: 8px;
+            border: 1px solid var(--border-soft);
+            background: #ffffff;
+            color: #334155;
+            font-size: 12.5px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.15s ease;
+        }
+
+        .btn-mini:hover { background: #f1f5f9; }
+
+        .btn-mini-amber {
+            background: #fffbeb;
+            border-color: #fde68a;
+            color: #b45309;
+        }
+
+        .btn-mini-amber:hover { background: #fef3c7; }
+
+        .btn-mini-emerald {
+            background: #ecfdf5;
+            border-color: #a7f3d0;
+            color: #047857;
+        }
+
+        .btn-mini-emerald:hover { background: #d1fae5; }
+
+        .bulk-rows-wrap {
+            border: 1px solid var(--border-soft);
+            border-radius: var(--radius-md);
+            overflow: hidden;
+        }
+
+        .bulk-row {
+            display: grid;
+            grid-template-columns: 34px 1.5fr 110px 110px 1.4fr 120px 40px;
+            gap: 10px;
+            align-items: center;
+            padding: 9px 12px;
+            border-bottom: 1px solid #f1f5f9;
+            background: #ffffff;
+        }
+
+        .bulk-row:last-child { border-bottom: none; }
+
+        .bulk-row.row-head {
+            background: #f8fafc;
+            font-size: 11px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #64748b;
+            padding: 10px 12px;
+        }
+
+        .bulk-row.is-break {
+            background: #f0fdf4;
+        }
+
+        .bulk-row input, .bulk-row select {
+            width: 100%;
+            height: 36px;
+            padding: 4px 9px;
+            border: 1px solid var(--border-soft);
+            border-radius: 8px;
+            font-size: 12.5px;
+            color: var(--brand-dark);
+            background: #ffffff;
+            box-sizing: border-box;
+            outline: none;
+        }
+
+        .bulk-row input:focus, .bulk-row select:focus {
+            border-color: var(--brand-primary);
+            box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.13);
+        }
+
+        .bulk-row .row-idx {
+            font-size: 12px;
+            font-weight: 800;
+            color: #94a3b8;
+            text-align: center;
+        }
+
+        .btn-row-del {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            border: 1px solid #fee2e2;
+            background: #fef2f2;
+            color: #dc2626;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+        }
+
+        .btn-row-del:hover { background: #fee2e2; }
+
+        .conflict-box {
+            display: none;
+            margin-top: 14px;
+            padding: 12px 16px;
+            border-radius: var(--radius-md);
+            background: #fffbeb;
+            border: 1px solid #fde68a;
+            color: #92400e;
+            font-size: 12.5px;
+            font-weight: 600;
+            line-height: 1.6;
+        }
+
+        .conflict-box.show { display: block; }
+
+        .conflict-box ul { margin: 6px 0 0 0; padding-left: 18px; }
+
+        .bulk-summary {
+            font-size: 12.5px;
+            font-weight: 700;
+            color: #475569;
+        }
+
+        .bulk-summary b { color: #b45309; }
+
+        @media (max-width: 900px) {
+            .bulk-row { grid-template-columns: 30px 1fr 1fr 40px; }
+            .bulk-row .col-teacher, .bulk-row .col-room { grid-column: span 2; }
+            .bulk-row.row-head { display: none; }
+        }
+
         @media print {
             @page { size: A4 landscape; margin: 12mm; }
             .sidebar, .top-header, .inst-footer, .sidebar-backdrop,
@@ -629,8 +865,8 @@
                     <button type="button" class="btn-print-routine" onclick="window.print()">
                         <i class="fa-solid fa-print"></i> Print Routine
                     </button>
-                    <button type="button" class="btn-add-schedule" onclick="openScheduleModal()">
-                        <i class="fa-solid fa-plus-circle"></i> Add Routine Slot
+                    <button type="button" class="btn-add-schedule" onclick="openBulkRoutineModal()">
+                        <i class="fa-solid fa-plus-circle"></i> Add Full Day Routine
                     </button>
                 </div>
             </div>
@@ -848,8 +1084,8 @@
                                             </div>
                                             <h4 style="font-size: 16px; font-weight: 800; color: #1e293b; margin: 0 0 6px 0;">No Schedule Slots Configured Yet</h4>
                                             <p style="font-size: 13px; color: #64748b; margin: 0 0 16px 0;">Create your first weekly period routine entry above.</p>
-                                            <button type="button" class="btn-add-schedule" onclick="openScheduleModal()">
-                                                <i class="fa-solid fa-plus"></i> Add Routine Slot
+                                            <button type="button" class="btn-add-schedule" onclick="openBulkRoutineModal()">
+                                                <i class="fa-solid fa-plus"></i> Add Full Day Routine
                                             </button>
                                         </div>
                                     </td>
@@ -976,9 +1212,480 @@
         </div>
     </div>
 
+    <!-- Modal: Bulk Routine Builder (whole-day, multi-day, multi-section) -->
+    <div class="modal-overlay" id="modalBulkRoutine">
+        <div class="modal-box modal-box-wide">
+            <div class="modal-header-custom">
+                <h3 class="modal-title-custom">
+                    <i class="fa-solid fa-calendar-plus" style="color: #f59e0b;"></i>
+                    Build Full Day Routine
+                </h3>
+                <button type="button" class="modal-close-btn" onclick="closeBulkRoutineModal()">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <form action="<?php echo site_url('institution/class_schedule'); ?>" method="POST" id="bulkRoutineForm" onsubmit="return submitBulkRoutine();">
+                <input type="hidden" name="action" value="bulk_save">
+                <div class="bulk-modal-body">
+
+                    <div class="bulk-top-grid">
+                        <div class="bulk-card">
+                            <label class="form-label" style="margin-bottom:8px; display:block;">1. Class *</label>
+                            <select id="bulkClassSelect" name="class_id" class="form-control-custom" required onchange="bulkOnClassChange()">
+                                <option value="">-- Choose Class --</option>
+                                <?php if (!empty($classes)): ?>
+                                    <?php foreach ($classes as $c): ?>
+                                        <option value="<?php echo $c->id; ?>"><?php echo html_escape((string)($c->name ?? '')); ?></option>
+                                    <?php endforeach; ?>
+                                <?php endif; ?>
+                            </select>
+                        </div>
+                        <div class="bulk-card">
+                            <label class="form-label" style="margin-bottom:8px; display:block;">2. Days * <span style="font-weight:600; color:#94a3b8;">(multiple)</span></label>
+                            <div class="day-chip-wrap" id="bulkDayChips">
+                                <?php foreach (array('Sunday','Monday','Tuesday','Wednesday','Thursday','Saturday','Friday') as $d): ?>
+                                    <label class="chip-toggle" onclick="setTimeout(bulkSyncChips, 0)">
+                                        <input type="checkbox" name="days[]" value="<?php echo $d; ?>" <?php echo $d === 'Sunday' ? 'checked' : ''; ?>>
+                                        <?php echo $d; ?>
+                                    </label>
+                                <?php endforeach; ?>
+                            </div>
+                        </div>
+                        <div class="bulk-card">
+                            <label class="form-label" style="margin-bottom:8px; display:block;">3. Sections * <span style="font-weight:600; color:#94a3b8;">(multiple)</span></label>
+                            <div class="sec-chip-wrap" id="bulkSectionChips">
+                                <span style="font-size:12.5px; color:#94a3b8;">Select a class first</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bulk-toolbar">
+                        <span class="tb-label"><i class="fa-regular fa-clock"></i> Preset</span>
+                        <select id="bulkDuration" onchange="bulkApplyPreset()">
+                            <option value="30">30 min period</option>
+                            <option value="35">35 min period</option>
+                            <option value="40" selected>40 min period</option>
+                            <option value="45">45 min period</option>
+                        </select>
+                        <span class="tb-label">First start</span>
+                        <input type="time" id="bulkFirstStart" value="09:00" onchange="bulkApplyPreset()">
+                        <button type="button" class="btn-mini btn-mini-amber" onclick="bulkApplyPreset()">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i> Auto Time
+                        </button>
+                        <span style="width:1px; height:22px; background:#e2e8f0;"></span>
+                        <button type="button" class="btn-mini btn-mini-emerald" onclick="bulkAddBreakRow()">
+                            <i class="fa-solid fa-mug-hot"></i> Add Break / Tiffin
+                        </button>
+                        <button type="button" class="btn-mini" onclick="bulkAddRow()">
+                            <i class="fa-solid fa-plus"></i> Add Row
+                        </button>
+                        <span style="width:1px; height:22px; background:#e2e8f0;"></span>
+                        <select id="bulkCopySource" style="max-width:230px;">
+                            <option value="">Copy from another class / day…</option>
+                        </select>
+                        <button type="button" class="btn-mini" onclick="bulkCopyRoutine()">
+                            <i class="fa-solid fa-copy"></i> Copy
+                        </button>
+                        <label style="display:inline-flex; align-items:center; gap:7px; font-size:12.5px; font-weight:700; color:#475569; margin-left:auto;">
+                            <input type="checkbox" id="bulkReplaceExisting" name="replace_existing" value="1" style="width:15px; height:15px; cursor:pointer;">
+                            Replace existing routine of selected day/section
+                        </label>
+                    </div>
+
+                    <div class="bulk-rows-wrap">
+                        <div class="bulk-row row-head">
+                            <div>#</div>
+                            <div>Subject</div>
+                            <div>Start</div>
+                            <div>End</div>
+                            <div>Teacher</div>
+                            <div>Room</div>
+                            <div></div>
+                        </div>
+                        <div id="bulkRowsBody"></div>
+                    </div>
+
+                    <div class="conflict-box" id="bulkConflictBox"></div>
+
+                    <div class="bulk-summary" id="bulkSummary" style="margin-top:14px;"></div>
+                </div>
+                <div class="modal-footer-custom">
+                    <span style="margin-right:auto; font-size:12px; color:#94a3b8; font-weight:600;">
+                        <i class="fa-solid fa-circle-info"></i> All rows save together for every selected day &amp; section.
+                    </span>
+                    <button type="button" class="btn-cancel-modal" onclick="closeBulkRoutineModal()">Cancel</button>
+                    <button type="submit" class="btn-add-schedule">
+                        <i class="fa-solid fa-check"></i> Save Full Routine
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <?php $this->load->view('institution/includes/footer'); ?>
 
     <script>
+        /* ================= Bulk Routine Builder ================= */
+        var BULK_SECTIONS = <?php
+            $sec_js = array();
+            if (!empty($sections)) {
+                foreach ($sections as $sec) {
+                    $sec_js[] = array('id' => intval($sec->id), 'class_id' => intval($sec->class_id), 'name' => (string)$sec->name);
+                }
+            }
+            echo json_encode($sec_js);
+        ?>;
+        var BULK_SUBJECTS = <?php
+            $sub_js = array();
+            if (!empty($subjects)) {
+                foreach ($subjects as $sb) {
+                    $sub_js[] = array('id' => intval($sb->id), 'class_id' => intval($sb->class_id), 'name' => (string)$sb->name);
+                }
+            }
+            echo json_encode($sub_js);
+        ?>;
+        var BULK_TEACHERS = <?php
+            $tch_js = array();
+            if (!empty($teachers)) {
+                foreach ($teachers as $t) {
+                    $tch_js[] = array('id' => intval($t->id), 'name' => trim($t->first_name . ' ' . $t->last_name));
+                }
+            }
+            echo json_encode($tch_js);
+        ?>;
+        var BULK_EXISTING = <?php
+            $ex_js = array();
+            if (!empty($schedules)) {
+                foreach ($schedules as $sc) {
+                    $ex_js[] = array(
+                        'class_id'   => intval($sc->class_id),
+                        'section_id' => intval($sc->section_id),
+                        'day'        => (string)$sc->day,
+                        'subject_id' => intval($sc->subject_id),
+                        'subject'    => (string)($sc->subject_name ?? ''),
+                        'start_time' => substr((string)$sc->start_time, 0, 5),
+                        'end_time'   => substr((string)$sc->end_time, 0, 5),
+                        'room_no'    => (string)($sc->room_no ?? ''),
+                        'teacher'    => (string)($sc->teacher_name ?? '')
+                    );
+                }
+            }
+            echo json_encode($ex_js);
+        ?>;
+
+        function bulkTimeToMin(t) {
+            if (!t) return 0;
+            var p = t.split(':');
+            return parseInt(p[0], 10) * 60 + parseInt(p[1], 10);
+        }
+
+        function bulkMinToTime(m) {
+            m = Math.max(0, Math.min(m, 23 * 60 + 59));
+            var h = Math.floor(m / 60), mi = m % 60;
+            return (h < 10 ? '0' : '') + h + ':' + (mi < 10 ? '0' : '') + mi;
+        }
+
+        function bulkSyncChips() {
+            document.querySelectorAll('#bulkDayChips .chip-toggle').forEach(function(lbl) {
+                var cb = lbl.querySelector('input');
+                lbl.classList.toggle('on', cb && cb.checked);
+            });
+            document.querySelectorAll('#bulkSectionChips .chip-toggle').forEach(function(lbl) {
+                var cb = lbl.querySelector('input');
+                lbl.classList.toggle('on', cb && cb.checked);
+            });
+            bulkUpdateSummary();
+        }
+
+        function bulkRenderSections() {
+            var cls = document.getElementById('bulkClassSelect').value;
+            var wrap = document.getElementById('bulkSectionChips');
+            wrap.innerHTML = '';
+            if (!cls) {
+                wrap.innerHTML = '<span style="font-size:12.5px; color:#94a3b8;">Select a class first</span>';
+                return;
+            }
+            var found = 0;
+            BULK_SECTIONS.forEach(function(s) {
+                if (String(s.class_id) !== String(cls)) return;
+                found++;
+                var lbl = document.createElement('label');
+                lbl.className = 'chip-toggle on';
+                lbl.setAttribute('onclick', 'setTimeout(bulkSyncChips, 0)');
+                var cb = document.createElement('input');
+                cb.type = 'checkbox';
+                cb.name = 'section_ids[]';
+                cb.value = s.id;
+                cb.checked = true;
+                lbl.appendChild(cb);
+                lbl.appendChild(document.createTextNode(s.name));
+                wrap.appendChild(lbl);
+            });
+            if (!found) {
+                wrap.innerHTML = '<span style="font-size:12.5px; color:#dc2626;">No section found for this class. Add sections first.</span>';
+            }
+        }
+
+        function bulkSubjectOptions(selectedId) {
+            var cls = document.getElementById('bulkClassSelect').value;
+            var html = '<option value="">-- Subject --</option>';
+            BULK_SUBJECTS.forEach(function(s) {
+                if (cls && String(s.class_id) !== String(cls)) return;
+                html += '<option value="' + s.id + '"' + (String(s.id) === String(selectedId) ? ' selected' : '') + '>' + s.name.replace(/</g, '&lt;') + '</option>';
+            });
+            return html;
+        }
+
+        function bulkTeacherOptions(selectedName) {
+            var html = '<option value="">-- Teacher --</option>';
+            BULK_TEACHERS.forEach(function(t) {
+                if (!t.name) return;
+                html += '<option value="' + t.name.replace(/"/g, '&quot;') + '"' + (t.name === selectedName ? ' selected' : '') + '>' + t.name.replace(/</g, '&lt;') + '</option>';
+            });
+            return html;
+        }
+
+        function bulkRowTemplate(idx) {
+            return '<div class="bulk-row" data-break="0">' +
+                '<div class="row-idx">' + idx + '</div>' +
+                '<div><select name="rows[' + idx + '][subject_id]" class="bulk-subject">' + bulkSubjectOptions('') + '</select></div>' +
+                '<div><input type="time" name="rows[' + idx + '][start_time]" class="bulk-start" value="09:00"></div>' +
+                '<div><input type="time" name="rows[' + idx + '][end_time]" class="bulk-end" value="09:40"></div>' +
+                '<div class="col-teacher"><select name="rows[' + idx + '][teacher_name]" class="bulk-teacher">' + bulkTeacherOptions('') + '</select></div>' +
+                '<div class="col-room"><input type="text" name="rows[' + idx + '][room_no]" class="bulk-room" placeholder="Room"></div>' +
+                '<div style="text-align:center;"><button type="button" class="btn-row-del" onclick="bulkRemoveRow(this)" title="Remove row"><i class="fa-solid fa-xmark"></i></button></div>' +
+                '</div>';
+        }
+
+        function bulkAddRow(subjectId, startT, endT, teacher, room, isBreak) {
+            var body = document.getElementById('bulkRowsBody');
+            var idx = body.children.length;
+            var tmp = document.createElement('div');
+            tmp.innerHTML = bulkRowTemplate(idx);
+            var row = tmp.firstChild;
+            body.appendChild(row);
+            if (isBreak) {
+                row.classList.add('is-break');
+                row.setAttribute('data-break', '1');
+                row.querySelector('.bulk-subject').innerHTML = '<option value="0" selected>— Break / Tiffin —</option>';
+            } else if (subjectId) {
+                row.querySelector('.bulk-subject').value = subjectId;
+            }
+            if (startT) row.querySelector('.bulk-start').value = startT;
+            if (endT) row.querySelector('.bulk-end').value = endT;
+            if (teacher) row.querySelector('.bulk-teacher').value = teacher;
+            if (room) row.querySelector('.bulk-room').value = room;
+            bulkRenumber();
+            return row;
+        }
+
+        function bulkAddBreakRow() {
+            var rows = document.querySelectorAll('#bulkRowsBody .bulk-row');
+            var startT = '10:00';
+            if (rows.length) {
+                var last = rows[rows.length - 1];
+                startT = last.querySelector('.bulk-end').value || '10:00';
+            }
+            var dur = parseInt(document.getElementById('bulkDuration').value, 10) || 40;
+            bulkAddRow(0, startT, bulkMinToTime(bulkTimeToMin(startT) + dur), '', '', true);
+        }
+
+        function bulkRemoveRow(btn) {
+            var row = btn.closest('.bulk-row');
+            if (row) row.parentNode.removeChild(row);
+            bulkRenumber();
+        }
+
+        function bulkRenumber() {
+            var rows = document.querySelectorAll('#bulkRowsBody .bulk-row');
+            rows.forEach(function(row, i) {
+                row.querySelector('.row-idx').textContent = (i + 1);
+                var sel = row.querySelector('.bulk-subject');
+                if (sel) sel.name = 'rows[' + i + '][subject_id]';
+                row.querySelector('.bulk-start').name = 'rows[' + i + '][start_time]';
+                row.querySelector('.bulk-end').name = 'rows[' + i + '][end_time]';
+                row.querySelector('.bulk-teacher').name = 'rows[' + i + '][teacher_name]';
+                row.querySelector('.bulk-room').name = 'rows[' + i + '][room_no]';
+                var brk = row.getAttribute('data-break') === '1' ? '1' : '0';
+                var hidden = row.querySelector('input.bulk-isbreak');
+                if (!hidden) {
+                    hidden = document.createElement('input');
+                    hidden.type = 'hidden';
+                    hidden.className = 'bulk-isbreak';
+                    row.appendChild(hidden);
+                }
+                hidden.name = 'rows[' + i + '][is_break]';
+                hidden.value = brk;
+            });
+            bulkUpdateSummary();
+        }
+
+        function bulkApplyPreset() {
+            var dur = parseInt(document.getElementById('bulkDuration').value, 10) || 40;
+            var cur = document.getElementById('bulkFirstStart').value || '09:00';
+            var rows = document.querySelectorAll('#bulkRowsBody .bulk-row');
+            if (!rows.length) {
+                bulkAddRow();
+                rows = document.querySelectorAll('#bulkRowsBody .bulk-row');
+            }
+            var t = bulkTimeToMin(cur);
+            rows.forEach(function(row) {
+                var st = bulkMinToTime(t);
+                var en = bulkMinToTime(t + dur);
+                row.querySelector('.bulk-start').value = st;
+                row.querySelector('.bulk-end').value = en;
+                t += dur;
+            });
+            bulkUpdateSummary();
+        }
+
+        function bulkOnClassChange() {
+            bulkRenderSections();
+            var rows = document.querySelectorAll('#bulkRowsBody .bulk-row');
+            rows.forEach(function(row) {
+                var sel = row.querySelector('.bulk-subject');
+                if (row.getAttribute('data-break') === '1') return;
+                var cur = sel.value;
+                sel.innerHTML = bulkSubjectOptions(cur);
+            });
+            bulkBuildCopySources();
+            bulkUpdateSummary();
+        }
+
+        function bulkBuildCopySources() {
+            var sel = document.getElementById('bulkCopySource');
+            var cls = document.getElementById('bulkClassSelect').value;
+            var seen = {};
+            var html = '<option value="">Copy from another class / day…</option>';
+            BULK_EXISTING.forEach(function(e) {
+                var key = e.class_id + '|' + e.section_id + '|' + e.day;
+                if (seen[key]) return;
+                seen[key] = true;
+                var clsName = '';
+                var clsSel = document.getElementById('bulkClassSelect');
+                for (var i = 0; i < clsSel.options.length; i++) {
+                    if (String(clsSel.options[i].value) === String(e.class_id)) { clsName = clsSel.options[i].text; break; }
+                }
+                if (!clsName) clsName = 'Class #' + e.class_id;
+                var secName = '';
+                BULK_SECTIONS.forEach(function(s) { if (String(s.id) === String(e.section_id)) secName = s.name; });
+                html += '<option value="' + key + '">' + clsName + ' • ' + (secName || 'Sec') + ' • ' + e.day + '</option>';
+            });
+            sel.innerHTML = html;
+        }
+
+        function bulkCopyRoutine() {
+            var val = document.getElementById('bulkCopySource').value;
+            if (!val) { alert('Choose a class/section/day routine to copy from.'); return; }
+            var parts = val.split('|');
+            var srcClass = parts[0], srcSection = parts[1], srcDay = parts[2];
+            var list = BULK_EXISTING.filter(function(e) {
+                return String(e.class_id) === srcClass && String(e.section_id) === srcSection && e.day === srcDay;
+            }).sort(function(a, b) { return bulkTimeToMin(a.start_time) - bulkTimeToMin(b.start_time); });
+            if (!list.length) { alert('No periods found for that routine.'); return; }
+            document.getElementById('bulkRowsBody').innerHTML = '';
+            list.forEach(function(e) {
+                bulkAddRow(e.subject_id, e.start_time, e.end_time, e.teacher, e.room_no, false);
+            });
+            bulkRenumber();
+        }
+
+        function bulkUpdateSummary() {
+            var days = document.querySelectorAll('#bulkDayChips input:checked').length;
+            var secs = document.querySelectorAll('#bulkSectionChips input:checked').length;
+            var rows = document.querySelectorAll('#bulkRowsBody .bulk-row').length;
+            var el = document.getElementById('bulkSummary');
+            if (!el) return;
+            el.innerHTML = '<b>' + rows + '</b> period row(s) × <b>' + days + '</b> day(s) × <b>' + secs + '</b> section(s) = <b>' + (rows * days * secs) + '</b> routine slot(s) will be created.';
+            bulkCheckConflicts();
+        }
+
+        function bulkCheckConflicts() {
+            var box = document.getElementById('bulkConflictBox');
+            var days = Array.prototype.map.call(document.querySelectorAll('#bulkDayChips input:checked'), function(c) { return c.value; });
+            var cls = document.getElementById('bulkClassSelect').value;
+            var msgs = [];
+            var rows = document.querySelectorAll('#bulkRowsBody .bulk-row');
+            rows.forEach(function(row) {
+                var t = row.querySelector('.bulk-teacher').value;
+                if (!t) return;
+                var st = row.querySelector('.bulk-start').value;
+                var en = row.querySelector('.bulk-end').value;
+                if (!st || !en || en <= st) return;
+                days.forEach(function(d) {
+                    BULK_EXISTING.forEach(function(e) {
+                        if (e.teacher !== t) return;
+                        if (e.day !== d) return;
+                        if (String(e.class_id) === String(cls)) return;
+                        if (e.start_time < en && e.end_time > st) {
+                            msgs.push(t + ' is already busy on ' + d + ' ' + e.start_time + '–' + e.end_time + ' in another class.');
+                        }
+                    });
+                });
+            });
+            var uniq = msgs.filter(function(v, i) { return msgs.indexOf(v) === i; });
+            if (uniq.length) {
+                box.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> <strong>Teacher conflict warning</strong><ul><li>' + uniq.slice(0, 8).join('</li><li>') + '</li></ul>';
+                box.classList.add('show');
+            } else {
+                box.classList.remove('show');
+                box.innerHTML = '';
+            }
+        }
+
+        function openBulkRoutineModal() {
+            document.getElementById('bulkClassSelect').value = '';
+            document.getElementById('bulkRowsBody').innerHTML = '';
+            document.getElementById('bulkReplaceExisting').checked = false;
+            document.getElementById('bulkFirstStart').value = '09:00';
+            document.getElementById('bulkDuration').value = '40';
+            document.getElementById('bulkSectionChips').innerHTML = '<span style="font-size:12.5px; color:#94a3b8;">Select a class first</span>';
+            document.querySelectorAll('#bulkDayChips input').forEach(function(cb) { cb.checked = (cb.value === 'Sunday'); });
+            bulkSyncChips();
+            bulkBuildCopySources();
+            bulkAddRow();
+            bulkApplyPreset();
+            document.getElementById('modalBulkRoutine').classList.add('active');
+        }
+
+        function closeBulkRoutineModal() {
+            document.getElementById('modalBulkRoutine').classList.remove('active');
+        }
+
+        function submitBulkRoutine() {
+            var cls = document.getElementById('bulkClassSelect').value;
+            if (!cls) { alert('Please select a class.'); return false; }
+            if (!document.querySelectorAll('#bulkDayChips input:checked').length) { alert('Please select at least one day.'); return false; }
+            if (!document.querySelectorAll('#bulkSectionChips input:checked').length) { alert('Please select at least one section.'); return false; }
+            var rows = document.querySelectorAll('#bulkRowsBody .bulk-row');
+            if (!rows.length) { alert('Please add at least one period row.'); return false; }
+            var bad = false;
+            rows.forEach(function(row) {
+                var st = row.querySelector('.bulk-start').value;
+                var en = row.querySelector('.bulk-end').value;
+                if (!st || !en || en <= st) bad = true;
+            });
+            if (bad) { alert('Every row needs a valid start and end time (end after start).'); return false; }
+            return true;
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            var body = document.getElementById('bulkRowsBody');
+            if (body) {
+                body.addEventListener('change', function() { bulkUpdateSummary(); });
+                body.addEventListener('input', function() { bulkUpdateSummary(); });
+            }
+            var dayWrap = document.getElementById('bulkDayChips');
+            if (dayWrap) dayWrap.addEventListener('change', bulkSyncChips);
+            var secWrap = document.getElementById('bulkSectionChips');
+            if (secWrap) secWrap.addEventListener('change', bulkSyncChips);
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape') closeBulkRoutineModal();
+            });
+            var bm = document.getElementById('modalBulkRoutine');
+            if (bm) bm.addEventListener('click', function(e) { if (e.target === bm) closeBulkRoutineModal(); });
+        });
+
         function openScheduleModal() {
             document.getElementById('csModalAction').value = 'add';
             document.getElementById('csModalId').value = '';

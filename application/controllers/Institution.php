@@ -5717,6 +5717,153 @@ class Institution extends CI_Controller {
                     'pass_mark'      => max(0, floatval($this->input->post('pass_mark')) ?: 33)
                 ));
                 $this->session->set_flashdata('success', 'Subject updated successfully!');
+            } elseif ($action === 'bulk_save') {
+                $class_id = intval($this->input->post('class_id'));
+                $days = $this->input->post('days');
+                $section_ids = $this->input->post('section_ids');
+                $rows = $this->input->post('rows');
+                $replace_existing = ($this->input->post('replace_existing') === '1');
+
+                $valid_days = array('Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday');
+                $day_list = array();
+                if (is_array($days)) {
+                    foreach ($days as $d) {
+                        if (in_array($d, $valid_days, true)) $day_list[] = $d;
+                    }
+                }
+                $sec_list = array();
+                if (is_array($section_ids)) {
+                    foreach ($section_ids as $sid) {
+                        $v = intval($sid);
+                        if ($v > 0) $sec_list[] = $v;
+                    }
+                }
+                $sec_list = array_values(array_unique($sec_list));
+
+                $clean_rows = array();
+                if (is_array($rows)) {
+                    foreach ($rows as $r) {
+                        if (!is_array($r)) continue;
+                        $st = trim((string)($r['start_time'] ?? ''));
+                        $en = trim((string)($r['end_time'] ?? ''));
+                        $is_break = (isset($r['is_break']) && (string)$r['is_break'] === '1');
+                        if ($st === '' || $en === '') continue;
+                        if ($en <= $st) continue;
+                        $subj = intval($r['subject_id'] ?? 0);
+                        if (!$is_break && $subj <= 0) continue;
+                        $clean_rows[] = array(
+                            'subject_id' => $is_break ? 0 : $subj,
+                            'start_time' => $st,
+                            'end_time'   => $en,
+                            'room_no'    => trim((string)($r['room_no'] ?? '')),
+                            'teacher_id' => intval($r['teacher_id'] ?? 0),
+                            'teacher_name' => trim((string)($r['teacher_name'] ?? '')),
+                            'is_break'   => $is_break
+                        );
+                    }
+                }
+
+                if ($class_id <= 0) {
+                    $this->session->set_flashdata('error', 'Please select a class.');
+                } elseif (empty($day_list)) {
+                    $this->session->set_flashdata('error', 'Please select at least one day.');
+                } elseif (empty($sec_list)) {
+                    $this->session->set_flashdata('error', 'Please select at least one section.');
+                } elseif (empty($clean_rows)) {
+                    $this->session->set_flashdata('error', 'Please add at least one valid period row (end time must be after start time).');
+                } elseif (!$this->db->where('id', $class_id)->where('institution_id', $institution->id)->count_all_results('academic_classes')) {
+                    $this->session->set_flashdata('error', 'Selected class does not belong to this campus.');
+                } else {
+                    $saved = 0;
+                    $skipped = 0;
+                    $conflicts = array();
+                    $this->db->trans_start();
+                    foreach ($day_list as $day) {
+                        foreach ($sec_list as $section_id) {
+                            if ($replace_existing) {
+                                $existing = $this->db->where('institution_id', $institution->id)
+                                                     ->where('class_id', $class_id)
+                                                     ->where('section_id', $section_id)
+                                                     ->where('day', $day)
+                                                     ->get('academic_class_schedules')->result();
+                                foreach ($existing as $ex) {
+                                    $this->_delete_teacher_schedule_mirror($institution->id, $ex);
+                                }
+                                $this->db->where('institution_id', $institution->id)
+                                         ->where('class_id', $class_id)
+                                         ->where('section_id', $section_id)
+                                         ->where('day', $day)
+                                         ->delete('academic_class_schedules');
+                            }
+
+                            foreach ($clean_rows as $cr) {
+                                $overlap = $this->db->where('institution_id', $institution->id)
+                                                    ->where('class_id', $class_id)
+                                                    ->where('section_id', $section_id)
+                                                    ->where('day', $day)
+                                                    ->where('start_time <', $cr['end_time'])
+                                                    ->where('end_time >', $cr['start_time'])
+                                                    ->count_all_results('academic_class_schedules');
+                                if ($overlap > 0) {
+                                    $skipped++;
+                                    continue;
+                                }
+
+                                $tinfo = $this->_resolve_schedule_teacher($institution->id, $cr['teacher_id'], $cr['teacher_name']);
+                                if ($tinfo['name'] !== '') {
+                                    $tc = $this->db->where('institution_id', $institution->id)
+                                                   ->where('teacher_name', $tinfo['name'])
+                                                   ->where('day', $day)
+                                                   ->where('start_time <', $cr['end_time'])
+                                                   ->where('end_time >', $cr['start_time'])
+                                                   ->count_all_results('academic_class_schedules');
+                                    if ($tc > 0) {
+                                        $conflicts[] = $tinfo['name'] . ' (' . $day . ' ' . $cr['start_time'] . '-' . $cr['end_time'] . ')';
+                                    }
+                                }
+
+                                $cs_data = array(
+                                    'institution_id' => $institution->id,
+                                    'class_id'       => $class_id,
+                                    'section_id'     => $section_id,
+                                    'subject_id'     => $cr['subject_id'],
+                                    'day'            => $day,
+                                    'start_time'     => $cr['start_time'],
+                                    'end_time'       => $cr['end_time'],
+                                    'room_no'        => $cr['room_no'],
+                                    'teacher_id'     => $tinfo['id'],
+                                    'teacher_name'   => $tinfo['name']
+                                );
+                                $this->db->insert('academic_class_schedules', $cs_data);
+                                $saved++;
+
+                                if ($tinfo['name'] !== '' && $this->db->table_exists('academic_teacher_schedules')) {
+                                    $dup_ts = $this->db->where('institution_id', $institution->id)
+                                        ->where('teacher_name', $tinfo['name'])
+                                        ->where('day', $day)
+                                        ->where('class_id', $class_id)
+                                        ->where('section_id', $section_id)
+                                        ->where('start_time', $cr['start_time'])
+                                        ->where('end_time', $cr['end_time'])
+                                        ->count_all_results('academic_teacher_schedules');
+                                    if ($dup_ts === 0) {
+                                        $this->db->insert('academic_teacher_schedules', $cs_data);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    $this->db->trans_complete();
+
+                    $msg = $saved . ' routine period(s) saved for ' . count($day_list) . ' day(s) × ' . count($sec_list) . ' section(s).';
+                    if ($skipped > 0) {
+                        $msg .= ' ' . $skipped . ' row(s) skipped due to overlapping time in the same class/section.';
+                    }
+                    $this->session->set_flashdata('success', $msg);
+                    if (!empty($conflicts)) {
+                        $this->session->set_flashdata('error', 'Teacher time conflict: ' . implode(', ', array_slice(array_unique($conflicts), 0, 6)) . (count(array_unique($conflicts)) > 6 ? ' …' : ''));
+                    }
+                }
             } elseif ($action === 'bulk_delete') {
                 $raw_ids = $this->input->post('ids');
                 $ids = array();
@@ -5810,6 +5957,24 @@ class Institution extends CI_Controller {
             $this->db->where('institution_id', intval($institution_id));
         }
         $this->db->update($table, array($where_col => $new_val));
+    }
+
+    private function _delete_teacher_schedule_mirror($institution_id, $row) {
+        if (!$this->db->table_exists('academic_teacher_schedules')) {
+            return;
+        }
+        if (empty($row->teacher_name)) {
+            return;
+        }
+        $this->db->where('institution_id', $institution_id)
+            ->where('teacher_name', $row->teacher_name)
+            ->where('day', $row->day)
+            ->where('class_id', $row->class_id)
+            ->where('section_id', $row->section_id)
+            ->where('subject_id', $row->subject_id)
+            ->where('start_time', $row->start_time)
+            ->where('end_time', $row->end_time)
+            ->delete('academic_teacher_schedules');
     }
 
     private function _ensure_schedule_teacher_id_col() {
@@ -6066,6 +6231,153 @@ class Institution extends CI_Controller {
                         }
                     }
                     $this->session->set_flashdata('success', 'Class routine period updated & synced to Teacher Schedule!');
+                }
+            } elseif ($action === 'bulk_save') {
+                $class_id = intval($this->input->post('class_id'));
+                $days = $this->input->post('days');
+                $section_ids = $this->input->post('section_ids');
+                $rows = $this->input->post('rows');
+                $replace_existing = ($this->input->post('replace_existing') === '1');
+
+                $valid_days = array('Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday');
+                $day_list = array();
+                if (is_array($days)) {
+                    foreach ($days as $d) {
+                        if (in_array($d, $valid_days, true)) $day_list[] = $d;
+                    }
+                }
+                $sec_list = array();
+                if (is_array($section_ids)) {
+                    foreach ($section_ids as $sid) {
+                        $v = intval($sid);
+                        if ($v > 0) $sec_list[] = $v;
+                    }
+                }
+                $sec_list = array_values(array_unique($sec_list));
+
+                $clean_rows = array();
+                if (is_array($rows)) {
+                    foreach ($rows as $r) {
+                        if (!is_array($r)) continue;
+                        $st = trim((string)($r['start_time'] ?? ''));
+                        $en = trim((string)($r['end_time'] ?? ''));
+                        $is_break = (isset($r['is_break']) && (string)$r['is_break'] === '1');
+                        if ($st === '' || $en === '') continue;
+                        if ($en <= $st) continue;
+                        $subj = intval($r['subject_id'] ?? 0);
+                        if (!$is_break && $subj <= 0) continue;
+                        $clean_rows[] = array(
+                            'subject_id' => $is_break ? 0 : $subj,
+                            'start_time' => $st,
+                            'end_time'   => $en,
+                            'room_no'    => trim((string)($r['room_no'] ?? '')),
+                            'teacher_id' => intval($r['teacher_id'] ?? 0),
+                            'teacher_name' => trim((string)($r['teacher_name'] ?? '')),
+                            'is_break'   => $is_break
+                        );
+                    }
+                }
+
+                if ($class_id <= 0) {
+                    $this->session->set_flashdata('error', 'Please select a class.');
+                } elseif (empty($day_list)) {
+                    $this->session->set_flashdata('error', 'Please select at least one day.');
+                } elseif (empty($sec_list)) {
+                    $this->session->set_flashdata('error', 'Please select at least one section.');
+                } elseif (empty($clean_rows)) {
+                    $this->session->set_flashdata('error', 'Please add at least one valid period row (end time must be after start time).');
+                } elseif (!$this->db->where('id', $class_id)->where('institution_id', $institution->id)->count_all_results('academic_classes')) {
+                    $this->session->set_flashdata('error', 'Selected class does not belong to this campus.');
+                } else {
+                    $saved = 0;
+                    $skipped = 0;
+                    $conflicts = array();
+                    $this->db->trans_start();
+                    foreach ($day_list as $day) {
+                        foreach ($sec_list as $section_id) {
+                            if ($replace_existing) {
+                                $existing = $this->db->where('institution_id', $institution->id)
+                                                     ->where('class_id', $class_id)
+                                                     ->where('section_id', $section_id)
+                                                     ->where('day', $day)
+                                                     ->get('academic_class_schedules')->result();
+                                foreach ($existing as $ex) {
+                                    $this->_delete_teacher_schedule_mirror($institution->id, $ex);
+                                }
+                                $this->db->where('institution_id', $institution->id)
+                                         ->where('class_id', $class_id)
+                                         ->where('section_id', $section_id)
+                                         ->where('day', $day)
+                                         ->delete('academic_class_schedules');
+                            }
+
+                            foreach ($clean_rows as $cr) {
+                                $overlap = $this->db->where('institution_id', $institution->id)
+                                                    ->where('class_id', $class_id)
+                                                    ->where('section_id', $section_id)
+                                                    ->where('day', $day)
+                                                    ->where('start_time <', $cr['end_time'])
+                                                    ->where('end_time >', $cr['start_time'])
+                                                    ->count_all_results('academic_class_schedules');
+                                if ($overlap > 0) {
+                                    $skipped++;
+                                    continue;
+                                }
+
+                                $tinfo = $this->_resolve_schedule_teacher($institution->id, $cr['teacher_id'], $cr['teacher_name']);
+                                if ($tinfo['name'] !== '') {
+                                    $tc = $this->db->where('institution_id', $institution->id)
+                                                   ->where('teacher_name', $tinfo['name'])
+                                                   ->where('day', $day)
+                                                   ->where('start_time <', $cr['end_time'])
+                                                   ->where('end_time >', $cr['start_time'])
+                                                   ->count_all_results('academic_class_schedules');
+                                    if ($tc > 0) {
+                                        $conflicts[] = $tinfo['name'] . ' (' . $day . ' ' . $cr['start_time'] . '-' . $cr['end_time'] . ')';
+                                    }
+                                }
+
+                                $cs_data = array(
+                                    'institution_id' => $institution->id,
+                                    'class_id'       => $class_id,
+                                    'section_id'     => $section_id,
+                                    'subject_id'     => $cr['subject_id'],
+                                    'day'            => $day,
+                                    'start_time'     => $cr['start_time'],
+                                    'end_time'       => $cr['end_time'],
+                                    'room_no'        => $cr['room_no'],
+                                    'teacher_id'     => $tinfo['id'],
+                                    'teacher_name'   => $tinfo['name']
+                                );
+                                $this->db->insert('academic_class_schedules', $cs_data);
+                                $saved++;
+
+                                if ($tinfo['name'] !== '' && $this->db->table_exists('academic_teacher_schedules')) {
+                                    $dup_ts = $this->db->where('institution_id', $institution->id)
+                                        ->where('teacher_name', $tinfo['name'])
+                                        ->where('day', $day)
+                                        ->where('class_id', $class_id)
+                                        ->where('section_id', $section_id)
+                                        ->where('start_time', $cr['start_time'])
+                                        ->where('end_time', $cr['end_time'])
+                                        ->count_all_results('academic_teacher_schedules');
+                                    if ($dup_ts === 0) {
+                                        $this->db->insert('academic_teacher_schedules', $cs_data);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    $this->db->trans_complete();
+
+                    $msg = $saved . ' routine period(s) saved for ' . count($day_list) . ' day(s) × ' . count($sec_list) . ' section(s).';
+                    if ($skipped > 0) {
+                        $msg .= ' ' . $skipped . ' row(s) skipped due to overlapping time in the same class/section.';
+                    }
+                    $this->session->set_flashdata('success', $msg);
+                    if (!empty($conflicts)) {
+                        $this->session->set_flashdata('error', 'Teacher time conflict: ' . implode(', ', array_slice(array_unique($conflicts), 0, 6)) . (count(array_unique($conflicts)) > 6 ? ' …' : ''));
+                    }
                 }
             } elseif ($action === 'bulk_delete') {
                 $raw_ids = $this->input->post('ids');
