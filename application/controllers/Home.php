@@ -295,7 +295,10 @@ class Home extends CI_Controller {
             $this->db->where('em.exam_id', $target_exam_id);
         }
         $this->db->order_by('em.exam_id', 'DESC');
-        $this->db->order_by('sub.name', 'ASC');
+        if ($this->db->table_exists('academic_subjects') && $this->db->field_exists('sort_order', 'academic_subjects')) {
+            $this->db->order_by('sub.sort_order', 'ASC');
+        }
+        $this->db->order_by('sub.id', 'ASC');
         $rows = $this->db->get()->result();
 
         if (empty($rows)) {

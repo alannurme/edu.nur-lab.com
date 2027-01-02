@@ -793,6 +793,18 @@
                                                 <i class="fa-solid fa-bookmark text-amber-500" style="font-size: 11px;"></i>
                                                 <?php echo htmlspecialchars((string)($ex->term ?? '')); ?>
                                             </div>
+                                            <?php $in_final = (!isset($ex->include_in_final) || intval($ex->include_in_final) === 1); ?>
+                                            <div style="margin-top:4px;">
+                                                <?php if ($in_final): ?>
+                                                    <span style="display:inline-flex; align-items:center; gap:4px; font-size:10.5px; font-weight:700; color:#047857; background:#ecfdf5; border:1px solid #a7f3d0; padding:2px 7px; border-radius:999px;">
+                                                        <i class="fa-solid fa-check-circle"></i> Final Result
+                                                    </span>
+                                                <?php else: ?>
+                                                    <span style="display:inline-flex; align-items:center; gap:4px; font-size:10.5px; font-weight:700; color:#64748b; background:#f1f5f9; border:1px solid #cbd5e1; padding:2px 7px; border-radius:999px;">
+                                                        <i class="fa-solid fa-ban"></i> Excluded (Monthly)
+                                                    </span>
+                                                <?php endif; ?>
+                                            </div>
                                         </td>
                                         <td>
                                             <span class="session-pill"><?php echo htmlspecialchars((string)($ex->academic_session ?? '')); ?></span>
@@ -828,6 +840,14 @@
                                         </td>
                                         <td style="text-align: right;">
                                             <div class="action-btn-group">
+                                                <form method="POST" action="<?php echo site_url('institution/exam_list'); ?>" style="display:inline-block; margin:0;">
+                                                    <input type="hidden" name="action" value="toggle_final">
+                                                    <input type="hidden" name="id" value="<?php echo intval($ex->id); ?>">
+                                                    <input type="hidden" name="include_in_final" value="<?php echo $in_final ? '0' : '1'; ?>">
+                                                    <button type="submit" class="action-btn" style="background:<?php echo $in_final ? '#ecfdf5; color:#059669;' : '#f1f5f9; color:#64748b;'; ?>" title="<?php echo $in_final ? 'Exclude from Final Combined Result' : 'Include in Final Combined Result'; ?>">
+                                                        <i class="fa-solid <?php echo $in_final ? 'fa-award' : 'fa-minus-circle'; ?>"></i>
+                                                    </button>
+                                                </form>
                                                 <button type="button" class="action-btn" style="background:#eff6ff; color:#1d4ed8;" title="Clone Exam" onclick="openCloneExamModal(<?php echo intval($ex->id); ?>, '<?php echo htmlspecialchars(addslashes($ex->name ?? 'Exam')); ?>')">
                                                     <i class="fa-solid fa-copy"></i>
                                                 </button>
@@ -912,6 +932,17 @@
                         </select>
                     </div>
 
+                    <div style="margin-bottom: 16px; padding: 12px 14px; border: 1px solid #e2e8f0; border-radius: 10px; background: #f8fafc;">
+                        <label style="display:flex; align-items:flex-start; gap:10px; cursor:pointer; margin:0;">
+                            <input type="hidden" name="include_in_final" value="0">
+                            <input type="checkbox" name="include_in_final" id="examIncludeFinal" value="1" checked style="width:17px; height:17px; margin-top:2px; accent-color:#059669;">
+                            <span>
+                                <strong style="display:block; font-size:13px; color:#0f172a;">Include in Final Combined Result</strong>
+                                <span style="display:block; font-size:11.5px; color:#64748b; margin-top:2px;">মাসিক পরীক্ষার জন্য এটি Uncheck করুন — তাহলে Exam Schedule-এ থাকবে, কিন্তু Final Combined Result-এ যুক্ত হবে না।</span>
+                            </span>
+                        </label>
+                    </div>
+
                     <div>
                         <label class="form-label">Description / Instructions</label>
                         <textarea name="description" id="examDesc" rows="3" class="form-control" placeholder="Provide guidelines, pass marks notes, or instructions..."></textarea>
@@ -939,6 +970,7 @@
             document.getElementById('examStartDate').value = '<?php echo date('Y-m-d'); ?>';
             document.getElementById('examEndDate').value = '<?php echo date('Y-m-d', strtotime('+10 days')); ?>';
             document.getElementById('examStatus').value = 'active';
+            document.getElementById('examIncludeFinal').checked = true;
             document.getElementById('examDesc').value = '';
             document.getElementById('examModalBackdrop').style.display = 'flex';
         }
@@ -953,6 +985,7 @@
             document.getElementById('examStartDate').value = ex.start_date || '';
             document.getElementById('examEndDate').value = ex.end_date || '';
             document.getElementById('examStatus').value = ex.status || 'active';
+            document.getElementById('examIncludeFinal').checked = (ex.include_in_final === undefined || ex.include_in_final === null || String(ex.include_in_final) === '1');
             document.getElementById('examDesc').value = ex.description || '';
             document.getElementById('examModalBackdrop').style.display = 'flex';
         }

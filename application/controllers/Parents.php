@@ -379,9 +379,12 @@ class Parents extends CI_Controller {
         $child_class = null;
         if ($selected_child && !empty($selected_child->class_id)) {
             $child_class = $this->db->get_where('academic_classes', array('id' => $selected_child->class_id))->row();
-            $subjects = $this->db->where('institution_id', $parent->institution_id)
-                                 ->where('class_id', $selected_child->class_id)
-                                 ->order_by('id', 'ASC')
+            $this->db->where('institution_id', $parent->institution_id)
+                     ->where('class_id', $selected_child->class_id);
+            if ($this->db->field_exists('sort_order', 'academic_subjects')) {
+                $this->db->order_by('sort_order', 'ASC');
+            }
+            $subjects = $this->db->order_by('id', 'ASC')
                                  ->get('academic_subjects')->result();
         }
 

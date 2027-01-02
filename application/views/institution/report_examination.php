@@ -465,6 +465,10 @@
                 $pass_rate = $total_results > 0 ? round(($pass_count / $total_results) * 100, 1) . '%' : '—';
                 $selected_class_id = intval($class_id ?? 0);
                 $selected_exam_id = intval($exam_id ?? 0);
+                $active_report_mode = (($report_mode ?? 'single') === 'final') ? 'final' : 'single';
+                $sel_exam_ids_arr = is_array($selected_exam_ids ?? null) ? array_map('intval', $selected_exam_ids) : array();
+                $sel_exams_meta_arr = is_array($selected_exams_meta ?? null) ? $selected_exams_meta : array();
+                $combined_list = is_array($combined_rows ?? null) ? $combined_rows : array();
             ?>
 
             <!-- KPI Metric Summary Row -->
@@ -515,16 +519,28 @@
                 <div class="card-header-clean">
                     <h3>
                         <i class="fa-solid fa-table-list" style="color: var(--brand-primary);"></i>
-                        Examination Results &amp; Merit Sheet
+                        <?php echo ($active_report_mode === 'final') ? 'Final Combined Result &amp; Merit Sheet' : 'Examination Results &amp; Merit Sheet'; ?>
                     </h3>
-                    <span style="font-size: 12.5px; font-weight: 700; color: var(--text-muted);">
-                        Total Records: <?php echo $total_results; ?>
-                    </span>
+                    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                        <a href="<?php echo site_url('institution/report_examination?mode=single' . ($selected_class_id > 0 ? '&class_id=' . $selected_class_id : '')); ?>"
+                           style="padding:6px 12px; border-radius:8px; font-size:12px; font-weight:700; text-decoration:none; border:1px solid <?php echo ($active_report_mode === 'single') ? '#f59e0b; background:#fffbeb; color:#b45309;' : '#cbd5e1; background:#ffffff; color:#475569;'; ?>">
+                            <i class="fa-solid fa-file-lines"></i> Single / All Exams
+                        </a>
+                        <a href="<?php echo site_url('institution/report_examination?mode=final' . ($selected_class_id > 0 ? '&class_id=' . $selected_class_id : '')); ?>"
+                           style="padding:6px 12px; border-radius:8px; font-size:12px; font-weight:700; text-decoration:none; border:1px solid <?php echo ($active_report_mode === 'final') ? '#059669; background:#ecfdf5; color:#047857;' : '#cbd5e1; background:#ffffff; color:#475569;'; ?>">
+                            <i class="fa-solid fa-award"></i> Final Combined Result
+                        </a>
+                        <span style="font-size: 12.5px; font-weight: 700; color: var(--text-muted); margin-left:4px;">
+                            <?php echo ($active_report_mode === 'final') ? ('Students: ' . count($combined_list)) : ('Total Records: ' . $total_results); ?>
+                        </span>
+                    </div>
                 </div>
 
                 <!-- Filter Toolbar -->
                 <div class="filter-toolbar-wrap">
                     <form method="GET" action="<?php echo base_url('institution/report_examination'); ?>" class="filter-form-bar">
+                        <input type="hidden" name="mode" value="<?php echo $active_report_mode; ?>">
+                        <?php if ($active_report_mode !== 'final'): ?>
                         <select name="exam_id" class="filter-select-custom" onchange="this.form.submit()">
                             <option value="">-- All Exams --</option>
                             <?php if (!empty($exams)): ?>
@@ -535,6 +551,7 @@
                                 <?php endforeach; ?>
                             <?php endif; ?>
                         </select>
+                        <?php endif; ?>
 
                         <select name="class_id" class="filter-select-custom" onchange="this.form.submit()">
                             <option value="">-- All Classes --</option>
@@ -566,19 +583,128 @@
                         </div>
 
                         <button type="submit" class="btn-filter-submit">
-                            <i class="fa-solid fa-filter"></i> Apply
+                            <i class="fa-solid fa-filter"></i> <?php echo ($active_report_mode === 'final') ? 'Calculate' : 'Apply'; ?>
                         </button>
 
-                        <?php if ($selected_class_id > 0 || $selected_exam_id > 0): ?>
+                        <?php if ($selected_class_id > 0 || $selected_exam_id > 0 || $active_report_mode === 'final'): ?>
                             <a href="<?php echo base_url('institution/report_examination'); ?>" class="btn-reset-link">
                                 <i class="fa-solid fa-rotate-left"></i> Reset
                             </a>
+                        <?php endif; ?>
+
+                        <?php if ($active_report_mode === 'final'): ?>
+                        <div style="width:100%; margin-top:10px; padding:12px 14px; background:#ffffff; border:1px solid #d1fae5; border-radius:10px;">
+                            <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+                                <span style="font-size:12px; font-weight:800; color:#065f46;">
+                                    <i class="fa-solid fa-list-check"></i> Select Exams to Combine in Final Result (শুধু টিক দেওয়া পরীক্ষাগুলো যোগ হবে)
+                                </span>
+                                <span style="font-size:11px; color:#64748b; font-weight:600;">
+                                    Exam Master-এ যেগুলো <strong>Final Result</strong> হিসেবে সেট করা আছে সেগুলো অটো সিলেক্ট থাকে।
+                                </span>
+                            </div>
+                            <div style="display:flex; flex-wrap:wrap; gap:8px;">
+                                <?php foreach (($exams ?? array()) as $ex_chk): ?>
+                                    <?php
+                                        $eid_c = intval($ex_chk->id);
+                                        $is_checked = in_array($eid_c, $sel_exam_ids_arr, true);
+                                        $is_final_flag = (!isset($ex_chk->include_in_final) || intval($ex_chk->include_in_final) === 1);
+                                    ?>
+                                    <label style="display:inline-flex; align-items:center; gap:6px; padding:6px 10px; border-radius:8px; font-size:12px; font-weight:700; cursor:pointer; border:1px solid <?php echo $is_checked ? '#059669' : '#cbd5e1'; ?>; background:<?php echo $is_checked ? '#ecfdf5' : '#f8fafc'; ?>; color:<?php echo $is_checked ? '#065f46' : '#475569'; ?>;">
+                                        <input type="checkbox" name="exam_ids[]" value="<?php echo $eid_c; ?>" <?php echo $is_checked ? 'checked' : ''; ?> style="width:15px; height:15px; accent-color:#059669;">
+                                        <span><?php echo htmlspecialchars((string)($ex_chk->name ?? '')); ?></span>
+                                        <?php if (!$is_final_flag): ?>
+                                            <span style="font-size:10px; background:#e2e8f0; color:#475569; padding:1px 5px; border-radius:4px;">Excluded</span>
+                                        <?php endif; ?>
+                                    </label>
+                                <?php endforeach; ?>
+                            </div>
+                        </div>
                         <?php endif; ?>
                     </form>
                 </div>
 
                 <!-- Table Content -->
                 <div style="overflow-x: auto;">
+                    <?php if ($active_report_mode === 'final'): ?>
+                    <table class="custom-data-table" id="examReportTable">
+                        <thead>
+                            <tr>
+                                <th style="text-align: center; width: 70px;">Merit</th>
+                                <th>Student Details</th>
+                                <th style="text-align: center;">Roll #</th>
+                                <th>Class</th>
+                                <?php foreach ($sel_exams_meta_arr as $sm_ex): ?>
+                                    <th style="text-align: center;"><?php echo htmlspecialchars((string)($sm_ex->name ?? 'Exam')); ?></th>
+                                <?php endforeach; ?>
+                                <th style="text-align: center;">Total Marks</th>
+                                <th style="text-align: center;">Avg %</th>
+                                <th style="text-align: center;">Final GPA / Grade</th>
+                                <th style="text-align: center;">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php if (!empty($combined_list)): ?>
+                                <?php foreach ($combined_list as $idx => $cr): ?>
+                                    <?php $initial = strtoupper(mb_substr($cr['student_name'], 0, 1)); ?>
+                                    <tr>
+                                        <td style="text-align: center;">
+                                            <?php if (!$cr['passed']): ?>
+                                                <span class="merit-badge" style="background:#fef2f2; color:#dc2626;">—</span>
+                                            <?php elseif ($idx === 0): ?>
+                                                <span class="merit-badge merit-top1"><i class="fa-solid fa-crown"></i> 1st</span>
+                                            <?php elseif ($idx === 1): ?>
+                                                <span class="merit-badge" style="background:#e0f2fe; color:#0284c7;"><i class="fa-solid fa-medal"></i> 2nd</span>
+                                            <?php elseif ($idx === 2): ?>
+                                                <span class="merit-badge" style="background:#fef3c7; color:#d97706;"><i class="fa-solid fa-medal"></i> 3rd</span>
+                                            <?php else: ?>
+                                                <span class="merit-badge merit-standard">#<?php echo $idx + 1; ?></span>
+                                            <?php endif; ?>
+                                        </td>
+                                        <td>
+                                            <div class="student-cell">
+                                                <div class="student-avatar"><?php echo htmlspecialchars($initial); ?></div>
+                                                <div style="font-weight:700; color:#0f172a;"><?php echo htmlspecialchars($cr['student_name']); ?></div>
+                                            </div>
+                                        </td>
+                                        <td style="text-align: center; font-weight:700;"><?php echo htmlspecialchars($cr['roll_no'] !== '' ? $cr['roll_no'] : '—'); ?></td>
+                                        <td><?php echo htmlspecialchars($cr['class_name'] !== '' ? $cr['class_name'] : '—'); ?></td>
+                                        <?php foreach ($sel_exams_meta_arr as $sm_ex): ?>
+                                            <?php $eid_k = intval($sm_ex->id); $et = $cr['exam_totals'][$eid_k] ?? null; ?>
+                                            <td style="text-align: center; font-weight:600; color:#334155;">
+                                                <?php echo $et ? (number_format($et['marks'], 1) . ' / ' . number_format($et['full'], 0)) : '—'; ?>
+                                            </td>
+                                        <?php endforeach; ?>
+                                        <td style="text-align: center; font-weight:800; color:#0f172a;">
+                                            <?php echo number_format($cr['total_marks'], 1); ?> / <?php echo number_format($cr['total_full'], 0); ?>
+                                        </td>
+                                        <td style="text-align: center; font-weight:700; color:#2563eb;">
+                                            <?php echo number_format($cr['percentage'], 1); ?>%
+                                        </td>
+                                        <td style="text-align: center;">
+                                            <span style="font-weight:800; color:<?php echo $cr['passed'] ? '#047857' : '#dc2626'; ?>;">
+                                                <?php echo htmlspecialchars($cr['final_grade']); ?> (<?php echo number_format($cr['final_gpa'], 2); ?>)
+                                            </span>
+                                        </td>
+                                        <td style="text-align: center;">
+                                            <?php if ($cr['passed']): ?>
+                                                <span style="display:inline-flex; align-items:center; gap:4px; padding:3px 9px; border-radius:999px; font-size:11.5px; font-weight:700; background:#ecfdf5; color:#047857;">Passed</span>
+                                            <?php else: ?>
+                                                <span style="display:inline-flex; align-items:center; gap:4px; padding:3px 9px; border-radius:999px; font-size:11.5px; font-weight:700; background:#fef2f2; color:#dc2626;">Failed (<?php echo intval($cr['fail_count']); ?>)</span>
+                                            <?php endif; ?>
+                                        </td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            <?php else: ?>
+                                <tr>
+                                    <td colspan="<?php echo 8 + count($sel_exams_meta_arr); ?>" style="text-align:center; padding:42px; color:#64748b; font-weight:600;">
+                                        <i class="fa-solid fa-circle-info" style="font-size:20px; color:#f59e0b; display:block; margin-bottom:8px;"></i>
+                                        নির্বাচিত পরীক্ষাগুলোর জন্য এখনো কোনো নম্বর এন্ট্রি পাওয়া যায়নি।
+                                    </td>
+                                </tr>
+                            <?php endif; ?>
+                        </tbody>
+                    </table>
+                    <?php else: ?>
                     <table class="custom-data-table" id="examReportTable">
                         <thead>
                             <tr>
@@ -670,6 +796,7 @@
                             <?php endif; ?>
                         </tbody>
                     </table>
+                    <?php endif; ?>
                 </div>
             </div>
 

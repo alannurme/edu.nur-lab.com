@@ -676,6 +676,13 @@
                         <p>Complete curriculum breakdown by class, evaluation type, and passing requirements</p>
                     </div>
                     <div class="header-filter-tools">
+                        <form action="<?php echo site_url('institution/academic_subjects'); ?>" method="POST" id="saveSubjectOrderForm" style="display:none; align-items:center; gap:8px;">
+                            <input type="hidden" name="action" value="save_order">
+                            <div id="subjectOrderInputsContainer"></div>
+                            <button type="submit" onclick="prepareSubjectOrderSubmit()" style="background:#059669; color:#fff; border:none; padding:8px 14px; border-radius:var(--radius-md); font-size:12.5px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
+                                <i class="fa-solid fa-arrow-down-1-9"></i> Save Order
+                            </button>
+                        </form>
                         <form action="<?php echo site_url('institution/academic_subjects'); ?>" method="POST" id="bulkDeleteSubjectsForm" style="display:none; align-items:center; gap:8px;" onsubmit="return confirm('Delete all selected subjects? This action cannot be undone.');">
                             <input type="hidden" name="action" value="bulk_delete">
                             <div id="bulkSubjectIdsContainer"></div>
@@ -718,6 +725,7 @@
                                 <th>Assigned Class</th>
                                 <th>Subject Code</th>
                                 <th style="text-align: center;">Subject Type</th>
+                                <th style="width: 90px; text-align: center;">Order</th>
                                 <th style="text-align: right; width: 120px;">Action</th>
                             </tr>
                         </thead>
@@ -762,6 +770,9 @@
                                                 <?php echo html_escape((string)($s->type ?? '')); ?>
                                             </span>
                                         </td>
+                                        <td style="text-align: center;">
+                                            <input type="number" class="subj-order-input" data-id="<?php echo intval($s->id); ?>" value="<?php echo intval($s->sort_order ?? 0); ?>" min="0" style="width:62px; padding:5px 7px; border:1px solid #cbd5e1; border-radius:7px; text-align:center; font-weight:700; font-size:12.5px;" onchange="markSubjectOrderDirty()">
+                                        </td>
                                         <td style="text-align: right;">
                                             <div style="display: inline-flex; align-items: center; gap: 8px;">
                                                 <button type="button" class="btn-subject-edit" onclick='openEditSubjectModal(<?php echo json_encode($s, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP); ?>)' style="background: #f8fafc; color: #475569; border: 1px solid #cbd5e1; padding: 7px 12px; border-radius: var(--radius-md); font-size: 12.5px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; transition: all 0.2s;">
@@ -781,7 +792,7 @@
                                 <?php endforeach; ?>
                             <?php else: ?>
                                 <tr>
-                                    <td colspan="7">
+                                    <td colspan="8">
                                         <div class="empty-state">
                                             <div class="empty-icon">
                                                 <i class="fa-solid fa-book-skull"></i>
@@ -838,7 +849,7 @@
                         <label class="form-label">Subject Name *</label>
                         <input type="text" name="name" class="form-control-custom" required placeholder="e.g. Physics, Bangla, English">
                     </div>
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 16px;">
+                    <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; margin-bottom: 16px;">
                         <div>
                             <label class="form-label">Subject Code</label>
                             <input type="text" name="code" class="form-control-custom" placeholder="e.g. PHY-201">
@@ -851,6 +862,10 @@
                                 <option value="mandatory">Mandatory</option>
                                 <option value="optional">Optional</option>
                             </select>
+                        </div>
+                        <div>
+                            <label class="form-label">Display Order</label>
+                            <input type="number" name="sort_order" class="form-control-custom" value="0" min="0" placeholder="e.g. 1, 2, 3">
                         </div>
                     </div>
                 </div>
@@ -901,14 +916,20 @@
                             <input type="text" name="code" id="edit_subject_code" class="form-control-custom" placeholder="e.g. 109">
                         </div>
                     </div>
-                    <div style="margin-bottom: 6px;">
-                        <label class="form-label">Type</label>
-                        <select name="type" id="edit_subject_type" class="form-control-custom">
-                            <option value="theory">Theory</option>
-                            <option value="practical">Practical</option>
-                            <option value="optional">Optional</option>
-                            <option value="mandatory">Mandatory</option>
-                        </select>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 6px;">
+                        <div>
+                            <label class="form-label">Type</label>
+                            <select name="type" id="edit_subject_type" class="form-control-custom">
+                                <option value="theory">Theory</option>
+                                <option value="practical">Practical</option>
+                                <option value="optional">Optional</option>
+                                <option value="mandatory">Mandatory</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="form-label">Display Order</label>
+                            <input type="number" name="sort_order" id="edit_subject_sort_order" class="form-control-custom" value="0" min="0" placeholder="e.g. 1, 2, 3">
+                        </div>
                     </div>
                 </div>
                 <div class="modal-footer-custom">
@@ -938,6 +959,8 @@
             document.getElementById('edit_subject_class_id').value = sub.class_id || '';
             document.getElementById('edit_subject_code').value = sub.code || '';
             document.getElementById('edit_subject_type').value = sub.type || 'theory';
+            const ordEl = document.getElementById('edit_subject_sort_order');
+            if (ordEl) ordEl.value = (sub.sort_order !== undefined && sub.sort_order !== null) ? sub.sort_order : 0;
             document.getElementById('modalEditSubject').classList.add('active');
         }
 
@@ -1012,6 +1035,26 @@
             });
             cnt.textContent = checks.length + ' selected';
             form.style.display = checks.length > 0 ? 'inline-flex' : 'none';
+        }
+
+        function markSubjectOrderDirty() {
+            const form = document.getElementById('saveSubjectOrderForm');
+            if (form) form.style.display = 'inline-flex';
+        }
+
+        function prepareSubjectOrderSubmit() {
+            const box = document.getElementById('subjectOrderInputsContainer');
+            if (!box) return;
+            box.innerHTML = '';
+            document.querySelectorAll('.subj-order-input').forEach(inp => {
+                const sid = inp.getAttribute('data-id');
+                if (!sid) return;
+                const h = document.createElement('input');
+                h.type = 'hidden';
+                h.name = 'sort_orders[' + sid + ']';
+                h.value = inp.value || '0';
+                box.appendChild(h);
+            });
         }
     </script>
 </body>

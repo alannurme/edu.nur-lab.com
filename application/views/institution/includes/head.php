@@ -1436,5 +1436,303 @@ $current_title = isset($page_title) ? $page_title . ' | ' . $inst_name : $inst_n
         }
     }
 
+    @media print {
+        @page {
+            size: A4;
+            margin: 10mm;
+        }
+
+        html, body {
+            background: #ffffff !important;
+            color: #000000 !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            height: auto !important;
+            min-height: 0 !important;
+            overflow: visible !important;
+            -webkit-print-color-adjust: economy;
+            print-color-adjust: economy;
+        }
+
+        /* Hide all dashboard chrome, headers, sidebars, footers, filters, KPIs, buttons & modals */
+        .top-header,
+        header,
+        .sidebar,
+        #sidebar,
+        .sidebar-overlay,
+        .mobile-menu-toggle,
+        .bottom-nav,
+        .app-footer,
+        footer,
+        .impersonate-badge,
+        .header-actions,
+        .page-header-actions,
+        .page-subtitle,
+        .btn-top-add,
+        .btn-action-outline,
+        .btn-print-primary,
+        .btn-filter,
+        .btn-filter-submit,
+        .btn-reset,
+        .btn-reset-link,
+        .btn-add-subject,
+        .btn-schedule-link,
+        .btn-list-option,
+        .filter-panel,
+        .filter-panel-card,
+        .filter-toolbar-wrap,
+        .header-filter-tools,
+        .search-box-wrap,
+        .search-box-custom,
+        .uni-list-toolbar,
+        .uni-pager-bar,
+        .uni-cb-cell,
+        .stats-grid,
+        .kpi-row,
+        .kpi-grid,
+        .breadcrumb,
+        .alert,
+        .no-print,
+        .action-btn-group,
+        .action-btn,
+        .act-btn,
+        .btn-subject-edit,
+        .btn-subject-delete,
+        .btn-edit,
+        .btn-delete,
+        .modal-overlay,
+        .custom-modal-backdrop,
+        .doc-modal-overlay,
+        #toast-container,
+        .swal2-container,
+        input[type="checkbox"],
+        [data-print-hide-col="1"] {
+            display: none !important;
+        }
+
+        /* Full-width clean layout */
+        .app-layout,
+        .main-wrapper,
+        .main-content-wrapper,
+        .content-container,
+        .page-content {
+            display: block !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            min-height: 0 !important;
+            position: static !important;
+            left: 0 !important;
+            top: 0 !important;
+            background: #ffffff !important;
+            box-shadow: none !important;
+            border: none !important;
+        }
+
+        .page-header-wrap {
+            display: block !important;
+            margin: 0 0 10px 0 !important;
+            padding: 0 0 6px 0 !important;
+            border-bottom: 1.5px solid #000000 !important;
+        }
+
+        .page-title {
+            font-size: 16px !important;
+            font-weight: 800 !important;
+            color: #000000 !important;
+            margin: 0 !important;
+            gap: 0 !important;
+        }
+
+        .page-title i,
+        .page-title span:has(> i),
+        .card-header-clean i,
+        .card-header-bar i,
+        .student-avatar,
+        .exam-badge-icon,
+        .subject-badge-icon,
+        .stat-icon,
+        .kpi-icon-wrap {
+            display: none !important;
+        }
+
+        /* Strip decorative cards, shadows, gradients & rounded corners */
+        .dashboard-card,
+        .card-main,
+        .content-card,
+        .card,
+        .table-card {
+            background: #ffffff !important;
+            border: none !important;
+            border-radius: 0 !important;
+            box-shadow: none !important;
+            margin: 0 0 12px 0 !important;
+            padding: 0 !important;
+            overflow: visible !important;
+        }
+
+        .card-header-clean,
+        .card-header-bar,
+        .content-card-header {
+            background: #ffffff !important;
+            border: none !important;
+            padding: 4px 0 6px 0 !important;
+            margin: 0 !important;
+            box-shadow: none !important;
+        }
+
+        .card-header-clean h3,
+        .card-header-bar h2,
+        .card-header-title,
+        h1, h2, h3, h4 {
+            color: #000000 !important;
+            background: none !important;
+            page-break-after: avoid !important;
+            break-after: avoid !important;
+        }
+
+        /* Flatten badges/pills/chips into clean plain text */
+        [class*="badge"],
+        [class*="-pill"],
+        [class*="-chip"],
+        .code-tag,
+        .merit-badge,
+        .grade-badge,
+        .type-badge,
+        .class-pill,
+        .term-pill,
+        .session-pill {
+            background: transparent !important;
+            background-image: none !important;
+            border: none !important;
+            box-shadow: none !important;
+            color: #000000 !important;
+            padding: 0 !important;
+            margin: 0 !important;
+            font-weight: 600 !important;
+            font-size: inherit !important;
+        }
+
+        /* Expand scrollable table containers */
+        .table-responsive,
+        .uni-table-scroll,
+        div[style*="overflow-x"],
+        div[style*="overflow:auto"] {
+            overflow: visible !important;
+            max-height: none !important;
+            width: 100% !important;
+        }
+
+        /* Crisp black-and-white bordered grid tables (ছক কাটা আকারে) */
+        table {
+            width: 100% !important;
+            border-collapse: collapse !important;
+            border-spacing: 0 !important;
+            background: #ffffff !important;
+            color: #000000 !important;
+            font-size: 11px !important;
+            margin: 0 !important;
+            box-shadow: none !important;
+        }
+
+        table thead {
+            display: table-header-group !important;
+        }
+
+        table tr {
+            page-break-inside: avoid !important;
+            break-inside: avoid !important;
+            background: #ffffff !important;
+        }
+
+        table th,
+        table td {
+            border: 1px solid #000000 !important;
+            padding: 5px 7px !important;
+            background: #ffffff !important;
+            background-image: none !important;
+            color: #000000 !important;
+            box-shadow: none !important;
+            text-shadow: none !important;
+            vertical-align: middle !important;
+            font-size: 11px !important;
+            line-height: 1.35 !important;
+        }
+
+        table thead th {
+            background: #f2f2f2 !important;
+            font-weight: 700 !important;
+            text-transform: none !important;
+            letter-spacing: 0 !important;
+            color: #000000 !important;
+        }
+
+        /* Hide buttons & forms inside table cells while keeping plain text values */
+        table td button,
+        table td form,
+        table td a.act-btn,
+        table td a.action-btn {
+            display: none !important;
+        }
+
+        table td input[type="number"],
+        table td input[type="text"],
+        table td select {
+            border: none !important;
+            background: transparent !important;
+            padding: 0 !important;
+            color: #000000 !important;
+            font-size: 11px !important;
+            box-shadow: none !important;
+            appearance: none !important;
+            -webkit-appearance: none !important;
+        }
+
+        /* Remove shadows/backgrounds from any remaining non-table wrappers */
+        .main-wrapper *,
+        .main-content-wrapper * {
+            box-shadow: none !important;
+            text-shadow: none !important;
+        }
+    }
+
 </style>
+<script>
+    (function() {
+        function markPrintHiddenColumns() {
+            document.querySelectorAll('table').forEach(function(tbl) {
+                var ths = tbl.querySelectorAll('thead tr th');
+                if (!ths.length) return;
+                var hideIdx = [];
+                ths.forEach(function(th, idx) {
+                    var txt = (th.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();
+                    var hasCb = !!th.querySelector('input[type="checkbox"]');
+                    if (hasCb || txt === 'action' || txt === 'actions' || txt === 'order') {
+                        th.setAttribute('data-print-hide-col', '1');
+                        hideIdx.push(idx);
+                    }
+                });
+                if (!hideIdx.length) return;
+                tbl.querySelectorAll('tbody tr').forEach(function(tr) {
+                    var cells = tr.children;
+                    hideIdx.forEach(function(ci) {
+                        if (cells[ci] && !cells[ci].hasAttribute('colspan')) {
+                            cells[ci].setAttribute('data-print-hide-col', '1');
+                        }
+                    });
+                });
+            });
+        }
+        function clearPrintHiddenColumns() {
+            document.querySelectorAll('[data-print-hide-col="1"]').forEach(function(el) {
+                el.removeAttribute('data-print-hide-col');
+            });
+        }
+        window.addEventListener('beforeprint', markPrintHiddenColumns);
+        window.addEventListener('afterprint', clearPrintHiddenColumns);
+    })();
+</script>
 

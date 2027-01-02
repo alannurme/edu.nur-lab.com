@@ -6089,10 +6089,25 @@ class Institution extends CI_Controller {
     /**
      * Academic: Subject Management
      */
+    private function _ensure_subject_sort_order() {
+        if ($this->db->table_exists('academic_subjects') && !$this->db->field_exists('sort_order', 'academic_subjects')) {
+            $this->db->query("ALTER TABLE `academic_subjects` ADD COLUMN `sort_order` INT(11) NOT NULL DEFAULT 0 AFTER `type`");
+        }
+    }
+
+    private function _apply_subject_order($alias = '') {
+        $prefix = ($alias !== '') ? (rtrim($alias, '.') . '.') : '';
+        if ($this->db->table_exists('academic_subjects') && $this->db->field_exists('sort_order', 'academic_subjects')) {
+            $this->db->order_by($prefix . 'sort_order', 'ASC');
+        }
+        $this->db->order_by($prefix . 'id', 'ASC');
+    }
+
     public function academic_subjects() {
         $institution = $this->_check_auth();
         if (!$institution) redirect('institution/login');
         $main_inst = $this->_get_main_institution($institution);
+        $this->_ensure_subject_sort_order();
 
         if ($this->input->post('action')) {
             $action = $this->input->post('action');
@@ -6128,6 +6143,7 @@ class Institution extends CI_Controller {
                                 'name'           => $s_name,
                                 'code'           => trim((string)$this->input->post('code')),
                                 'type'           => $this->input->post('type') ?: 'theory',
+                                'sort_order'     => intval($this->input->post('sort_order')),
                                 'full_mark'      => max(0, floatval($this->input->post('full_mark')) ?: 100),
                                 'pass_mark'      => max(0, floatval($this->input->post('pass_mark')) ?: 33)
                             ));
@@ -6156,6 +6172,7 @@ class Institution extends CI_Controller {
                                 'name'           => $sb->name,
                                 'code'           => $sb->code,
                                 'type'           => $sb->type ?: 'theory',
+                                'sort_order'     => intval($sb->sort_order ?? 0),
                                 'full_mark'      => floatval($sb->full_mark ?? 100),
                                 'pass_mark'      => floatval($sb->pass_mark ?? 33)
                             ));
@@ -6164,6 +6181,19 @@ class Institution extends CI_Controller {
                     }
                     $this->session->set_flashdata('success', "{$copied} subject(s) copied successfully!");
                 }
+            } elseif ($action === 'save_order') {
+                $orders = $this->input->post('sort_orders');
+                if (is_array($orders)) {
+                    foreach ($orders as $sid => $ord) {
+                        $sid_i = intval($sid);
+                        if ($sid_i > 0) {
+                            $this->db->where('id', $sid_i)->where('institution_id', $institution->id)->update('academic_subjects', array(
+                                'sort_order' => intval($ord)
+                            ));
+                        }
+                    }
+                    $this->session->set_flashdata('success', 'Subject display order updated successfully!');
+                }
             } elseif ($action === 'edit') {
                 $id = intval($this->input->post('id'));
                 $this->db->where('id', $id)->where('institution_id', $institution->id)->update('academic_subjects', array(
@@ -6171,6 +6201,7 @@ class Institution extends CI_Controller {
                     'name'           => trim((string)$this->input->post('name')),
                     'code'           => trim((string)$this->input->post('code')),
                     'type'           => $this->input->post('type') ?: 'theory',
+                    'sort_order'     => intval($this->input->post('sort_order')),
                     'full_mark'      => max(0, floatval($this->input->post('full_mark')) ?: 100),
                     'pass_mark'      => max(0, floatval($this->input->post('pass_mark')) ?: 33)
                 ));
@@ -6216,7 +6247,7 @@ class Institution extends CI_Controller {
         $this->db->join('academic_classes c', 'c.id = s.class_id', 'left');
         $this->db->where('s.institution_id', $institution->id);
         $this->db->order_by('c.numeric_name', 'ASC');
-        $this->db->order_by('s.name', 'ASC');
+        $this->_apply_subject_order('s');
         $subjects = $this->db->get()->result();
 
         $classes = $this->db->where('institution_id', $institution->id)->order_by('numeric_name', 'ASC')->get('academic_classes')->result();
@@ -6938,6 +6969,7 @@ class Institution extends CI_Controller {
         $this->db->from('academic_subjects sb');
         $this->db->join('academic_classes c', 'c.id = sb.class_id', 'left');
         $this->db->where('sb.institution_id', $institution->id);
+        $this->_apply_subject_order('sb');
         $subjects = $this->db->get()->result();
 
         // Fetch real registered teachers/employees of this institution
@@ -7090,6 +7122,7 @@ class Institution extends CI_Controller {
         $this->db->from('academic_subjects sb');
         $this->db->join('academic_classes c', 'c.id = sb.class_id', 'left');
         $this->db->where('sb.institution_id', $institution->id);
+        $this->_apply_subject_order('sb');
         $subjects = $this->db->get()->result();
 
         $teachers = $this->db->where('institution_id', $institution->id)
@@ -7244,6 +7277,7 @@ class Institution extends CI_Controller {
         $this->db->from('academic_subjects sb');
         $this->db->join('academic_classes c', 'c.id = sb.class_id', 'left');
         $this->db->where('sb.institution_id', $institution->id);
+        $this->_apply_subject_order('sb');
         $subjects = $this->db->get()->result();
 
         // Fetch real registered teachers/employees of this institution with designation
@@ -14755,7 +14789,9 @@ class Institution extends CI_Controller {
         $classes  = $this->db->where('institution_id', $institution->id)->order_by('numeric_name', 'ASC')->get('academic_classes')->result();
         if (empty($classes)) $classes = $this->db->where('institution_id', $main_inst->id)->order_by('numeric_name', 'ASC')->get('academic_classes')->result();
         $sections = $this->db->where('institution_id', $institution->id)->order_by('name', 'ASC')->get('academic_sections')->result();
-        $subjects = $this->db->where('institution_id', $institution->id)->order_by('name', 'ASC')->get('academic_subjects')->result();
+        $this->db->where('institution_id', $institution->id);
+        $this->_apply_subject_order();
+        $subjects = $this->db->get('academic_subjects')->result();
         $teachers = $this->db->where('institution_id', $institution->id)->order_by('first_name', 'ASC')->get('employees')->result();
 
         $data = array(
@@ -14881,6 +14917,7 @@ class Institution extends CI_Controller {
         if ($this->db->table_exists('exam_masters') && !$this->db->field_exists('is_locked', 'exam_masters')) {
             $this->db->query("ALTER TABLE `exam_masters` ADD COLUMN `is_locked` TINYINT(1) NOT NULL DEFAULT 0");
         }
+        $this->_ensure_exam_final_flag();
 
         if ($this->input->post('action')) {
             $action = $this->input->post('action');
@@ -14902,7 +14939,8 @@ class Institution extends CI_Controller {
                         'end_date'         => $this->input->post('end_date') ?: $src->end_date,
                         'description'      => (string)($src->description ?? ''),
                         'status'           => 'upcoming',
-                        'is_locked'        => 0
+                        'is_locked'        => 0,
+                        'include_in_final' => isset($src->include_in_final) ? intval($src->include_in_final) : 1
                     ));
                     $new_eid = intval($this->db->insert_id());
                     $copied = 0;
@@ -14936,6 +14974,13 @@ class Institution extends CI_Controller {
                     'status'    => $lock_val ? 'completed' : 'active'
                 ));
                 $this->session->set_flashdata('success', $lock_val ? 'Exam published & locked — marks entry is now locked.' : 'Exam unlocked — marks entry is open again.');
+            } elseif ($action === 'toggle_final') {
+                $id = intval($this->input->post('id'));
+                $final_val = ($this->input->post('include_in_final') === '1') ? 1 : 0;
+                $this->db->where('id', $id)->where('institution_id', $institution->id)->update('exam_masters', array(
+                    'include_in_final' => $final_val
+                ));
+                $this->session->set_flashdata('success', $final_val ? 'Exam included in Final Combined Result.' : 'Exam excluded from Final Combined Result (e.g. Monthly exam).');
             } elseif ($action === 'add') {
                 $name = trim((string)$this->input->post('name'));
                 if (!empty($name)) {
@@ -14947,7 +14992,8 @@ class Institution extends CI_Controller {
                         'start_date'       => $this->input->post('start_date') ?: date('Y-m-d'),
                         'end_date'         => $this->input->post('end_date') ?: date('Y-m-d'),
                         'description'      => trim((string)$this->input->post('description')),
-                        'status'           => $this->input->post('status') ?: 'active'
+                        'status'           => $this->input->post('status') ?: 'active',
+                        'include_in_final' => ($this->input->post('include_in_final') === '0') ? 0 : 1
                     ));
                     $this->session->set_flashdata('success', 'exam created successfully!');
                 }
@@ -14960,7 +15006,8 @@ class Institution extends CI_Controller {
                     'start_date'       => $this->input->post('start_date'),
                     'end_date'         => $this->input->post('end_date'),
                     'description'      => trim((string)$this->input->post('description')),
-                    'status'           => $this->input->post('status') ?: 'active'
+                    'status'           => $this->input->post('status') ?: 'active',
+                    'include_in_final' => ($this->input->post('include_in_final') === '0') ? 0 : 1
                 ));
                 $this->session->set_flashdata('success', 'exam updated successfully!');
             } elseif ($action === 'delete') {
@@ -15194,7 +15241,9 @@ class Institution extends CI_Controller {
         $classes = $this->db->where('institution_id', $institution->id)->order_by('numeric_name', 'ASC')->get('academic_classes')->result();
         if (empty($classes)) $classes = $this->db->where('institution_id', $main_inst->id)->order_by('numeric_name', 'ASC')->get('academic_classes')->result();
         $sections = $this->db->where('institution_id', $institution->id)->order_by('name', 'ASC')->get('academic_sections')->result();
-        $subjects = $this->db->where('institution_id', $institution->id)->order_by('name', 'ASC')->get('academic_subjects')->result();
+        $this->db->where('institution_id', $institution->id);
+        $this->_apply_subject_order();
+        $subjects = $this->db->get('academic_subjects')->result();
         $teachers = $this->db->where('institution_id', $institution->id)->order_by('first_name', 'ASC')->get('employees')->result();
 
         $data = array(
@@ -15225,6 +15274,7 @@ class Institution extends CI_Controller {
         if ($this->db->table_exists('exam_masters') && !$this->db->field_exists('is_locked', 'exam_masters')) {
             $this->db->query("ALTER TABLE `exam_masters` ADD COLUMN `is_locked` TINYINT(1) NOT NULL DEFAULT 0");
         }
+        $this->_ensure_exam_final_flag();
         if ($this->db->table_exists('exam_marks') && !$this->db->field_exists('is_absent', 'exam_marks')) {
             $this->db->query("ALTER TABLE `exam_marks` ADD COLUMN `is_absent` TINYINT(1) NOT NULL DEFAULT 0");
         }
@@ -15497,7 +15547,9 @@ class Institution extends CI_Controller {
         $classes = $this->db->where('institution_id', $institution->id)->order_by('numeric_name', 'ASC')->get('academic_classes')->result();
         if (empty($classes)) $classes = $this->db->where('institution_id', $main_inst->id)->order_by('numeric_name', 'ASC')->get('academic_classes')->result();
         $sections = $this->db->where('institution_id', $institution->id)->order_by('name', 'ASC')->get('academic_sections')->result();
-        $subjects = $this->db->where('institution_id', $institution->id)->order_by('name', 'ASC')->get('academic_subjects')->result();
+        $this->db->where('institution_id', $institution->id);
+        $this->_apply_subject_order();
+        $subjects = $this->db->get('academic_subjects')->result();
         $students = $this->db->where('institution_id', $institution->id)->order_by('first_name', 'ASC')->get('admissions')->result();
 
         // Bulk entry roster & completion % when exam + class + subject are chosen
@@ -15644,7 +15696,9 @@ class Institution extends CI_Controller {
         $classes  = $this->db->where('institution_id', $institution->id)->order_by('numeric_name', 'ASC')->get('academic_classes')->result();
         if (empty($classes)) $classes = $this->db->where('institution_id', $main_inst->id)->order_by('numeric_name', 'ASC')->get('academic_classes')->result();
         $sections = $this->db->where('institution_id', $institution->id)->order_by('name', 'ASC')->get('academic_sections')->result();
-        $subjects = $this->db->where('institution_id', $institution->id)->order_by('name', 'ASC')->get('academic_subjects')->result();
+        $this->db->where('institution_id', $institution->id);
+        $this->_apply_subject_order();
+        $subjects = $this->db->get('academic_subjects')->result();
 
         $data = array(
             'institution'   => $institution,
@@ -15744,7 +15798,9 @@ class Institution extends CI_Controller {
         $groups   = $this->db->where('institution_id', $institution->id)->order_by('id', 'DESC')->get('online_question_groups')->result();
         $classes  = $this->db->where('institution_id', $institution->id)->order_by('numeric_name', 'ASC')->get('academic_classes')->result();
         if (empty($classes)) $classes = $this->db->where('institution_id', $main_inst->id)->order_by('numeric_name', 'ASC')->get('academic_classes')->result();
-        $subjects = $this->db->where('institution_id', $institution->id)->order_by('name', 'ASC')->get('academic_subjects')->result();
+        $this->db->where('institution_id', $institution->id);
+        $this->_apply_subject_order();
+        $subjects = $this->db->get('academic_subjects')->result();
 
         $data = array(
             'institution' => $institution,
@@ -16490,7 +16546,9 @@ class Institution extends CI_Controller {
         }
 
         $sections = $this->db->where('institution_id', $institution->id)->order_by('name', 'ASC')->get('academic_sections')->result();
-        $subjects = $this->db->where('institution_id', $institution->id)->order_by('name', 'ASC')->get('academic_subjects')->result();
+        $this->db->where('institution_id', $institution->id);
+        $this->_apply_subject_order();
+        $subjects = $this->db->get('academic_subjects')->result();
 
         if (empty($class_id) && !empty($classes)) $class_id = $classes[0]->id;
         if ($teacher_scope !== null && !empty($class_id) && !in_array(intval($class_id), $teacher_scope['class_ids'])) {
@@ -16729,7 +16787,9 @@ class Institution extends CI_Controller {
         $classes = $this->db->where('institution_id', $institution->id)->order_by('numeric_name', 'ASC')->get('academic_classes')->result();
         if (empty($classes)) $classes = $this->db->where('institution_id', $main_inst->id)->order_by('numeric_name', 'ASC')->get('academic_classes')->result();
         $sections = $this->db->where('institution_id', $institution->id)->order_by('name', 'ASC')->get('academic_sections')->result();
-        $subjects = $this->db->where('institution_id', $institution->id)->order_by('name', 'ASC')->get('academic_subjects')->result();
+        $this->db->where('institution_id', $institution->id);
+        $this->_apply_subject_order();
+        $subjects = $this->db->get('academic_subjects')->result();
 
         if (empty($exam_id) && !empty($exams)) $exam_id = $exams[0]->id;
         if (empty($class_id) && !empty($classes)) $class_id = $classes[0]->id;
@@ -21959,11 +22019,29 @@ class Institution extends CI_Controller {
     /**
      * 6. examination Reports
      */
+    private function _ensure_exam_final_flag() {
+        if ($this->db->table_exists('exam_masters') && !$this->db->field_exists('include_in_final', 'exam_masters')) {
+            $this->db->query("ALTER TABLE `exam_masters` ADD COLUMN `include_in_final` TINYINT(1) NOT NULL DEFAULT 1 AFTER `status`");
+        }
+    }
+
+    private function _calc_bd_grade($pct) {
+        $p = floatval($pct);
+        if ($p >= 80) return array('grade' => 'A+', 'gpa' => 5.00);
+        if ($p >= 70) return array('grade' => 'A',  'gpa' => 4.00);
+        if ($p >= 60) return array('grade' => 'A-', 'gpa' => 3.50);
+        if ($p >= 50) return array('grade' => 'B',  'gpa' => 3.00);
+        if ($p >= 40) return array('grade' => 'C',  'gpa' => 2.00);
+        if ($p >= 33) return array('grade' => 'D',  'gpa' => 1.00);
+        return array('grade' => 'F', 'gpa' => 0.00);
+    }
+
     public function report_examination() {
         $institution = $this->_check_auth();
         if (!$institution) { redirect('institution/login'); return; }
         $this->_require_permission(array('exam_report_card', 'exam_progress_reports', 'exam_tabulation_sheet'), 'view');
         $main_inst = $this->_get_main_institution($institution);
+        $this->_ensure_exam_final_flag();
 
         $classes = $this->db->where('institution_id', $institution->id)->order_by('numeric_name', 'ASC')->get('academic_classes')->result();
         if (empty($classes)) {
@@ -21971,35 +22049,151 @@ class Institution extends CI_Controller {
         }
 
         $exams = $this->db->table_exists('exam_masters')
-            ? $this->db->where('institution_id', $institution->id)->order_by('id', 'DESC')->get('exam_masters')->result()
+            ? $this->db->where('institution_id', $institution->id)->order_by('id', 'ASC')->get('exam_masters')->result()
             : array();
 
+        $mode       = ($this->input->get('mode') === 'final') ? 'final' : 'single';
         $class_id   = intval($this->input->get('class_id'));
         $section_id = intval($this->input->get('section_id'));
         $exam_id    = intval($this->input->get('exam_id'));
 
+        // Determine selected exam IDs for Final Combined Result
+        $selected_exam_ids = array();
+        $raw_exam_ids = $this->input->get('exam_ids');
+        if (is_array($raw_exam_ids)) {
+            foreach ($raw_exam_ids as $reid) {
+                $eid_i = intval($reid);
+                if ($eid_i > 0) $selected_exam_ids[] = $eid_i;
+            }
+            $selected_exam_ids = array_values(array_unique($selected_exam_ids));
+        } elseif ($mode === 'final') {
+            // Default: auto-select ONLY exams flagged include_in_final = 1
+            foreach ($exams as $ex_item) {
+                if (!isset($ex_item->include_in_final) || intval($ex_item->include_in_final) === 1) {
+                    $selected_exam_ids[] = intval($ex_item->id);
+                }
+            }
+        }
+
+        $exam_map = array();
+        foreach ($exams as $ex_item) {
+            $exam_map[intval($ex_item->id)] = $ex_item;
+        }
+        $selected_exams_meta = array();
+        foreach ($selected_exam_ids as $seid) {
+            if (isset($exam_map[$seid])) {
+                $selected_exams_meta[] = $exam_map[$seid];
+            }
+        }
+
         // Fetch REAL exam marks only — never fabricate grades or GPA
         $results = array();
+        $combined_rows = array();
         if ($this->db->table_exists('exam_marks')) {
-            $this->db->select('em.*, ex.name as exam_name, c.name as class_name, sub.name as subject_name, adm.first_name, adm.last_name, adm.roll_no');
-            $this->db->from('exam_marks em');
-            $this->db->join('exam_masters ex', 'ex.id = em.exam_id', 'left');
-            $this->db->join('academic_classes c', 'c.id = em.class_id', 'left');
-            $this->db->join('academic_subjects sub', 'sub.id = em.subject_id', 'left');
-            $this->db->join('admissions adm', 'adm.id = em.student_id', 'left');
-            $this->db->where('em.institution_id', $institution->id);
-            if ($class_id > 0) {
-                $this->db->where('em.class_id', $class_id);
+            if ($mode === 'final') {
+                if (!empty($selected_exam_ids)) {
+                    $this->db->select('em.*, ex.name as exam_name, c.name as class_name, sub.name as subject_name, sub.full_mark as subject_full_mark, adm.first_name, adm.last_name, adm.roll_no, adm.section_id');
+                    $this->db->from('exam_marks em');
+                    $this->db->join('exam_masters ex', 'ex.id = em.exam_id', 'left');
+                    $this->db->join('academic_classes c', 'c.id = em.class_id', 'left');
+                    $this->db->join('academic_subjects sub', 'sub.id = em.subject_id', 'left');
+                    $this->db->join('admissions adm', 'adm.id = em.student_id', 'left');
+                    $this->db->where('em.institution_id', $institution->id);
+                    $this->db->where_in('em.exam_id', $selected_exam_ids);
+                    if ($class_id > 0) $this->db->where('em.class_id', $class_id);
+                    if ($section_id > 0) $this->db->where('adm.section_id', $section_id);
+                    $this->_apply_subject_order('sub');
+                    $results = $this->db->get()->result();
+
+                    $by_student = array();
+                    foreach ($results as $rr) {
+                        $sid = intval($rr->student_id);
+                        $eid = intval($rr->exam_id);
+                        $m = floatval($rr->obtained_marks ?? $rr->marks_obtained ?? 0);
+                        $fm = floatval($rr->full_marks ?? $rr->subject_full_mark ?? 100);
+                        if ($fm <= 0) $fm = 100.0;
+                        $g_up = strtoupper(trim((string)($rr->grade ?? '')));
+                        $is_sub_fail = ($g_up === 'F' || (floatval($rr->gpa ?? -1) === 0.0 && $g_up !== ''));
+
+                        if (!isset($by_student[$sid])) {
+                            $full_name = trim(($rr->first_name ?? '') . ' ' . ($rr->last_name ?? ''));
+                            $by_student[$sid] = array(
+                                'student_id'   => $sid,
+                                'student_name' => $full_name !== '' ? $full_name : ('Student #' . $sid),
+                                'roll_no'      => (string)($rr->roll_no ?? ''),
+                                'class_name'   => (string)($rr->class_name ?? ''),
+                                'exam_totals'  => array(),
+                                'total_marks'  => 0.0,
+                                'total_full'   => 0.0,
+                                'gpa_sum'      => 0.0,
+                                'gpa_count'    => 0,
+                                'fail_count'   => 0,
+                                'exam_count'   => 0
+                            );
+                        }
+                        if (!isset($by_student[$sid]['exam_totals'][$eid])) {
+                            $by_student[$sid]['exam_totals'][$eid] = array('marks' => 0.0, 'full' => 0.0, 'subjects' => 0);
+                        }
+                        $by_student[$sid]['exam_totals'][$eid]['marks'] += $m;
+                        $by_student[$sid]['exam_totals'][$eid]['full'] += $fm;
+                        $by_student[$sid]['exam_totals'][$eid]['subjects']++;
+
+                        $by_student[$sid]['total_marks'] += $m;
+                        $by_student[$sid]['total_full'] += $fm;
+                        if (isset($rr->gpa)) {
+                            $by_student[$sid]['gpa_sum'] += floatval($rr->gpa);
+                            $by_student[$sid]['gpa_count']++;
+                        }
+                        if ($is_sub_fail) {
+                            $by_student[$sid]['fail_count']++;
+                        }
+                    }
+
+                    foreach ($by_student as $srow) {
+                        $srow['exam_count'] = count($srow['exam_totals']);
+                        $pct = ($srow['total_full'] > 0) ? (($srow['total_marks'] / $srow['total_full']) * 100.0) : 0.0;
+                        $srow['percentage'] = round($pct, 2);
+                        $calc = $this->_calc_bd_grade($pct);
+                        if ($srow['fail_count'] > 0) {
+                            $srow['final_grade'] = 'F';
+                            $srow['final_gpa'] = 0.00;
+                            $srow['passed'] = false;
+                        } else {
+                            $srow['final_grade'] = $calc['grade'];
+                            $srow['final_gpa'] = ($srow['gpa_count'] > 0) ? round($srow['gpa_sum'] / $srow['gpa_count'], 2) : $calc['gpa'];
+                            $srow['passed'] = true;
+                        }
+                        $combined_rows[] = $srow;
+                    }
+
+                    usort($combined_rows, function($a, $b) {
+                        if ($a['passed'] !== $b['passed']) return $a['passed'] ? -1 : 1;
+                        if ($a['final_gpa'] != $b['final_gpa']) return ($a['final_gpa'] > $b['final_gpa']) ? -1 : 1;
+                        if ($a['total_marks'] != $b['total_marks']) return ($a['total_marks'] > $b['total_marks']) ? -1 : 1;
+                        return strcmp((string)$a['roll_no'], (string)$b['roll_no']);
+                    });
+                }
+            } else {
+                $this->db->select('em.*, ex.name as exam_name, c.name as class_name, sub.name as subject_name, adm.first_name, adm.last_name, adm.roll_no');
+                $this->db->from('exam_marks em');
+                $this->db->join('exam_masters ex', 'ex.id = em.exam_id', 'left');
+                $this->db->join('academic_classes c', 'c.id = em.class_id', 'left');
+                $this->db->join('academic_subjects sub', 'sub.id = em.subject_id', 'left');
+                $this->db->join('admissions adm', 'adm.id = em.student_id', 'left');
+                $this->db->where('em.institution_id', $institution->id);
+                if ($class_id > 0) {
+                    $this->db->where('em.class_id', $class_id);
+                }
+                if ($section_id > 0) {
+                    $this->db->where('adm.section_id', $section_id);
+                }
+                if ($exam_id > 0) {
+                    $this->db->where('em.exam_id', $exam_id);
+                }
+                $this->db->order_by('em.gpa', 'DESC');
+                $this->db->order_by('em.obtained_marks', 'DESC');
+                $results = $this->db->get()->result();
             }
-            if ($section_id > 0) {
-                $this->db->where('adm.section_id', $section_id);
-            }
-            if ($exam_id > 0) {
-                $this->db->where('em.exam_id', $exam_id);
-            }
-            $this->db->order_by('em.gpa', 'DESC');
-            $this->db->order_by('em.obtained_marks', 'DESC');
-            $results = $this->db->get()->result();
         }
 
         // Subject-wise average & pass %
@@ -22014,15 +22208,20 @@ class Institution extends CI_Controller {
         }
 
         $data = array(
-            'institution'   => $institution,
-            'classes'       => $classes,
-            'exams'         => $exams,
-            'results'       => $results,
-            'subject_stats' => array_values($sub_stats),
-            'class_id'    => $class_id,
-            'exam_id'     => $exam_id,
-            'success'     => $this->session->flashdata('success') ?? '',
-            'error'       => $this->session->flashdata('error') ?? ''
+            'institution'         => $institution,
+            'classes'             => $classes,
+            'exams'               => $exams,
+            'results'             => $results,
+            'combined_rows'       => $combined_rows,
+            'selected_exam_ids'   => $selected_exam_ids,
+            'selected_exams_meta' => $selected_exams_meta,
+            'report_mode'         => $mode,
+            'subject_stats'       => array_values($sub_stats),
+            'class_id'            => $class_id,
+            'section_id'          => $section_id,
+            'exam_id'             => $exam_id,
+            'success'             => $this->session->flashdata('success') ?? '',
+            'error'               => $this->session->flashdata('error') ?? ''
         );
         $this->load->view('institution/report_examination', $data);
     }
@@ -24164,9 +24363,13 @@ class Institution extends CI_Controller {
             $sections = $this->db->where('institution_id', $main_inst->id)->order_by('name', 'ASC')->get('academic_sections')->result();
         }
 
-        $subjects = $this->db->where('institution_id', $institution->id)->order_by('name', 'ASC')->get('academic_subjects')->result();
+        $this->db->where('institution_id', $institution->id);
+        $this->_apply_subject_order();
+        $subjects = $this->db->get('academic_subjects')->result();
         if (empty($subjects)) {
-            $subjects = $this->db->where('institution_id', $main_inst->id)->order_by('name', 'ASC')->get('academic_subjects')->result();
+            $this->db->where('institution_id', $main_inst->id);
+            $this->_apply_subject_order();
+            $subjects = $this->db->get('academic_subjects')->result();
         }
 
         $exams = array();

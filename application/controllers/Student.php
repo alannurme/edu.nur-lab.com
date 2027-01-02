@@ -269,9 +269,12 @@ class Student extends CI_Controller {
         $institution = $this->Institution_model->get_by_id($student->institution_id);
         $subjects = array();
         if (!empty($student->class_id)) {
-            $subjects = $this->db->where('institution_id', $student->institution_id)
-                                 ->where('class_id', $student->class_id)
-                                 ->order_by('id', 'ASC')
+            $this->db->where('institution_id', $student->institution_id)
+                     ->where('class_id', $student->class_id);
+            if ($this->db->field_exists('sort_order', 'academic_subjects')) {
+                $this->db->order_by('sort_order', 'ASC');
+            }
+            $subjects = $this->db->order_by('id', 'ASC')
                                  ->get('academic_subjects')->result();
         }
 
