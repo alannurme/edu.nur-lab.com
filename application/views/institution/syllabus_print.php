@@ -13,6 +13,7 @@ $config = array(
     'page_title'    => 'Syllabus Management'
 );
 $is_pdf = (($doc->content_type ?? 'editor') === 'pdf');
+$is_html_mode = (!$is_pdf && strtolower(trim((string)($doc->editor_mode ?? 'visual'))) === 'html');
 
 $inst_name = !empty($institution->school_name) ? (string)$institution->school_name : 'Institution';
 $branch_name = !empty($institution->branch_name) ? (string)$institution->branch_name : '';
@@ -756,6 +757,57 @@ $autoprint_json = json_encode((bool)$autoprint, JSON_HEX_TAG | JSON_HEX_APOS | J
             min-height: <?php echo $sq_page_h_mm; ?>mm;
             padding: <?php echo $sq_mg['top']; ?>mm <?php echo $sq_mg['right']; ?>mm <?php echo $sq_mg['bottom']; ?>mm <?php echo $sq_mg['left']; ?>mm;
         }
+        /* Custom HTML/CSS mode */
+        .sheet.html-mode-sheet {
+            display: block;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+        .html-custom-content {
+            width: 100%;
+            overflow-wrap: break-word;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+        .html-custom-content img {
+            max-width: 100%;
+            height: auto;
+        }
+        .html-custom-content table {
+            border-collapse: collapse;
+        }
+        @media print {
+            .html-custom-content,
+            .html-custom-content * {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            .html-custom-content table {
+                page-break-inside: avoid;
+                break-inside: avoid;
+            }
+            .html-custom-content thead {
+                display: table-header-group;
+            }
+            .html-custom-content tr,
+            .html-custom-content img,
+            .html-custom-content blockquote {
+                page-break-inside: avoid;
+                break-inside: avoid;
+            }
+            .html-custom-content h1,
+            .html-custom-content h2,
+            .html-custom-content h3,
+            .html-custom-content h4 {
+                page-break-after: avoid;
+                break-after: avoid;
+            }
+            .html-custom-content p,
+            .html-custom-content li {
+                orphans: 3;
+                widows: 3;
+            }
+        }
         @page {
             size: <?php echo $sq_page_w_mm; ?>mm <?php echo $sq_page_h_mm; ?>mm;
             margin: <?php echo $sq_mg['top']; ?>mm <?php echo $sq_mg['right']; ?>mm <?php echo $sq_mg['bottom']; ?>mm <?php echo $sq_mg['left']; ?>mm;
@@ -851,6 +903,56 @@ $autoprint_json = json_encode((bool)$autoprint, JSON_HEX_TAG | JSON_HEX_APOS | J
             window.open(pdfOpenUrl, '_blank');
         }
     }
+    </script>
+
+<?php elseif ($is_html_mode): ?>
+    <!-- ==================== CUSTOM HTML/CSS A4 PRINT MODE ==================== -->
+    <div class="print-toolbar no-print">
+        <div class="toolbar-left">
+            <span class="toolbar-badge"><i class="fa-solid fa-code"></i> HTML / <?php echo html_escape($doc_type_label); ?></span>
+            <span class="toolbar-title"><?php echo html_escape($doc_title_text); ?></span>
+        </div>
+        <div class="toolbar-actions">
+            <a href="<?php echo html_escape($list_url); ?>" class="tb-btn tb-btn-ghost">
+                <i class="fa-solid fa-arrow-left"></i> Back to List
+            </a>
+            <a href="<?php echo html_escape($edit_url); ?>" class="tb-btn tb-btn-ghost">
+                <i class="fa-solid fa-pen-to-square"></i> Edit HTML
+            </a>
+            <button type="button" class="tb-btn tb-btn-emerald" onclick="window.print()">
+                <i class="fa-solid fa-print"></i> Print / Save as PDF
+            </button>
+        </div>
+        <div class="toolbar-hint">
+            <i class="fa-solid fa-circle-info"></i>
+            Page layout: <strong><?php echo html_escape($sq_layout_summary); ?></strong> &mdash; Print dialog-এ <strong>Background graphics</strong> চালু রেখে <strong>Save as PDF</strong> সিলেক্ট করুন।
+        </div>
+    </div>
+
+    <div class="page-wrap">
+        <div class="sheet html-mode-sheet" id="printSheet">
+            <div class="html-custom-content"><?php echo (string)($doc->content_html ?? ''); ?></div>
+        </div>
+    </div>
+
+    <script>
+    (function() {
+        var shouldAutoPrint = <?php echo $autoprint_json; ?>;
+        if (shouldAutoPrint) {
+            var triggerPrint = function() {
+                setTimeout(function() {
+                    window.print();
+                }, 350);
+            };
+            window.addEventListener('load', function() {
+                if (document.fonts && document.fonts.ready) {
+                    document.fonts.ready.then(triggerPrint).catch(triggerPrint);
+                } else {
+                    triggerPrint();
+                }
+            });
+        }
+    })();
     </script>
 
 <?php else: ?>

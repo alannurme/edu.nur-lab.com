@@ -48,6 +48,7 @@ foreach ((array)$docs as $d) {
         'duration'      => (string)($d->duration ?? ''),
         'description'   => (string)($d->description ?? ''),
         'content_type'  => (string)($d->content_type ?? 'editor'),
+        'editor_mode'   => (strtolower((string)($d->editor_mode ?? 'visual')) === 'html') ? 'html' : 'visual',
         'content_html'  => (string)($d->content_html ?? ''),
         'file_path'     => (string)($d->file_path ?? ''),
         'file_name'     => (string)($d->file_name ?? ''),
@@ -442,6 +443,7 @@ foreach ((array)$docs as $d) {
         }
 
         .badge-editor { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+        .badge-html { background: #f5f3ff; color: #6d28d9; border: 1px solid #ddd6fe; }
         .badge-pdf { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
 
         .meta-chip {
@@ -541,6 +543,238 @@ foreach ((array)$docs as $d) {
             max-width: 98vw;
             height: 96vh;
             max-height: 96vh;
+        }
+
+        .doc-modal-box.html-code-active {
+            max-width: 96vw;
+        }
+
+        /* Visual / HTML Mode Toggle */
+        .editor-mode-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 8px;
+        }
+
+        .editor-mode-header .form-label {
+            margin-bottom: 0;
+        }
+
+        .editor-mode-toggle {
+            display: inline-flex;
+            align-items: center;
+            background: #f1f5f9;
+            border: 1px solid var(--border-soft);
+            border-radius: 10px;
+            padding: 3px;
+            gap: 3px;
+        }
+
+        .mode-toggle-btn {
+            border: none;
+            background: transparent;
+            color: #475569;
+            font-size: 12.5px;
+            font-weight: 700;
+            padding: 6px 13px;
+            border-radius: 7px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.15s ease;
+        }
+
+        .mode-toggle-btn:hover {
+            color: #0f172a;
+        }
+
+        .mode-toggle-btn.active {
+            background: #ffffff;
+            color: #0f172a;
+            box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12);
+        }
+
+        .mode-toggle-btn.active[data-editor-tab="html"] {
+            background: #1e293b;
+            color: #f8fafc;
+        }
+
+        .html-preserved-banner {
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 8px 12px;
+            background: #fffbeb;
+            border-bottom: 1px solid #fcd34d;
+            color: #92400e;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .html-preserved-banner.show {
+            display: flex;
+        }
+
+        .html-preserved-banner button {
+            border: 1px solid #f59e0b;
+            background: #ffffff;
+            color: #92400e;
+            border-radius: 6px;
+            padding: 3px 9px;
+            font-size: 11.5px;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        /* HTML Code Editor + Live A4 Preview */
+        .html-workspace {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+            gap: 0;
+            background: #0f172a;
+            min-height: 520px;
+        }
+
+        .fullscreen-mode .html-workspace {
+            min-height: 62vh;
+        }
+
+        @media (max-width: 1080px) {
+            .html-workspace {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .html-code-pane {
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid #334155;
+            min-width: 0;
+            background: #0f172a;
+        }
+
+        .html-pane-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 8px 12px;
+            background: #1e293b;
+            border-bottom: 1px solid #334155;
+            color: #cbd5e1;
+            font-size: 11.5px;
+            font-weight: 700;
+        }
+
+        .html-pane-bar.light {
+            background: #f8fafc;
+            border-bottom: 1px solid var(--border-soft);
+            color: #334155;
+        }
+
+        .html-pane-actions {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .html-mini-btn {
+            border: 1px solid #475569;
+            background: #0f172a;
+            color: #e2e8f0;
+            border-radius: 6px;
+            padding: 3px 9px;
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .html-mini-btn:hover {
+            background: #334155;
+            color: #ffffff;
+        }
+
+        .html-mini-btn.light {
+            border-color: #cbd5e1;
+            background: #ffffff;
+            color: #334155;
+        }
+
+        .html-mini-btn.light:hover {
+            background: #f1f5f9;
+            color: #0f172a;
+        }
+
+        .html-code-textarea {
+            width: 100%;
+            flex: 1;
+            min-height: 480px;
+            max-height: 620px;
+            border: none;
+            outline: none;
+            resize: vertical;
+            padding: 14px 16px;
+            background: #0f172a;
+            color: #e2e8f0;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+            font-size: 12.5px;
+            line-height: 1.6;
+            tab-size: 2;
+            white-space: pre;
+            overflow: auto;
+            box-sizing: border-box;
+        }
+
+        .fullscreen-mode .html-code-textarea {
+            max-height: none;
+            min-height: 58vh;
+        }
+
+        .html-preview-pane {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            background: #cbd5e1;
+        }
+
+        .html-preview-stage {
+            flex: 1;
+            overflow: auto;
+            padding: 16px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 480px;
+            max-height: 620px;
+            background: #e2e8f0;
+        }
+
+        .fullscreen-mode .html-preview-stage {
+            max-height: none;
+            min-height: 58vh;
+        }
+
+        .html-preview-scale-wrap {
+            position: relative;
+            flex-shrink: 0;
+        }
+
+        .html-preview-frame {
+            border: 0;
+            display: block;
+            background: #ffffff;
+            box-shadow: 0 8px 28px rgba(15, 23, 42, 0.22);
+            border-radius: 3px;
+            transform-origin: top left;
         }
 
         .doc-modal-header {
@@ -1361,6 +1595,8 @@ foreach ((array)$docs as $d) {
                                         <td>
                                             <?php if ($is_pdf): ?>
                                                 <span class="badge-doc badge-pdf"><i class="fa-brands fa-google-drive"></i> Drive PDF</span>
+                                            <?php elseif (strtolower((string)($doc->editor_mode ?? 'visual')) === 'html'): ?>
+                                                <span class="badge-doc badge-html"><i class="fa-solid fa-code"></i> HTML Code</span>
                                             <?php else: ?>
                                                 <span class="badge-doc badge-editor"><i class="fa-solid fa-pen-nib"></i> Editor</span>
                                             <?php endif; ?>
@@ -1515,6 +1751,7 @@ foreach ((array)$docs as $d) {
                 <input type="hidden" name="action" id="docFormAction" value="add_editor">
                 <input type="hidden" name="doc_id" id="docFormId" value="">
                 <input type="hidden" name="content_type" id="docFormContentType" value="editor">
+                <input type="hidden" name="editor_mode" id="docEditorMode" value="visual">
                 <input type="hidden" name="content_html" id="docContentHtml" value="">
                 <input type="hidden" name="page_size" id="docPageSize" value="a4">
                 <input type="hidden" name="page_orientation" id="docPageOrientation" value="portrait">
@@ -1614,7 +1851,17 @@ foreach ((array)$docs as $d) {
 
                     <!-- Editor Mode Block -->
                     <div id="editorModeBlock" style="margin-bottom: 14px;">
-                        <label class="form-label">Content <span class="req">*</span></label>
+                        <div class="editor-mode-header">
+                            <label class="form-label">Content <span class="req">*</span></label>
+                            <div class="editor-mode-toggle" role="tablist" aria-label="Editor Mode">
+                                <button type="button" class="mode-toggle-btn active" id="tabVisualBtn" data-editor-tab="visual" onclick="switchEditorTab('visual')">
+                                    <i class="fa-solid fa-pen-nib"></i> Visual Editor
+                                </button>
+                                <button type="button" class="mode-toggle-btn" id="tabHtmlBtn" data-editor-tab="html" onclick="switchEditorTab('html')">
+                                    <i class="fa-solid fa-code"></i> HTML Code
+                                </button>
+                            </div>
+                        </div>
                         <div class="editor-shell">
                             <div class="editor-toolbar" id="editorToolbar">
                                 <button type="button" class="ed-btn" title="Undo" onmousedown="event.preventDefault(); saveEditorSelection();" onclick="execEditorCmd('undo')"><i class="fa-solid fa-rotate-left"></i></button>
@@ -1671,10 +1918,39 @@ foreach ((array)$docs as $d) {
                                 </select>
                                 <span class="editor-page-dims" id="editorPageDims">A4 Portrait &bull; 210 &times; 297 mm</span>
                             </div>
+                            <div class="html-preserved-banner" id="htmlPreservedBanner">
+                                <span><i class="fa-solid fa-shield-halved"></i> আপনার HTML Code ও &lt;style&gt; অক্ষত সংরক্ষিত আছে — Visual Editor-এ সেগুলো লোড করা হয়নি যাতে স্টাইল strip না হয়।</span>
+                                <button type="button" onclick="switchEditorTab('html')"><i class="fa-solid fa-code"></i> HTML Code-এ ফিরুন</button>
+                            </div>
                             <div class="editor-stage" id="editorStage">
                                 <div class="editor-pages" id="editorPages">
                                     <div class="editor-page-sheets" id="editorPageSheets"></div>
                                     <div id="richEditor" class="editor-surface is-empty" contenteditable="true" data-placeholder="Write your <?php echo html_escape(strtolower($config['label'])); ?> content here..."></div>
+                                </div>
+                            </div>
+                            <div class="html-workspace" id="htmlWorkspace" style="display: none;">
+                                <div class="html-code-pane">
+                                    <div class="html-pane-bar">
+                                        <span><i class="fa-solid fa-code" style="color:#f59e0b;margin-right:5px;"></i> HTML / CSS Code (&lt;style&gt; allowed)</span>
+                                        <div class="html-pane-actions">
+                                            <button type="button" class="html-mini-btn" onclick="toggleEditorFullscreen()" title="Toggle Fullscreen"><i class="fa-solid fa-expand"></i> Fullscreen</button>
+                                        </div>
+                                    </div>
+                                    <textarea id="htmlCodeEditor" class="html-code-textarea" spellcheck="false" placeholder="<style>&#10;  .header { background: #0f172a; color: #fff; padding: 18px; text-align: center; }&#10;  table { width: 100%; border-collapse: collapse; margin-top: 16px; }&#10;  th, td { border: 1px solid #cbd5e1; padding: 8px 10px; }&#10;</style>&#10;<div class=&quot;header&quot;>&#10;  <h1>Annual Syllabus 2027</h1>&#10;</div>"></textarea>
+                                </div>
+                                <div class="html-preview-pane">
+                                    <div class="html-pane-bar light">
+                                        <span><i class="fa-solid fa-eye" style="color:#059669;margin-right:5px;"></i> Live Preview (<span id="htmlPreviewDimsLabel">A4 Portrait</span>)</span>
+                                        <div class="html-pane-actions">
+                                            <span id="htmlPreviewZoomLabel" style="font-size:11px;color:#64748b;">100%</span>
+                                            <button type="button" class="html-mini-btn light" onclick="updateHtmlLivePreview(true)" title="Refresh Preview"><i class="fa-solid fa-rotate"></i> Refresh</button>
+                                        </div>
+                                    </div>
+                                    <div class="html-preview-stage" id="htmlPreviewStage">
+                                        <div class="html-preview-scale-wrap" id="htmlPreviewScaleWrap">
+                                            <iframe id="htmlPreviewFrame" class="html-preview-frame" sandbox="allow-same-origin" title="Live A4 HTML Preview"></iframe>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
                             <div class="editor-statusbar">
@@ -1737,7 +2013,19 @@ foreach ((array)$docs as $d) {
         const docFormAction = document.getElementById('docFormAction');
         const docFormId = document.getElementById('docFormId');
         const docFormContentType = document.getElementById('docFormContentType');
+        const docEditorMode = document.getElementById('docEditorMode');
         const docFormTitleText = document.getElementById('docFormTitleText');
+        const editorToolbar = document.getElementById('editorToolbar');
+        const tabVisualBtn = document.getElementById('tabVisualBtn');
+        const tabHtmlBtn = document.getElementById('tabHtmlBtn');
+        const htmlPreservedBanner = document.getElementById('htmlPreservedBanner');
+        const htmlWorkspace = document.getElementById('htmlWorkspace');
+        const htmlCodeEditor = document.getElementById('htmlCodeEditor');
+        const htmlPreviewStage = document.getElementById('htmlPreviewStage');
+        const htmlPreviewScaleWrap = document.getElementById('htmlPreviewScaleWrap');
+        const htmlPreviewFrame = document.getElementById('htmlPreviewFrame');
+        const htmlPreviewDimsLabel = document.getElementById('htmlPreviewDimsLabel');
+        const htmlPreviewZoomLabel = document.getElementById('htmlPreviewZoomLabel');
         const docModeBadge = document.getElementById('docModeBadge');
         const docBackBtn = document.getElementById('docBackBtn');
         const docTitle = document.getElementById('docTitle');
@@ -1773,6 +2061,10 @@ foreach ((array)$docs as $d) {
         const editorWordCount = document.getElementById('editorWordCount');
 
         let modalState = { mode: 'choice', editingId: 0, existingType: null };
+        let currentEditorTab = 'visual';
+        let visualBufferHtml = '';
+        let htmlCodeBuffer = '';
+        let htmlPreviewTimer = null;
         let savedRange = null;
         let editorPageTotal = 1;
         let editorReflowTimer = null;
@@ -1861,6 +2153,7 @@ foreach ((array)$docs as $d) {
         function closeDocModal() {
             docModal.classList.remove('active');
             docModalBox.classList.remove('fullscreen-mode');
+            docModalBox.classList.remove('html-code-active');
             const fsBtn = document.getElementById('editorFullscreenBtn');
             if (fsBtn) fsBtn.innerHTML = '<i class="fa-solid fa-expand"></i>';
         }
@@ -1869,6 +2162,12 @@ foreach ((array)$docs as $d) {
             docForm.reset();
             docFormId.value = '';
             docContentHtml.value = '';
+            visualBufferHtml = '';
+            htmlCodeBuffer = '';
+            currentEditorTab = 'visual';
+            if (docEditorMode) docEditorMode.value = 'visual';
+            if (htmlCodeEditor) htmlCodeEditor.value = '';
+            if (htmlPreservedBanner) htmlPreservedBanner.classList.remove('show');
             setEditorHtml('');
             if (docDriveLink) docDriveLink.value = '';
             pdfSelectedInfo.classList.remove('show');
@@ -1881,6 +2180,7 @@ foreach ((array)$docs as $d) {
             if (editorPageSize) editorPageSize.value = 'a4';
             if (editorPageOrientation) editorPageOrientation.value = 'portrait';
             if (editorPageMargin) editorPageMargin.value = 'normal';
+            applyEditorTabUI('visual');
             applyEditorPageLayout(true);
             updateWordCount();
         }
@@ -2029,9 +2329,9 @@ foreach ((array)$docs as $d) {
             if (docDescription) docDescription.value = doc.description || '';
 
             setEditorPageLayout(doc.page_size, doc.page_orientation, doc.page_margin);
-            setEditorHtml(doc.content_html || '');
 
             if (ctype === 'pdf') {
+                setEditorHtml('');
                 const existingDrive = (doc.drive_link && /^https?:\/\//i.test(doc.drive_link))
                     ? doc.drive_link
                     : ((doc.file_path && /^https?:\/\//i.test(doc.file_path)) ? doc.file_path : '');
@@ -2050,12 +2350,35 @@ foreach ((array)$docs as $d) {
                     pdfCurrentInfo.classList.remove('show');
                 }
                 updateDriveLinkPreview();
+                setFormMode(ctype, true);
             } else {
                 pdfCurrentInfo.classList.remove('show');
+                const savedEditorMode = (String(doc.editor_mode || 'visual').toLowerCase() === 'html') ? 'html' : 'visual';
+                setFormMode(ctype, true);
+                if (savedEditorMode === 'html') {
+                    // Load verbatim HTML code ONLY into HTML editor; never into Visual editor
+                    htmlCodeBuffer = String(doc.content_html || '');
+                    visualBufferHtml = '';
+                    if (htmlCodeEditor) htmlCodeEditor.value = htmlCodeBuffer;
+                    setEditorHtml('');
+                    currentEditorTab = 'html';
+                    if (docEditorMode) docEditorMode.value = 'html';
+                    applyEditorTabUI('html');
+                } else {
+                    htmlCodeBuffer = '';
+                    if (htmlCodeEditor) htmlCodeEditor.value = '';
+                    visualBufferHtml = String(doc.content_html || '');
+                    setEditorHtml(visualBufferHtml);
+                    currentEditorTab = 'visual';
+                    if (docEditorMode) docEditorMode.value = 'visual';
+                    applyEditorTabUI('visual');
+                }
             }
 
-            setFormMode(ctype, true);
             docModal.classList.add('active');
+            if (ctype === 'editor' && currentEditorTab === 'html') {
+                setTimeout(function(){ updateHtmlLivePreview(true); }, 60);
+            }
             setTimeout(function(){ if (docTitle) docTitle.focus(); }, 120);
         }
 
@@ -2124,7 +2447,11 @@ foreach ((array)$docs as $d) {
             if (docPageOrientation) docPageOrientation.value = layout.orientation;
             if (docPageMargin) docPageMargin.value = layout.margin;
             if (editorPageDims) editorPageDims.textContent = formatPageDims(layout.size, layout.orientation);
+            if (htmlPreviewDimsLabel) htmlPreviewDimsLabel.textContent = formatPageDims(layout.size, layout.orientation);
             setEditorLayoutVars(layout);
+            if (currentEditorTab === 'html') {
+                updateHtmlLivePreview(true);
+            }
             if (skipReflow === true) {
                 renderEditorPageSheets(1, layout);
                 updateEditorPageIndicator(1);
@@ -2442,6 +2769,152 @@ foreach ((array)$docs as $d) {
             scheduleEditorReflow(30);
         }
 
+        function updateHtmlStats() {
+            if (!editorWordCount || !htmlCodeEditor) return;
+            const code = htmlCodeEditor.value || '';
+            const lines = code ? code.split('\n').length : 0;
+            const chars = code.length;
+            editorWordCount.textContent = lines + ' line' + (lines === 1 ? '' : 's') + ' \u2022 ' + chars + ' character' + (chars === 1 ? '' : 's') + ' (HTML)';
+        }
+
+        function buildHtmlPreviewSrcDoc(rawHtml, layout) {
+            const mg = PAGE_MARGINS[layout.margin] || PAGE_MARGINS.normal;
+            const titleText = docTitle ? escapeHtml(docTitle.value || 'Syllabus Preview') : 'Syllabus Preview';
+            return '<!DOCTYPE html><html lang="bn"><head><meta charset="UTF-8">' +
+                '<title>' + titleText + '</title>' +
+                '<link rel="preconnect" href="https://fonts.googleapis.com">' +
+                '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>' +
+                '<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Bengali:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">' +
+                '<style>' +
+                '*, *::before, *::after { box-sizing: border-box; }' +
+                'html, body { margin: 0; padding: 0; background: #ffffff; color: #0f172a; font-family: "Noto Serif Bengali", "Plus Jakarta Sans", "Segoe UI", Tahoma, Arial, sans-serif; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }' +
+                '.sq-preview-page { width: ' + layout.wMm + 'mm; min-height: ' + layout.hMm + 'mm; padding: ' + mg.top + 'mm ' + mg.right + 'mm ' + mg.bottom + 'mm ' + mg.left + 'mm; background: #ffffff; overflow-wrap: break-word; }' +
+                '.sq-preview-page img { max-width: 100%; height: auto; }' +
+                '.sq-preview-page table { border-collapse: collapse; }' +
+                '.sq-preview-page tr, .sq-preview-page img { break-inside: avoid; page-break-inside: avoid; }' +
+                '.sq-preview-page thead { display: table-header-group; }' +
+                '.sq-preview-empty { color: #94a3b8; font-family: "Plus Jakarta Sans", sans-serif; font-size: 13px; text-align: center; padding: 60px 20px; border: 1.5px dashed #cbd5e1; border-radius: 10px; }' +
+                '@page { size: ' + layout.wMm + 'mm ' + layout.hMm + 'mm; margin: ' + mg.top + 'mm ' + mg.right + 'mm ' + mg.bottom + 'mm ' + mg.left + 'mm; }' +
+                '</style></head><body><div class="sq-preview-page">' +
+                (String(rawHtml || '').trim() ? rawHtml : '<div class="sq-preview-empty">বাম পাশের HTML Code এডিটরে কোড লিখলে বা paste করলে এখানে A4 পেজে live preview দেখাবে।</div>') +
+                '</div></body></html>';
+        }
+
+        function scaleHtmlPreviewFrame() {
+            if (!htmlPreviewFrame || !htmlPreviewScaleWrap || !htmlPreviewStage) return;
+            const layout = getEditorLayout();
+            const availW = Math.max(240, htmlPreviewStage.clientWidth - 36);
+            const scale = Math.min(1, availW / layout.wPx);
+            const docEl = htmlPreviewFrame.contentDocument && htmlPreviewFrame.contentDocument.documentElement;
+            const bodyEl = htmlPreviewFrame.contentDocument && htmlPreviewFrame.contentDocument.body;
+            let contentH = layout.hPx;
+            if (bodyEl) {
+                contentH = Math.max(layout.hPx, bodyEl.scrollHeight || 0, docEl ? (docEl.scrollHeight || 0) : 0);
+            }
+            htmlPreviewFrame.style.width = layout.wPx.toFixed(2) + 'px';
+            htmlPreviewFrame.style.height = contentH.toFixed(2) + 'px';
+            htmlPreviewFrame.style.transform = 'scale(' + scale.toFixed(4) + ')';
+            htmlPreviewScaleWrap.style.width = (layout.wPx * scale).toFixed(2) + 'px';
+            htmlPreviewScaleWrap.style.height = (contentH * scale).toFixed(2) + 'px';
+            if (htmlPreviewZoomLabel) {
+                htmlPreviewZoomLabel.textContent = Math.round(scale * 100) + '%';
+            }
+            if (editorPageCount) {
+                const pages = Math.max(1, Math.ceil(contentH / Math.max(1, layout.hPx)));
+                editorPageCount.textContent = 'Page 1 of ' + pages + ' (Est.)';
+            }
+        }
+
+        function updateHtmlLivePreview(immediate) {
+            if (!htmlPreviewFrame || !htmlCodeEditor) return;
+            const run = function() {
+                htmlPreviewTimer = null;
+                const layout = getEditorLayout();
+                if (htmlPreviewDimsLabel) {
+                    htmlPreviewDimsLabel.textContent = formatPageDims(layout.size, layout.orientation);
+                }
+                const srcDoc = buildHtmlPreviewSrcDoc(htmlCodeEditor.value || '', layout);
+                htmlPreviewFrame.onload = function() {
+                    scaleHtmlPreviewFrame();
+                    setTimeout(scaleHtmlPreviewFrame, 250);
+                };
+                htmlPreviewFrame.srcdoc = srcDoc;
+                updateHtmlStats();
+                if (editorLayoutNote) {
+                    editorLayoutNote.innerHTML = '<i class="fa-solid fa-code"></i> HTML Code &bull; ' + formatPageDims(layout.size, layout.orientation);
+                }
+            };
+            if (htmlPreviewTimer) clearTimeout(htmlPreviewTimer);
+            if (immediate) {
+                run();
+            } else {
+                htmlPreviewTimer = setTimeout(run, 160);
+            }
+        }
+
+        function applyEditorTabUI(tab) {
+            const isHtml = (tab === 'html');
+            if (tabVisualBtn) tabVisualBtn.classList.toggle('active', !isHtml);
+            if (tabHtmlBtn) tabHtmlBtn.classList.toggle('active', isHtml);
+            if (editorToolbar) editorToolbar.style.display = isHtml ? 'none' : '';
+            if (editorStage) editorStage.style.display = isHtml ? 'none' : '';
+            if (htmlWorkspace) htmlWorkspace.style.display = isHtml ? 'grid' : 'none';
+            if (docModalBox && modalState.mode !== 'pdf') {
+                docModalBox.classList.toggle('html-code-active', isHtml);
+            }
+            if (docModeBadge && modalState.mode !== 'pdf') {
+                if (isHtml) {
+                    docModeBadge.className = 'mode-hint-badge editor';
+                    docModeBadge.style.background = '#f5f3ff';
+                    docModeBadge.style.color = '#6d28d9';
+                    docModeBadge.innerHTML = '<i class="fa-solid fa-code"></i> HTML Code Mode';
+                } else {
+                    docModeBadge.className = 'mode-hint-badge editor';
+                    docModeBadge.style.background = '';
+                    docModeBadge.style.color = '';
+                    docModeBadge.innerHTML = '<i class="fa-solid fa-pen-nib"></i> Visual Editor';
+                }
+            }
+            if (htmlPreservedBanner) {
+                const showWarn = (!isHtml && htmlCodeBuffer.trim() !== '');
+                htmlPreservedBanner.classList.toggle('show', showWarn);
+            }
+            if (isHtml) {
+                updateHtmlLivePreview(true);
+            } else {
+                updateWordCount();
+                scheduleEditorReflow(30);
+            }
+        }
+
+        function switchEditorTab(targetTab) {
+            const next = (targetTab === 'html') ? 'html' : 'visual';
+            if (next === currentEditorTab) return;
+
+            if (currentEditorTab === 'visual') {
+                // Persist current Visual content without touching htmlCodeBuffer
+                visualBufferHtml = serializeEditorHtml();
+                if (next === 'html') {
+                    // Only seed HTML buffer from Visual if HTML buffer is completely empty
+                    const hasVisualRealContent = (richEditor && ((richEditor.innerText || '').replace(/\u00a0/g, ' ').trim() !== '' || !!richEditor.querySelector('img, table')));
+                    if (htmlCodeBuffer.trim() === '' && hasVisualRealContent) {
+                        htmlCodeBuffer = visualBufferHtml;
+                    }
+                    if (htmlCodeEditor) htmlCodeEditor.value = htmlCodeBuffer;
+                }
+            } else {
+                // Persist HTML code verbatim; DO NOT load into richEditor so <style> is never stripped
+                htmlCodeBuffer = htmlCodeEditor ? htmlCodeEditor.value : '';
+            }
+
+            currentEditorTab = next;
+            if (docEditorMode) docEditorMode.value = currentEditorTab;
+            applyEditorTabUI(currentEditorTab);
+            if (currentEditorTab === 'html' && htmlCodeEditor) {
+                setTimeout(function(){ htmlCodeEditor.focus(); }, 60);
+            }
+        }
+
         function toggleEditorFullscreen() {
             docModalBox.classList.toggle('fullscreen-mode');
             const btn = document.getElementById('editorFullscreenBtn');
@@ -2450,7 +2923,11 @@ foreach ((array)$docs as $d) {
                     ? '<i class="fa-solid fa-compress"></i>'
                     : '<i class="fa-solid fa-expand"></i>';
             }
-            scheduleEditorReflow(30);
+            if (currentEditorTab === 'html') {
+                setTimeout(scaleHtmlPreviewFrame, 50);
+            } else {
+                scheduleEditorReflow(30);
+            }
         }
 
         function updateWordCount() {
@@ -2474,6 +2951,24 @@ foreach ((array)$docs as $d) {
             richEditor.addEventListener('keyup', saveEditorSelection);
             richEditor.addEventListener('mouseup', saveEditorSelection);
             richEditor.addEventListener('focus', saveEditorSelection);
+        }
+
+        if (htmlCodeEditor) {
+            htmlCodeEditor.addEventListener('input', function() {
+                htmlCodeBuffer = htmlCodeEditor.value;
+                updateHtmlLivePreview(false);
+            });
+            htmlCodeEditor.addEventListener('keydown', function(e) {
+                if (e.key === 'Tab') {
+                    e.preventDefault();
+                    const start = this.selectionStart;
+                    const end = this.selectionEnd;
+                    this.value = this.value.substring(0, start) + '  ' + this.value.substring(end);
+                    this.selectionStart = this.selectionEnd = start + 2;
+                    htmlCodeBuffer = this.value;
+                    updateHtmlLivePreview(false);
+                }
+            });
         }
 
         /* Google Drive PDF link */
@@ -2522,15 +3017,32 @@ foreach ((array)$docs as $d) {
             docForm.addEventListener('submit', function(e) {
                 const mode = modalState.mode;
                 if (mode === 'editor') {
-                    const html = serializeEditorHtml();
-                    const plain = (richEditor.innerText || '').replace(/\u00a0/g, ' ').trim();
-                    if (!plain && !/<(img|table)\b/i.test(html)) {
-                        e.preventDefault();
-                        alert('Please write some content in the editor before saving.');
-                        richEditor.focus();
-                        return false;
+                    if (docEditorMode) docEditorMode.value = currentEditorTab;
+                    if (currentEditorTab === 'html') {
+                        const rawCode = htmlCodeEditor ? htmlCodeEditor.value : '';
+                        const stripped = rawCode
+                            .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '')
+                            .replace(/<[^>]*>/g, '')
+                            .replace(/&nbsp;|&#160;/gi, ' ')
+                            .trim();
+                        if (!stripped && !/<(img|table)\b/i.test(rawCode)) {
+                            e.preventDefault();
+                            alert('Please write some HTML content before saving.');
+                            if (htmlCodeEditor) htmlCodeEditor.focus();
+                            return false;
+                        }
+                        docContentHtml.value = rawCode;
+                    } else {
+                        const html = serializeEditorHtml();
+                        const plain = (richEditor.innerText || '').replace(/\u00a0/g, ' ').trim();
+                        if (!plain && !/<(img|table)\b/i.test(html)) {
+                            e.preventDefault();
+                            alert('Please write some content in the editor before saving.');
+                            richEditor.focus();
+                            return false;
+                        }
+                        docContentHtml.value = html;
                     }
-                    docContentHtml.value = html;
                     if (docDriveLink) {
                         docDriveLink.disabled = true;
                         docDriveLink.required = false;
@@ -2570,6 +3082,8 @@ foreach ((array)$docs as $d) {
         window.insertEditorTable = insertEditorTable;
         window.toggleEditorFullscreen = toggleEditorFullscreen;
         window.applyEditorPageLayout = applyEditorPageLayout;
+        window.switchEditorTab = switchEditorTab;
+        window.updateHtmlLivePreview = updateHtmlLivePreview;
 
         /* Modal close events */
         docModal.addEventListener('click', function(e) {
@@ -2583,8 +3097,12 @@ foreach ((array)$docs as $d) {
 
         window.addEventListener('resize', function() {
             if (docModal.classList.contains('active')) {
-                scheduleEditorReflow(80);
-                updateEditorPageIndicator();
+                if (currentEditorTab === 'html') {
+                    scaleHtmlPreviewFrame();
+                } else {
+                    scheduleEditorReflow(80);
+                    updateEditorPageIndicator();
+                }
             }
         });
 
@@ -2615,7 +3133,20 @@ foreach ((array)$docs as $d) {
                 if (docDescription) docDescription.value = OLD_INPUT.description || '';
                 if (t === 'editor') {
                     setEditorPageLayout(OLD_INPUT.page_size, OLD_INPUT.page_orientation, OLD_INPUT.page_margin);
-                    setEditorHtml(OLD_INPUT.content_html || '');
+                    const oldMode = (String(OLD_INPUT.editor_mode || 'visual').toLowerCase() === 'html') ? 'html' : 'visual';
+                    if (oldMode === 'html') {
+                        htmlCodeBuffer = String(OLD_INPUT.content_html || '');
+                        if (htmlCodeEditor) htmlCodeEditor.value = htmlCodeBuffer;
+                        currentEditorTab = 'html';
+                        if (docEditorMode) docEditorMode.value = 'html';
+                        applyEditorTabUI('html');
+                    } else {
+                        visualBufferHtml = String(OLD_INPUT.content_html || '');
+                        setEditorHtml(visualBufferHtml);
+                        currentEditorTab = 'visual';
+                        if (docEditorMode) docEditorMode.value = 'visual';
+                        applyEditorTabUI('visual');
+                    }
                 } else if (docDriveLink) {
                     docDriveLink.value = OLD_INPUT.drive_link || '';
                     updateDriveLinkPreview();

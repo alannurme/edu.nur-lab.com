@@ -23785,6 +23785,7 @@ class Institution extends CI_Controller {
             `description` TEXT DEFAULT NULL,
             `content_type` ENUM('editor','pdf') NOT NULL DEFAULT 'editor',
             `content_html` LONGTEXT DEFAULT NULL,
+            `editor_mode` VARCHAR(20) NOT NULL DEFAULT 'visual',
             `file_path` VARCHAR(255) DEFAULT NULL,
             `file_name` VARCHAR(255) DEFAULT NULL,
             `file_size` VARCHAR(50) DEFAULT NULL,
@@ -23817,6 +23818,7 @@ class Institution extends CI_Controller {
             `description` TEXT DEFAULT NULL,
             `content_type` ENUM('editor','pdf') NOT NULL DEFAULT 'editor',
             `content_html` LONGTEXT DEFAULT NULL,
+            `editor_mode` VARCHAR(20) NOT NULL DEFAULT 'visual',
             `file_path` VARCHAR(255) DEFAULT NULL,
             `file_name` VARCHAR(255) DEFAULT NULL,
             `file_size` VARCHAR(50) DEFAULT NULL,
@@ -23838,11 +23840,17 @@ class Institution extends CI_Controller {
         if ($this->db->table_exists('institution_syllabi') && !$this->db->field_exists('drive_link', 'institution_syllabi')) {
             $this->db->query("ALTER TABLE `institution_syllabi` ADD COLUMN `drive_link` TEXT NULL AFTER `file_size`");
         }
+        if ($this->db->table_exists('institution_syllabi') && !$this->db->field_exists('editor_mode', 'institution_syllabi')) {
+            $this->db->query("ALTER TABLE `institution_syllabi` ADD COLUMN `editor_mode` VARCHAR(20) NOT NULL DEFAULT 'visual' AFTER `content_html`");
+        }
         if ($this->db->table_exists('institution_question_papers') && !$this->db->field_exists('drive_link', 'institution_question_papers')) {
             $this->db->query("ALTER TABLE `institution_question_papers` ADD COLUMN `drive_link` TEXT NULL AFTER `file_size`");
         }
         foreach (array('institution_syllabi', 'institution_question_papers') as $sq_tbl) {
             if (!$this->db->table_exists($sq_tbl)) continue;
+            if (!$this->db->field_exists('editor_mode', $sq_tbl)) {
+                $this->db->query("ALTER TABLE `{$sq_tbl}` ADD COLUMN `editor_mode` VARCHAR(20) NOT NULL DEFAULT 'visual' AFTER `content_html`");
+            }
             if (!$this->db->field_exists('page_size', $sq_tbl)) {
                 $this->db->query("ALTER TABLE `{$sq_tbl}` ADD COLUMN `page_size` VARCHAR(20) NOT NULL DEFAULT 'a4' AFTER `drive_link`");
             }
@@ -23937,6 +23945,10 @@ class Institution extends CI_Controller {
                 $common['duration']   = trim((string)$this->input->post('duration')) ?: null;
             }
 
+            $sq_editor_mode = strtolower(trim((string)$this->input->post('editor_mode')));
+            if (!in_array($sq_editor_mode, array('visual', 'html'), true)) $sq_editor_mode = 'visual';
+            $has_editor_mode_col = $this->db->field_exists('editor_mode', $table);
+
             $old_input_snapshot = array(
                 'title'         => (string)$this->input->post('title'),
                 'class_id'      => intval($this->input->post('class_id')),
@@ -23947,7 +23959,8 @@ class Institution extends CI_Controller {
                 'description'   => (string)$this->input->post('description'),
                 'full_marks'    => (string)$this->input->post('full_marks'),
                 'duration'      => (string)$this->input->post('duration'),
-                'content_html'  => (string)$this->input->post('content_html'),
+                'content_html'  => (string)$this->input->post('content_html', FALSE),
+                'editor_mode'   => $sq_editor_mode,
                 'drive_link'    => (string)$this->input->post('drive_link'),
                 'page_size'     => $sq_page_size,
                 'page_orientation' => $sq_page_orientation,
@@ -23957,9 +23970,11 @@ class Institution extends CI_Controller {
             $created_by = trim((string)($this->session->userdata('name') ?: $this->session->userdata('employee_name') ?: 'Admin'));
 
             if ($action === 'add_editor') {
-                $raw_html = (string)$this->input->post('content_html');
-                $clean_html = $this->_sanitize_rich_html($raw_html);
-                $plain_text = trim(strip_tags(str_replace(array('&nbsp;', '&#160;'), ' ', $clean_html)));
+                $raw_html = (string)$this->input->post('content_html', FALSE);
+                $clean_html = ($sq_editor_mode === 'html')
+                    ? $this->_sanitize_custom_html($raw_html)
+                    : $this->_sanitize_rich_html($raw_html);
+                $plain_text = trim(strip_tags(str_replace(array('&nbsp;', '&#160;'), ' ', preg_replace('#<style\b[^>]*>.*?</style>#is', '', $clean_html))));
                 if ($common['title'] === '') {
                     $old_input_snapshot['content_type'] = 'editor';
                     $this->session->set_flashdata('sq_old_input', $old_input_snapshot);
@@ -23980,6 +23995,9 @@ class Institution extends CI_Controller {
                     'content_html'   => $clean_html,
                     'created_by'     => $created_by
                 ));
+                if ($has_editor_mode_col) {
+                    $insert['editor_mode'] = $sq_editor_mode;
+                }
                 $this->db->insert($table, $insert);
                 $new_id = intval($this->db->insert_id());
                 $this->session->set_flashdata('success', $cfg['label'] . ' saved successfully!');
@@ -24046,15 +24064,20 @@ class Institution extends CI_Controller {
                 $update = $common;
                 $ctype = ($row->content_type === 'pdf') ? 'pdf' : 'editor';
                 if ($ctype === 'editor') {
-                    $raw_html = (string)$this->input->post('content_html');
-                    $clean_html = $this->_sanitize_rich_html($raw_html);
-                    $plain_text = trim(strip_tags(str_replace(array('&nbsp;', '&#160;'), ' ', $clean_html)));
+                    $raw_html = (string)$this->input->post('content_html', FALSE);
+                    $clean_html = ($sq_editor_mode === 'html')
+                        ? $this->_sanitize_custom_html($raw_html)
+                        : $this->_sanitize_rich_html($raw_html);
+                    $plain_text = trim(strip_tags(str_replace(array('&nbsp;', '&#160;'), ' ', preg_replace('#<style\b[^>]*>.*?</style>#is', '', $clean_html))));
                     if ($plain_text === '' && stripos($clean_html, '<img') === false && stripos($clean_html, '<table') === false) {
                         $this->session->set_flashdata('error', 'Please write some content in the editor before saving.');
                         redirect('institution/' . $route . '?edit=' . $id);
                         return;
                     }
                     $update['content_html'] = $clean_html;
+                    if ($has_editor_mode_col) {
+                        $update['editor_mode'] = $sq_editor_mode;
+                    }
                 } else {
                     $drive_link = trim((string)$this->input->post('drive_link'));
                     $gdrive_id = $this->_extract_sq_gdrive_file_id($drive_link);
@@ -24360,6 +24383,75 @@ class Institution extends CI_Controller {
         $html = preg_replace('#(href|src|xlink:href)\s*=\s*("\s*(?:javascript|vbscript|data\s*:\s*text/html)[^"]*"|\'\s*(?:javascript|vbscript|data\s*:\s*text/html)[^\']*\')#is', '$1="#"', $html);
         // Strip style expression()/javascript
         $html = preg_replace('#style\s*=\s*("[^"]*(?:expression|javascript:)[^"]*"|\'[^\']*(?:expression|javascript:)[^\']*\')#is', '', $html);
+        return trim($html);
+    }
+
+    /**
+     * Sanitize custom HTML/CSS mode content for Syllabus.
+     * Allows: <style>, inline CSS, class/id, tables, headings, lists, images, semantic HTML.
+     * Strips: <script>, <iframe>, <object>, <embed>, <applet>, <form>, <meta>, <link>, <base>,
+     *         on* event handlers, javascript:/vbscript:/data:text/html URLs, and unsafe CSS vectors.
+     */
+    private function _sanitize_custom_html($html) {
+        $html = (string)$html;
+        $html = str_replace("\0", '', $html);
+
+        // Preserve <style> blocks separately so tag stripping won't touch CSS syntax
+        $style_blocks = array();
+        $html = preg_replace_callback('#<style\b([^>]*)>(.*?)</style>#is', function($m) use (&$style_blocks) {
+            $css = (string)$m[2];
+            // Strip dangerous legacy/remote CSS vectors while keeping normal CSS intact
+            $css = preg_replace('#@import\b[^;]*;?#is', '', $css);
+            $css = preg_replace('#expression\s*\((?:\([^)]*\)|[^)])*\)#is', '', $css);
+            $css = preg_replace('#-moz-binding\s*:[^;\}]+;?#is', '', $css);
+            $css = preg_replace('#behavior\s*:[^;\}]+;?#is', '', $css);
+            $css = preg_replace('#url\s*\(\s*["\']?\s*(?:javascript|vbscript|data\s*:\s*text/html)(?:\([^)]*\)|[^)])*\)#is', 'none', $css);
+            $css = preg_replace('#(?:javascript|vbscript)\s*:#is', '', $css);
+            // Strip on* attributes on <style> tag itself if any
+            $attrs = preg_replace('#\s+on[a-z0-9_-]+\s*=\s*("[^"]*"|\'[^\']*\'|[^\s>]+)#is', '', (string)$m[1]);
+            $placeholder = '<!--__SQ_STYLE_' . count($style_blocks) . '__-->';
+            $style_blocks[$placeholder] = '<style' . $attrs . '>' . $css . '</style>';
+            return $placeholder;
+        }, $html);
+
+        // Remove dangerous block elements with content (loop handles nested/crafted tags)
+        $prev = '';
+        $guard = 0;
+        while ($html !== $prev && $guard < 5) {
+            $prev = $html;
+            $html = preg_replace('#<(script|iframe|object|embed|applet|form|textarea|title|svg|math|noscript)\b[^>]*>.*?</\1>#is', '', $html);
+            $guard++;
+        }
+        // Remove stray/self-closing/unclosed dangerous tags
+        $html = preg_replace('#</?(script|iframe|object|embed|applet|form|textarea|title|svg|math|meta|link|base|noscript|input|button|select|option|frame|frameset)\b[^>]*/?>#is', '', $html);
+
+        // Strip on* event handlers (quoted and unquoted)
+        $html = preg_replace('#\s+on[a-z0-9_-]+\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s>]+)#is', '', $html);
+
+        // Strip javascript:/vbscript:/data:text/html URLs in href/src/xlink:href/action/formaction/poster/background
+        $html = preg_replace(
+            '#\b(href|src|xlink:href|action|formaction|poster|background)\s*=\s*(?:"\s*(?:javascript|vbscript|data\s*:\s*text/html)[^"]*"|\'\s*(?:javascript|vbscript|data\s*:\s*text/html)[^\']*\'|(?:javascript|vbscript|data\s*:\s*text/html)[^\s>]*)#is',
+            '$1="#"',
+            $html
+        );
+
+        // Sanitize inline style="..." attributes without stripping safe styling
+        $html = preg_replace_callback('#\bstyle\s*=\s*("([^"]*)"|\'([^\']*)\')#is', function($m) {
+            $quote = $m[1][0];
+            $css = isset($m[2]) && $m[2] !== '' ? $m[2] : (isset($m[3]) ? $m[3] : '');
+            $css = preg_replace('#expression\s*\((?:\([^)]*\)|[^)])*\)#is', '', $css);
+            $css = preg_replace('#-moz-binding\s*:[^;]+;?#is', '', $css);
+            $css = preg_replace('#behavior\s*:[^;]+;?#is', '', $css);
+            $css = preg_replace('#url\s*\(\s*["\']?\s*(?:javascript|vbscript|data\s*:\s*text/html)(?:\([^)]*\)|[^)])*\)#is', 'none', $css);
+            $css = preg_replace('#(?:javascript|vbscript)\s*:#is', '', $css);
+            return 'style=' . $quote . $css . $quote;
+        }, $html);
+
+        // Restore sanitized <style> blocks verbatim
+        if (!empty($style_blocks)) {
+            $html = strtr($html, $style_blocks);
+        }
+
         return trim($html);
     }
 }
