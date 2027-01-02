@@ -23919,12 +23919,18 @@ class Institution extends CI_Controller {
                 }
             }
 
+            $sq_editor_mode = strtolower(trim((string)$this->input->post('editor_mode')));
+            if (!in_array($sq_editor_mode, array('visual', 'html'), true)) $sq_editor_mode = 'visual';
+            $has_editor_mode_col = $this->db->field_exists('editor_mode', $table);
+
             $sq_page_size = strtolower(trim((string)$this->input->post('page_size')));
             if (!in_array($sq_page_size, array('a4', 'a3', 'a5', 'letter', 'legal', 'b5'), true)) $sq_page_size = 'a4';
             $sq_page_orientation = strtolower(trim((string)$this->input->post('page_orientation')));
             if (!in_array($sq_page_orientation, array('portrait', 'landscape'), true)) $sq_page_orientation = 'portrait';
             $sq_page_margin = strtolower(trim((string)$this->input->post('page_margin')));
-            if (!in_array($sq_page_margin, array('normal', 'narrow', 'wide'), true)) $sq_page_margin = 'normal';
+            if (!in_array($sq_page_margin, array('none', 'normal', 'narrow', 'wide'), true)) {
+                $sq_page_margin = ($sq_editor_mode === 'html') ? 'none' : 'normal';
+            }
 
             $common = array(
                 'class_id'      => intval($this->input->post('class_id')) ?: null,
@@ -23944,10 +23950,6 @@ class Institution extends CI_Controller {
                 $common['full_marks'] = trim((string)$this->input->post('full_marks')) ?: null;
                 $common['duration']   = trim((string)$this->input->post('duration')) ?: null;
             }
-
-            $sq_editor_mode = strtolower(trim((string)$this->input->post('editor_mode')));
-            if (!in_array($sq_editor_mode, array('visual', 'html'), true)) $sq_editor_mode = 'visual';
-            $has_editor_mode_col = $this->db->field_exists('editor_mode', $table);
 
             $old_input_snapshot = array(
                 'title'         => (string)$this->input->post('title'),

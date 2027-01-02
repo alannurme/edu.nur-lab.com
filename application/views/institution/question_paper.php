@@ -513,8 +513,9 @@ foreach ((array)$docs as $d) {
             z-index: 1080;
             align-items: center;
             justify-content: center;
-            padding: 20px;
+            padding: 12px;
             box-sizing: border-box;
+            overflow: hidden;
         }
 
         .doc-modal-overlay.active {
@@ -526,13 +527,32 @@ foreach ((array)$docs as $d) {
             background: #ffffff;
             border-radius: var(--radius-lg);
             width: 100%;
-            max-width: 880px;
-            max-height: 92vh;
+            max-width: 920px;
+            max-height: 95vh;
+            max-height: 95dvh;
+            min-height: 0;
             display: flex;
             flex-direction: column;
-            box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.3);
+            box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.32);
             overflow: hidden;
             animation: sqSlideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        #docChoiceView {
+            display: flex;
+            flex-direction: column;
+            flex: 1 1 auto;
+            min-height: 0;
+            max-height: 95vh;
+            max-height: 95dvh;
+            overflow: hidden;
+        }
+
+        #docForm {
+            min-height: 0;
+            max-height: 95vh;
+            max-height: 95dvh;
+            overflow: hidden;
         }
 
         .doc-modal-box.choice-modal {
@@ -547,6 +567,8 @@ foreach ((array)$docs as $d) {
 
         .doc-modal-box.html-code-active {
             max-width: 96vw;
+            height: 95vh;
+            height: 95dvh;
         }
 
         /* Visual / HTML Mode Toggle */
@@ -635,26 +657,40 @@ foreach ((array)$docs as $d) {
         /* HTML Code Editor + Live A4 Preview */
         .html-workspace {
             display: grid;
-            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+            grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1fr);
             gap: 0;
-            background: #0f172a;
-            min-height: 520px;
+            background: #e8edf3;
+            min-height: 540px;
+        }
+
+        .html-workspace-divider {
+            background: linear-gradient(180deg, #cbd5e1 0%, #94a3b8 50%, #cbd5e1 100%);
+            width: 1px;
         }
 
         .fullscreen-mode .html-workspace {
-            min-height: 62vh;
+            min-height: 64vh;
         }
 
         @media (max-width: 1080px) {
             .html-workspace {
                 grid-template-columns: 1fr;
             }
+            .html-workspace-divider {
+                width: 100%;
+                height: 1px;
+                background: #cbd5e1;
+            }
+            .html-code-wrap,
+            .html-preview-stage {
+                min-height: 340px;
+                max-height: 440px;
+            }
         }
 
         .html-code-pane {
             display: flex;
             flex-direction: column;
-            border-right: 1px solid #334155;
             min-width: 0;
             background: #0f172a;
         }
@@ -663,43 +699,109 @@ foreach ((array)$docs as $d) {
             display: flex;
             align-items: center;
             justify-content: space-between;
+            flex-wrap: wrap;
             gap: 8px;
-            padding: 8px 12px;
-            background: #1e293b;
-            border-bottom: 1px solid #334155;
-            color: #cbd5e1;
+            padding: 9px 14px;
+            background: #162033;
+            border-bottom: 1px solid #293548;
+            color: #e2e8f0;
             font-size: 11.5px;
             font-weight: 700;
+            letter-spacing: 0.01em;
         }
 
         .html-pane-bar.light {
             background: #f8fafc;
-            border-bottom: 1px solid var(--border-soft);
-            color: #334155;
+            border-bottom: 1px solid #e2e8f0;
+            color: #1e293b;
+        }
+
+        .html-pane-title {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            min-width: 0;
+        }
+
+        .html-pane-pill {
+            font-size: 10px;
+            font-weight: 800;
+            padding: 2px 7px;
+            border-radius: 999px;
+            background: rgba(245, 158, 11, 0.16);
+            color: #fbbf24;
+            border: 1px solid rgba(245, 158, 11, 0.35);
+            letter-spacing: 0.03em;
+            text-transform: uppercase;
         }
 
         .html-pane-actions {
             display: inline-flex;
             align-items: center;
-            gap: 6px;
+            gap: 5px;
+            flex-wrap: wrap;
+        }
+
+        .html-zoom-group {
+            display: inline-flex;
+            align-items: center;
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: 7px;
+            overflow: hidden;
+        }
+
+        .html-zoom-btn {
+            border: none;
+            background: transparent;
+            color: #334155;
+            width: 26px;
+            height: 24px;
+            font-size: 12px;
+            font-weight: 800;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.15s ease, color 0.15s ease;
+        }
+
+        .html-zoom-btn:hover {
+            background: #f1f5f9;
+            color: #0f172a;
+        }
+
+        .html-zoom-readout {
+            min-width: 40px;
+            text-align: center;
+            font-size: 11px;
+            font-weight: 700;
+            color: #0f172a;
+            border-left: 1px solid #e2e8f0;
+            border-right: 1px solid #e2e8f0;
+            padding: 0 5px;
+            line-height: 24px;
+            font-variant-numeric: tabular-nums;
         }
 
         .html-mini-btn {
-            border: 1px solid #475569;
+            border: 1px solid #334155;
             background: #0f172a;
             color: #e2e8f0;
-            border-radius: 6px;
-            padding: 3px 9px;
+            border-radius: 7px;
+            padding: 4px 9px;
             font-size: 11px;
             font-weight: 700;
             cursor: pointer;
             display: inline-flex;
             align-items: center;
             gap: 5px;
+            transition: all 0.15s ease;
         }
 
         .html-mini-btn:hover {
-            background: #334155;
+            background: #1e293b;
+            border-color: #475569;
             color: #ffffff;
         }
 
@@ -711,74 +813,171 @@ foreach ((array)$docs as $d) {
 
         .html-mini-btn.light:hover {
             background: #f1f5f9;
+            border-color: #94a3b8;
             color: #0f172a;
         }
 
-        .html-code-textarea {
-            width: 100%;
-            flex: 1;
-            min-height: 480px;
-            max-height: 620px;
-            border: none;
-            outline: none;
-            resize: vertical;
-            padding: 14px 16px;
-            background: #0f172a;
-            color: #e2e8f0;
-            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
-            font-size: 12.5px;
-            line-height: 1.6;
-            tab-size: 2;
-            white-space: pre;
-            overflow: auto;
-            box-sizing: border-box;
+        .html-mini-btn.light.active {
+            background: #fffbeb;
+            border-color: #f59e0b;
+            color: #b45309;
         }
 
-        .fullscreen-mode .html-code-textarea {
-            max-height: none;
-            min-height: 58vh;
+        /* Code editor with line numbers + syntax highlight overlay */
+        .html-code-wrap {
+            position: relative;
+            display: flex;
+            flex: 1 1 auto;
+            height: 58vh;
+            min-height: 360px;
+            max-height: 680px;
+            background: #0f172a;
+            overflow: hidden;
         }
+
+        .fullscreen-mode .html-code-wrap {
+            height: 66vh;
+            max-height: none;
+            min-height: 400px;
+        }
+
+        .html-line-numbers {
+            flex-shrink: 0;
+            width: 44px;
+            padding: 14px 8px 14px 6px;
+            background: #0b1220;
+            border-right: 1px solid #1e293b;
+            color: #64748b;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+            font-size: 12.5px;
+            line-height: 1.65;
+            text-align: right;
+            user-select: none;
+            overflow: hidden;
+            white-space: pre;
+            box-sizing: border-box;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .html-code-stack {
+            position: relative;
+            flex: 1;
+            min-width: 0;
+            overflow: hidden;
+        }
+
+        .html-syntax-highlight,
+        .html-code-textarea {
+            margin: 0;
+            padding: 14px 16px;
+            border: 0;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+            font-size: 12.5px;
+            line-height: 1.65;
+            tab-size: 2;
+            white-space: pre;
+            word-wrap: normal;
+            overflow: auto;
+            box-sizing: border-box;
+            letter-spacing: 0;
+        }
+
+        .html-syntax-highlight {
+            position: absolute;
+            inset: 0;
+            color: #e2e8f0;
+            pointer-events: none;
+            overflow: hidden;
+            z-index: 1;
+        }
+
+        .html-code-textarea {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            outline: none;
+            resize: none;
+            background: transparent;
+            color: transparent;
+            caret-color: #f8fafc;
+            -webkit-text-fill-color: transparent;
+            z-index: 2;
+        }
+
+        .html-code-textarea::selection {
+            background: rgba(56, 189, 248, 0.28);
+            color: transparent;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .html-code-textarea::placeholder {
+            color: #475569;
+            -webkit-text-fill-color: #475569;
+        }
+
+        /* Syntax highlight token colors */
+        .tok-comment { color: #64748b; font-style: italic; }
+        .tok-tag { color: #38bdf8; font-weight: 600; }
+        .tok-bracket { color: #94a3b8; }
+        .tok-attr { color: #fbbf24; }
+        .tok-val { color: #86efac; }
+        .tok-entity { color: #f472b6; }
+        .tok-css-sel { color: #c084fc; }
+        .tok-css-prop { color: #7dd3fc; }
+        .tok-css-val { color: #fde68a; }
+        .tok-css-rule { color: #fb7185; font-weight: 700; }
 
         .html-preview-pane {
             display: flex;
             flex-direction: column;
             min-width: 0;
-            background: #cbd5e1;
+            background: #e8edf3;
         }
 
         .html-preview-stage {
-            flex: 1;
+            flex: 1 1 auto;
             overflow: auto;
-            padding: 16px;
+            padding: 20px;
             display: flex;
             justify-content: center;
             align-items: flex-start;
-            min-height: 480px;
-            max-height: 620px;
-            background: #e2e8f0;
+            height: 58vh;
+            min-height: 360px;
+            max-height: 680px;
+            background-color: #e8edf3;
+            background-image: radial-gradient(#cbd5e1 0.85px, transparent 0.85px);
+            background-size: 16px 16px;
+            -webkit-overflow-scrolling: touch;
         }
 
         .fullscreen-mode .html-preview-stage {
+            height: 66vh;
             max-height: none;
-            min-height: 58vh;
+            min-height: 400px;
         }
 
         .html-preview-scale-wrap {
             position: relative;
             flex-shrink: 0;
+            border-radius: 3px;
+            box-shadow: 0 12px 34px -6px rgba(15, 23, 42, 0.22), 0 2px 6px rgba(15, 23, 42, 0.08);
+            background: #ffffff;
         }
 
         .html-preview-frame {
             border: 0;
             display: block;
             background: #ffffff;
-            box-shadow: 0 8px 28px rgba(15, 23, 42, 0.22);
             border-radius: 3px;
             transform-origin: top left;
         }
 
         .doc-modal-header {
-            padding: 18px 24px;
+            position: sticky;
+            top: 0;
+            z-index: 20;
+            padding: 15px 22px;
             display: flex;
             align-items: center;
             justify-content: space-between;
@@ -822,13 +1021,20 @@ foreach ((array)$docs as $d) {
         .doc-modal-close:hover { background: #e2e8f0; color: #0f172a; }
 
         .doc-modal-body {
-            padding: 22px 24px;
+            padding: 20px 22px;
             overflow-y: auto;
-            flex: 1;
+            overflow-x: hidden;
+            flex: 1 1 auto;
+            min-height: 0;
+            overscroll-behavior: contain;
+            -webkit-overflow-scrolling: touch;
         }
 
         .doc-modal-footer {
-            padding: 15px 24px;
+            position: sticky;
+            bottom: 0;
+            z-index: 20;
+            padding: 13px 22px;
             background: #f8fafc;
             border-top: 1px solid var(--border-soft);
             display: flex;
@@ -837,6 +1043,39 @@ foreach ((array)$docs as $d) {
             flex-wrap: wrap;
             gap: 10px;
             flex-shrink: 0;
+        }
+
+        @media (max-width: 640px) {
+            .doc-modal-overlay {
+                padding: 6px;
+            }
+            .doc-modal-box,
+            .doc-modal-box.html-code-active {
+                max-width: 100%;
+                max-height: 96vh;
+                max-height: 96dvh;
+                border-radius: 12px;
+            }
+            .doc-modal-header {
+                padding: 12px 14px;
+                flex-wrap: wrap;
+            }
+            .doc-modal-body {
+                padding: 14px;
+            }
+            .doc-modal-footer {
+                padding: 10px 14px;
+            }
+            .doc-footer-right {
+                width: 100%;
+                justify-content: flex-end;
+            }
+            .html-code-wrap,
+            .html-preview-stage {
+                height: 320px;
+                min-height: 260px;
+                max-height: 380px;
+            }
         }
 
         .doc-footer-right {
@@ -1928,6 +2167,7 @@ foreach ((array)$docs as $d) {
                                     <option value="landscape">Landscape</option>
                                 </select>
                                 <select class="ed-select" id="editorPageMargin" title="Margins" onchange="applyEditorPageLayout()">
+                                    <option value="none">None (0 mm)</option>
                                     <option value="normal">Normal Margins</option>
                                     <option value="narrow">Narrow Margins</option>
                                     <option value="wide">Wide Margins</option>
@@ -1947,19 +2187,39 @@ foreach ((array)$docs as $d) {
                             <div class="html-workspace" id="htmlWorkspace" style="display: none;">
                                 <div class="html-code-pane">
                                     <div class="html-pane-bar">
-                                        <span><i class="fa-solid fa-code" style="color:#f59e0b;margin-right:5px;"></i> HTML / CSS Code (&lt;style&gt; allowed)</span>
+                                        <span class="html-pane-title">
+                                            <i class="fa-solid fa-code" style="color:#f59e0b;"></i>
+                                            <span>HTML / CSS Editor</span>
+                                            <span class="html-pane-pill">&lt;style&gt; ON</span>
+                                        </span>
                                         <div class="html-pane-actions">
                                             <button type="button" class="html-mini-btn" onclick="toggleEditorFullscreen()" title="Toggle Fullscreen"><i class="fa-solid fa-expand"></i> Fullscreen</button>
                                         </div>
                                     </div>
-                                    <textarea id="htmlCodeEditor" class="html-code-textarea" spellcheck="false" placeholder="<style>&#10;  .header { background: #0f172a; color: #fff; padding: 18px; text-align: center; }&#10;  table { width: 100%; border-collapse: collapse; margin-top: 16px; }&#10;  th, td { border: 1px solid #cbd5e1; padding: 8px 10px; }&#10;</style>&#10;<div class=&quot;header&quot;>&#10;  <h1>Annual Exam Question Paper 2027</h1>&#10;</div>"></textarea>
+                                    <div class="html-code-wrap">
+                                        <div class="html-line-numbers" id="htmlLineNumbers" aria-hidden="true">1</div>
+                                        <div class="html-code-stack">
+                                            <pre class="html-syntax-highlight" id="htmlSyntaxHighlight" aria-hidden="true"></pre>
+                                            <textarea id="htmlCodeEditor" class="html-code-textarea" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" placeholder="<style>&#10;  .header { background: #0f172a; color: #fff; padding: 18px; text-align: center; }&#10;  table { width: 100%; border-collapse: collapse; margin-top: 16px; }&#10;  th, td { border: 1px solid #cbd5e1; padding: 8px 10px; }&#10;</style>&#10;<div class=&quot;header&quot;>&#10;  <h1>Annual Exam Question Paper 2027</h1>&#10;</div>"></textarea>
+                                        </div>
+                                    </div>
                                 </div>
+                                <div class="html-workspace-divider" aria-hidden="true"></div>
                                 <div class="html-preview-pane">
                                     <div class="html-pane-bar light">
-                                        <span><i class="fa-solid fa-eye" style="color:#059669;margin-right:5px;"></i> Live Preview (<span id="htmlPreviewDimsLabel">A4 Portrait</span>)</span>
+                                        <span class="html-pane-title">
+                                            <i class="fa-solid fa-eye" style="color:#059669;"></i>
+                                            <span>Live Preview</span>
+                                            <span id="htmlPreviewDimsLabel" style="font-weight:600;color:#64748b;">A4 Portrait</span>
+                                        </span>
                                         <div class="html-pane-actions">
-                                            <span id="htmlPreviewZoomLabel" style="font-size:11px;color:#64748b;">100%</span>
-                                            <button type="button" class="html-mini-btn light" onclick="updateHtmlLivePreview(true)" title="Refresh Preview"><i class="fa-solid fa-rotate"></i> Refresh</button>
+                                            <div class="html-zoom-group" role="group" aria-label="Preview Zoom">
+                                                <button type="button" class="html-zoom-btn" onclick="stepHtmlPreviewZoom(-0.1)" title="Zoom Out">&minus;</button>
+                                                <span class="html-zoom-readout" id="htmlPreviewZoomLabel">Fit</span>
+                                                <button type="button" class="html-zoom-btn" onclick="stepHtmlPreviewZoom(0.1)" title="Zoom In">+</button>
+                                            </div>
+                                            <button type="button" class="html-mini-btn light active" id="htmlZoomFitBtn" onclick="setHtmlPreviewFit()" title="Fit to Page Width"><i class="fa-solid fa-arrows-left-right-to-line"></i> Fit</button>
+                                            <button type="button" class="html-mini-btn light" onclick="updateHtmlLivePreview(true)" title="Refresh Preview"><i class="fa-solid fa-rotate"></i></button>
                                         </div>
                                     </div>
                                     <div class="html-preview-stage" id="htmlPreviewStage">
@@ -2037,6 +2297,9 @@ foreach ((array)$docs as $d) {
         const htmlPreservedBanner = document.getElementById('htmlPreservedBanner');
         const htmlWorkspace = document.getElementById('htmlWorkspace');
         const htmlCodeEditor = document.getElementById('htmlCodeEditor');
+        const htmlLineNumbers = document.getElementById('htmlLineNumbers');
+        const htmlSyntaxHighlight = document.getElementById('htmlSyntaxHighlight');
+        const htmlZoomFitBtn = document.getElementById('htmlZoomFitBtn');
         const htmlPreviewStage = document.getElementById('htmlPreviewStage');
         const htmlPreviewScaleWrap = document.getElementById('htmlPreviewScaleWrap');
         const htmlPreviewFrame = document.getElementById('htmlPreviewFrame');
@@ -2083,6 +2346,8 @@ foreach ((array)$docs as $d) {
         let visualBufferHtml = '';
         let htmlCodeBuffer = '';
         let htmlPreviewTimer = null;
+        let htmlPreviewZoomMode = 'fit';
+        let htmlPreviewZoomValue = 1;
         let savedRange = null;
         let editorPageTotal = 1;
         let editorReflowTimer = null;
@@ -2096,6 +2361,7 @@ foreach ((array)$docs as $d) {
             b5:     { label: 'B5',     w: 176,   h: 250 }
         };
         const PAGE_MARGINS = {
+            none:   { top: 0,  right: 0,  bottom: 0,  left: 0  },
             normal: { top: 16, right: 15, bottom: 14, left: 15 },
             narrow: { top: 10, right: 10, bottom: 10, left: 10 },
             wide:   { top: 24, right: 22, bottom: 20, left: 22 }
@@ -2802,7 +3068,7 @@ foreach ((array)$docs as $d) {
         }
 
         function buildHtmlPreviewSrcDoc(rawHtml, layout) {
-            const mg = PAGE_MARGINS[layout.margin] || PAGE_MARGINS.normal;
+            const mg = (layout.margin && PAGE_MARGINS[layout.margin]) ? PAGE_MARGINS[layout.margin] : PAGE_MARGINS.none;
             const titleText = docTitle ? escapeHtml(docTitle.value || 'Question Paper Preview') : 'Question Paper Preview';
             return '<!DOCTYPE html><html lang="bn"><head><meta charset="UTF-8">' +
                 '<title>' + titleText + '</title>' +
@@ -2810,32 +3076,126 @@ foreach ((array)$docs as $d) {
                 '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>' +
                 '<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Bengali:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">' +
                 '<style>' +
+                '@page { size: ' + layout.wMm + 'mm ' + layout.hMm + 'mm; margin: ' + mg.top + 'mm ' + mg.right + 'mm ' + mg.bottom + 'mm ' + mg.left + 'mm; }' +
                 '*, *::before, *::after { box-sizing: border-box; }' +
-                'html, body { margin: 0; padding: 0; background: #ffffff; color: #0f172a; font-family: "Noto Serif Bengali", "Plus Jakarta Sans", "Segoe UI", Tahoma, Arial, sans-serif; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }' +
-                '.sq-preview-page { width: ' + layout.wMm + 'mm; min-height: ' + layout.hMm + 'mm; padding: ' + mg.top + 'mm ' + mg.right + 'mm ' + mg.bottom + 'mm ' + mg.left + 'mm; background: #ffffff; overflow-wrap: break-word; }' +
+                'html, body { margin: 0; padding: 0; width: ' + layout.wMm + 'mm; background: #ffffff; color: #0f172a; font-family: "Noto Serif Bengali", "Plus Jakarta Sans", "Segoe UI", Tahoma, Arial, sans-serif; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }' +
+                '.sq-preview-page { width: ' + layout.wMm + 'mm; min-height: ' + layout.hMm + 'mm; margin: 0; padding: ' + mg.top + 'mm ' + mg.right + 'mm ' + mg.bottom + 'mm ' + mg.left + 'mm; background: #ffffff; overflow-wrap: break-word; }' +
                 '.sq-preview-page img { max-width: 100%; height: auto; }' +
                 '.sq-preview-page table { border-collapse: collapse; }' +
                 '.sq-preview-page tr, .sq-preview-page img { break-inside: avoid; page-break-inside: avoid; }' +
                 '.sq-preview-page thead { display: table-header-group; }' +
-                '.sq-preview-empty { color: #94a3b8; font-family: "Plus Jakarta Sans", sans-serif; font-size: 13px; text-align: center; padding: 60px 20px; border: 1.5px dashed #cbd5e1; border-radius: 10px; }' +
-                '@page { size: ' + layout.wMm + 'mm ' + layout.hMm + 'mm; margin: ' + mg.top + 'mm ' + mg.right + 'mm ' + mg.bottom + 'mm ' + mg.left + 'mm; }' +
+                '.sq-preview-empty { color: #94a3b8; font-family: "Plus Jakarta Sans", sans-serif; font-size: 13px; text-align: center; margin: 40px 24px; padding: 60px 20px; border: 1.5px dashed #cbd5e1; border-radius: 10px; }' +
                 '</style></head><body><div class="sq-preview-page">' +
                 (String(rawHtml || '').trim() ? rawHtml : '<div class="sq-preview-empty">বাম পাশের HTML Code এডিটরে কোড লিখলে বা paste করলে এখানে A4 পেজে live preview দেখাবে।</div>') +
                 '</div></body></html>';
         }
 
+        function highlightCssChunk(cssText) {
+            let out = escapeHtml(cssText);
+            out = out.replace(/(\/\*[\s\S]*?\*\/)/g, '<span class="tok-comment">$1</span>');
+            out = out.replace(/(@[a-z-]+)\b/gi, '<span class="tok-css-rule">$1</span>');
+            out = out.replace(/([a-z-]+)(\s*:\s*)([^;{}\n]+)/gi, function(m, prop, colon, val) {
+                return '<span class="tok-css-prop">' + prop + '</span>' + colon + '<span class="tok-css-val">' + val + '</span>';
+            });
+            return out;
+        }
+
+        function highlightHtmlTagChunk(tagText) {
+            return escapeHtml(tagText).replace(
+                /^(&lt;\/?)([a-zA-Z0-9:-]+)([\s\S]*?)(\/?&gt;)$/,
+                function(m, open, name, attrs, close) {
+                    const hiAttrs = attrs.replace(
+                        /(\s+)([a-zA-Z0-9:_-]+)(\s*=\s*)((?:&quot;[\s\S]*?&quot;|&#39;[\s\S]*?&#39;|[^\s&]+))?/g,
+                        function(am, sp, aname, eq, aval) {
+                            if (eq && aval !== undefined) {
+                                return sp + '<span class="tok-attr">' + aname + '</span>' + eq + '<span class="tok-val">' + aval + '</span>';
+                            }
+                            return sp + '<span class="tok-attr">' + aname + '</span>';
+                        }
+                    );
+                    return '<span class="tok-bracket">' + open + '</span><span class="tok-tag">' + name + '</span>' + hiAttrs + '<span class="tok-bracket">' + close + '</span>';
+                }
+            );
+        }
+
+        function highlightHtmlCss(raw) {
+            const src = String(raw || '');
+            let result = '';
+            const styleRe = /(<style\b[^>]*>)([\s\S]*?)(<\/style>)/gi;
+            let lastIdx = 0;
+            let sm;
+            function highlightHtmlPart(part) {
+                return part.replace(/(<!--[\s\S]*?-->|<\/?[a-zA-Z0-9:-]+(?:"[^"]*"|'[^']*'|[^'">])*>|&[a-zA-Z0-9#]+;)/g, function(tok) {
+                    if (tok.indexOf('<!--') === 0) return '<span class="tok-comment">' + escapeHtml(tok) + '</span>';
+                    if (tok.charAt(0) === '<') return highlightHtmlTagChunk(tok);
+                    return '<span class="tok-entity">' + escapeHtml(tok) + '</span>';
+                });
+            }
+            while ((sm = styleRe.exec(src)) !== null) {
+                result += highlightHtmlPart(src.slice(lastIdx, sm.index));
+                result += highlightHtmlTagChunk(sm[1]) + highlightCssChunk(sm[2]) + highlightHtmlTagChunk(sm[3]);
+                lastIdx = styleRe.lastIndex;
+            }
+            result += highlightHtmlPart(src.slice(lastIdx));
+            return result + (src.endsWith('\n') ? ' ' : '\n');
+        }
+
+        function syncHtmlCodeDecorations() {
+            if (!htmlCodeEditor) return;
+            const code = htmlCodeEditor.value || '';
+            if (htmlLineNumbers) {
+                const lineCount = Math.max(1, code.split('\n').length);
+                let nums = '';
+                for (let i = 1; i <= lineCount; i++) nums += i + (i < lineCount ? '\n' : '');
+                htmlLineNumbers.textContent = nums;
+            }
+            if (htmlSyntaxHighlight) {
+                htmlSyntaxHighlight.innerHTML = highlightHtmlCss(code);
+            }
+        }
+
+        function syncHtmlCodeScroll() {
+            if (!htmlCodeEditor) return;
+            if (htmlLineNumbers) htmlLineNumbers.scrollTop = htmlCodeEditor.scrollTop;
+            if (htmlSyntaxHighlight) {
+                htmlSyntaxHighlight.scrollTop = htmlCodeEditor.scrollTop;
+                htmlSyntaxHighlight.scrollLeft = htmlCodeEditor.scrollLeft;
+            }
+        }
+
+        function stepHtmlPreviewZoom(delta) {
+            const layout = getEditorLayout();
+            const availW = Math.max(240, (htmlPreviewStage ? htmlPreviewStage.clientWidth : layout.wPx) - 44);
+            const fitScale = Math.min(1, availW / layout.wPx);
+            const base = (htmlPreviewZoomMode === 'fit') ? fitScale : htmlPreviewZoomValue;
+            htmlPreviewZoomMode = 'manual';
+            htmlPreviewZoomValue = Math.min(1.5, Math.max(0.3, Math.round((base + delta) * 100) / 100));
+            if (htmlZoomFitBtn) htmlZoomFitBtn.classList.remove('active');
+            scaleHtmlPreviewFrame();
+        }
+
+        function setHtmlPreviewFit() {
+            htmlPreviewZoomMode = 'fit';
+            if (htmlZoomFitBtn) htmlZoomFitBtn.classList.add('active');
+            scaleHtmlPreviewFrame();
+        }
+
         function scaleHtmlPreviewFrame() {
             if (!htmlPreviewFrame || !htmlPreviewScaleWrap || !htmlPreviewStage) return;
             const layout = getEditorLayout();
-            const availW = Math.max(240, htmlPreviewStage.clientWidth - 36);
-            const scale = Math.min(1, availW / layout.wPx);
-            const docEl = htmlPreviewFrame.contentDocument && htmlPreviewFrame.contentDocument.documentElement;
-            const bodyEl = htmlPreviewFrame.contentDocument && htmlPreviewFrame.contentDocument.body;
-            let contentH = layout.hPx;
-            if (bodyEl) {
-                contentH = Math.max(layout.hPx, bodyEl.scrollHeight || 0, docEl ? (docEl.scrollHeight || 0) : 0);
-            }
+            const availW = Math.max(240, htmlPreviewStage.clientWidth - 44);
+            const fitScale = Math.min(1, availW / layout.wPx);
+            const scale = (htmlPreviewZoomMode === 'fit') ? fitScale : Math.min(1.5, Math.max(0.3, htmlPreviewZoomValue));
             htmlPreviewFrame.style.width = layout.wPx.toFixed(2) + 'px';
+            htmlPreviewFrame.style.height = layout.hPx.toFixed(2) + 'px';
+            const contentDoc = htmlPreviewFrame.contentDocument;
+            const pageEl = contentDoc ? contentDoc.querySelector('.sq-preview-page') : null;
+            let contentH = layout.hPx;
+            if (pageEl) {
+                contentH = Math.max(layout.hPx, Math.ceil(pageEl.getBoundingClientRect().height), pageEl.scrollHeight || 0);
+            } else if (contentDoc && contentDoc.body) {
+                contentH = Math.max(layout.hPx, contentDoc.body.scrollHeight || 0);
+            }
             htmlPreviewFrame.style.height = contentH.toFixed(2) + 'px';
             htmlPreviewFrame.style.transform = 'scale(' + scale.toFixed(4) + ')';
             htmlPreviewScaleWrap.style.width = (layout.wPx * scale).toFixed(2) + 'px';
@@ -2843,9 +3203,12 @@ foreach ((array)$docs as $d) {
             if (htmlPreviewZoomLabel) {
                 htmlPreviewZoomLabel.textContent = Math.round(scale * 100) + '%';
             }
+            if (htmlZoomFitBtn) {
+                htmlZoomFitBtn.classList.toggle('active', htmlPreviewZoomMode === 'fit');
+            }
             if (editorPageCount) {
-                const pages = Math.max(1, Math.ceil(contentH / Math.max(1, layout.hPx)));
-                editorPageCount.textContent = 'Page 1 of ' + pages + ' (Est.)';
+                const pages = Math.max(1, Math.ceil((contentH - 4) / Math.max(1, layout.hPx)));
+                editorPageCount.textContent = 'Page 1 of ' + pages;
             }
         }
 
@@ -2904,6 +3267,8 @@ foreach ((array)$docs as $d) {
                 htmlPreservedBanner.classList.toggle('show', showWarn);
             }
             if (isHtml) {
+                syncHtmlCodeDecorations();
+                syncHtmlCodeScroll();
                 updateHtmlLivePreview(true);
             } else {
                 updateWordCount();
@@ -2923,9 +3288,17 @@ foreach ((array)$docs as $d) {
                         htmlCodeBuffer = visualBufferHtml;
                     }
                     if (htmlCodeEditor) htmlCodeEditor.value = htmlCodeBuffer;
+                    if (editorPageMargin && editorPageMargin.value === 'normal' && modalState.editingId === 0) {
+                        editorPageMargin.value = 'none';
+                        if (docPageMargin) docPageMargin.value = 'none';
+                    }
                 }
             } else {
                 htmlCodeBuffer = htmlCodeEditor ? htmlCodeEditor.value : '';
+                if (next === 'visual' && editorPageMargin && editorPageMargin.value === 'none') {
+                    editorPageMargin.value = 'normal';
+                    if (docPageMargin) docPageMargin.value = 'normal';
+                }
             }
 
             currentEditorTab = next;
@@ -2977,8 +3350,11 @@ foreach ((array)$docs as $d) {
         if (htmlCodeEditor) {
             htmlCodeEditor.addEventListener('input', function() {
                 htmlCodeBuffer = htmlCodeEditor.value;
+                syncHtmlCodeDecorations();
+                syncHtmlCodeScroll();
                 updateHtmlLivePreview(false);
             });
+            htmlCodeEditor.addEventListener('scroll', syncHtmlCodeScroll);
             htmlCodeEditor.addEventListener('keydown', function(e) {
                 if (e.key === 'Tab') {
                     e.preventDefault();
@@ -2987,6 +3363,8 @@ foreach ((array)$docs as $d) {
                     this.value = this.value.substring(0, start) + '  ' + this.value.substring(end);
                     this.selectionStart = this.selectionEnd = start + 2;
                     htmlCodeBuffer = this.value;
+                    syncHtmlCodeDecorations();
+                    syncHtmlCodeScroll();
                     updateHtmlLivePreview(false);
                 }
             });
@@ -3105,6 +3483,8 @@ foreach ((array)$docs as $d) {
         window.applyEditorPageLayout = applyEditorPageLayout;
         window.switchEditorTab = switchEditorTab;
         window.updateHtmlLivePreview = updateHtmlLivePreview;
+        window.stepHtmlPreviewZoom = stepHtmlPreviewZoom;
+        window.setHtmlPreviewFit = setHtmlPreviewFit;
 
         /* Modal close events */
         docModal.addEventListener('click', function(e) {

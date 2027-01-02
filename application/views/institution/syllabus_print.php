@@ -42,6 +42,7 @@ $sq_page_sizes = array(
     'b5'     => array('label' => 'B5', 'w' => 176, 'h' => 250, 'unit' => 'mm')
 );
 $sq_page_margins = array(
+    'none'   => array('top' => 0,  'right' => 0,  'bottom' => 0,  'left' => 0),
     'normal' => array('top' => 16, 'right' => 15, 'bottom' => 14, 'left' => 15),
     'narrow' => array('top' => 10, 'right' => 10, 'bottom' => 10, 'left' => 10),
     'wide'   => array('top' => 24, 'right' => 22, 'bottom' => 20, 'left' => 22)
@@ -50,8 +51,8 @@ $sq_layout_size = strtolower(trim((string)($doc->page_size ?? 'a4')));
 if (!isset($sq_page_sizes[$sq_layout_size])) $sq_layout_size = 'a4';
 $sq_layout_orient = strtolower(trim((string)($doc->page_orientation ?? 'portrait')));
 if ($sq_layout_orient !== 'landscape') $sq_layout_orient = 'portrait';
-$sq_layout_margin = strtolower(trim((string)($doc->page_margin ?? 'normal')));
-if (!isset($sq_page_margins[$sq_layout_margin])) $sq_layout_margin = 'normal';
+$sq_layout_margin = strtolower(trim((string)($doc->page_margin ?? ($is_html_mode ? 'none' : 'normal'))));
+if (!isset($sq_page_margins[$sq_layout_margin])) $sq_layout_margin = $is_html_mode ? 'none' : 'normal';
 $sq_sz = $sq_page_sizes[$sq_layout_size];
 $sq_mg = $sq_page_margins[$sq_layout_margin];
 $sq_page_w_mm = ($sq_layout_orient === 'landscape') ? $sq_sz['h'] : $sq_sz['w'];
@@ -757,14 +758,21 @@ $autoprint_json = json_encode((bool)$autoprint, JSON_HEX_TAG | JSON_HEX_APOS | J
             min-height: <?php echo $sq_page_h_mm; ?>mm;
             padding: <?php echo $sq_mg['top']; ?>mm <?php echo $sq_mg['right']; ?>mm <?php echo $sq_mg['bottom']; ?>mm <?php echo $sq_mg['left']; ?>mm;
         }
-        /* Custom HTML/CSS mode */
+        /* Custom HTML/CSS mode: zero-bleed full-page wrapper */
         .sheet.html-mode-sheet {
             display: block;
+            width: <?php echo $sq_page_w_mm; ?>mm;
+            max-width: 100%;
+            min-height: <?php echo $sq_page_h_mm; ?>mm;
+            margin: 0;
+            padding: <?php echo $sq_mg['top']; ?>mm <?php echo $sq_mg['right']; ?>mm <?php echo $sq_mg['bottom']; ?>mm <?php echo $sq_mg['left']; ?>mm;
             -webkit-print-color-adjust: exact !important;
             print-color-adjust: exact !important;
         }
         .html-custom-content {
             width: 100%;
+            margin: 0;
+            padding: 0;
             overflow-wrap: break-word;
             -webkit-print-color-adjust: exact !important;
             print-color-adjust: exact !important;
@@ -777,6 +785,15 @@ $autoprint_json = json_encode((bool)$autoprint, JSON_HEX_TAG | JSON_HEX_APOS | J
             border-collapse: collapse;
         }
         @media print {
+            .sheet.html-mode-sheet {
+                width: <?php echo $sq_page_w_mm; ?>mm !important;
+                max-width: none !important;
+                min-height: auto !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                box-shadow: none !important;
+                border-radius: 0 !important;
+            }
             .html-custom-content,
             .html-custom-content * {
                 -webkit-print-color-adjust: exact !important;
@@ -810,7 +827,7 @@ $autoprint_json = json_encode((bool)$autoprint, JSON_HEX_TAG | JSON_HEX_APOS | J
         }
         @page {
             size: <?php echo $sq_page_w_mm; ?>mm <?php echo $sq_page_h_mm; ?>mm;
-            margin: <?php echo $sq_mg['top']; ?>mm <?php echo $sq_mg['right']; ?>mm <?php echo $sq_mg['bottom']; ?>mm <?php echo $sq_mg['left']; ?>mm;
+            margin: <?php echo $is_html_mode ? '0' : ($sq_mg['top'] . 'mm ' . $sq_mg['right'] . 'mm ' . $sq_mg['bottom'] . 'mm ' . $sq_mg['left'] . 'mm'); ?>;
         }
     </style>
 </head>
